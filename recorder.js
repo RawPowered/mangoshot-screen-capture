@@ -562,7 +562,7 @@ pause.addEventListener('click',()=>{
    get('switch-source-v0710').disabled=false;const tracking=globalThis.MangoRecorderCursorV073?.resume?.();pause.textContent='Pause';recordState('recording');light.className='record-dot active';label('Recording resumed. '+(tracking||'Preview tracking available; reconnect source if needed.'));}
 });
 get('save-raw').addEventListener('click',()=>saveBlob(lastBlob,lastCapture?.master==='clean'?'Saved clean master without rendered effects.':'Saved original recording.',lastSessionId,lastCapture?.master));
-get('save-cursor-v0751').addEventListener('click',()=>{if(!lastCursorTrace)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastCursorTrace)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MangoShot-'+(lastSessionId||'recording')+'-cursor.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);});
+get('save-cursor-v0751').addEventListener('click',()=>{if(!lastCursorTrace)return;const url=URL.createObjectURL(new Blob([JSON.stringify({schema:'mangoshot.capture.sidecar.v1',bytes:lastBlob?.size||0,capture:lastCapture,trace:lastCursorTrace})],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MangoShot-'+(lastSessionId||'recording')+'-cursor.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);});
 get('discard').addEventListener('click',()=>{lastBlob=null;lastSessionId=null;lastCursorTrace=null;get('result').hidden=true;label('Recording removed from memory; local recovery remains until cleared.');});
 get('edit').addEventListener('click',async()=>{
  if(!lastBlob)return;get('edit').disabled=true;label('Opening Clip Studio…');
