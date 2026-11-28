@@ -7,7 +7,7 @@
  const api=root.chrome??root.browser,now=()=>performance.now();
  let settings=core.preset('off'),mode='preview',port=null,pointer=null,clicked=null,clickAt=-Infinity,lastAt=-Infinity,lastFrame=0,lastCamera=null;
  let linkReady=false,linkPauseCap=false,linkGeneration=0,linkPaused=false,linkAwait=false,linkPausePending=false;
- let trace=null,capture=null,retain=!!el('cursor-retain-v073').checked,focusTool=false,session=false,automationRevisionV075=0,traceWarning=false;
+ let effectIntent={liveFxFrames:0,liveCameraFrames:0,missingPointerFrames:0,metadataFailed:false};let trace=null,capture=null,retain=!!el('cursor-retain-v073').checked,focusTool=false,session=false,automationRevisionV075=0,traceWarning=false;
  const setStatus=t=>{el('cursor-status-v073').textContent=t;};
  const fields={spotlight:'cursor-spotlight-v073',ring:'cursor-ring-v073',zoomMode:'cursor-zoom-mode-v073',scale:'cursor-scale-v073',radius:'cursor-radius-v073',dim:'cursor-dim-v073',feather:'cursor-feather-v073',smooth:'cursor-smooth-v073',hold:'cursor-hold-v073',color:'cursor-color-v073'};
  const hot=control.spotlight(()=>settings.spotlight,value=>{settings=core.config({...settings,spotlight:value});el('cursor-preset-v073').value='custom';renderSettings();},renderHotkey);
@@ -87,10 +87,10 @@
   applyRecipe(JSON.parse(raw));setStatus('Cursor recipe applied. Tracking permissions unchanged.');
  }catch(e){setStatus(e.message);}});
  renderSettings();
- function begin(){disconnect();session=true;retain=!!el('cursor-retain-v073').checked;trace=core.createTrace();capture=captureCore?.create(core.config,host.cleanMaster?.()?'clean':'composite')||null;traceWarning=false;lastFrame=now();lastCamera=null;el('cursor-consent-v073').checked=false;
+ function begin(){disconnect();session=true;effectIntent={liveFxFrames:0,liveCameraFrames:0,missingPointerFrames:0,metadataFailed:false};retain=!!el('cursor-retain-v073').checked;trace=core.createTrace();capture=captureCore?.create(core.config,host.cleanMaster?.()?'clean':'composite')||null;traceWarning=false;lastFrame=now();lastCamera=null;el('cursor-consent-v073').checked=false;
   setStatus(retain?'Cursor path retention ON (local). PREVIEW ONLY until source tracking connects. For the real recorded pointer, connect the matching browser tab or the installed Windows companion.':'Cursor path retention OFF. Enable it to preserve tracked movement.');}
  function snapshot(){if(!trace||!traceStarted)return null;let meta=null;try{meta=capture?.finish()||null;}catch{}try{return trace.finish(meta);}catch{return trace.finish();}}
- function end(){hot.cancel();let meta=null,result=null,notice='';try{if(traceStarted)meta=capture?.finish()||null;}catch(e){notice='Source metadata failed validation; recorded-frame path retained.';}try{result=trace?.finish(meta)||null;}catch(e){notice='Capture metadata rejected: '+e.message;try{result=trace?.finish()||null;}catch{notice+='; cursor path unavailable.';}}trace=null;capture=null;session=false;disconnect();lastCamera=null;el('cursor-consent-v073').checked=false;setStatus(notice|| (result&&(result.truncated||result.capture?.truncated)?'Cursor trace limit reached; recording retained but telemetry may be incomplete.':'Cursor tracking stopped.'));return result&&(result.samples.some(s=>s[1]!==null)||result.clicks?.length||result.capture?.cameraFrames.length)?result:null;}
+ function end(){hot.cancel();let meta=null,result=null,notice='';try{if(traceStarted)meta=capture?.finish()||null;}catch(e){effectIntent.metadataFailed=true;notice='Source metadata failed validation; recorded-frame path retained.';}try{result=trace?.finish(meta)||null;}catch(e){effectIntent.metadataFailed=true;notice='Capture metadata rejected: '+e.message;try{result=trace?.finish()||null;}catch{notice+='; cursor path unavailable.';}}trace=null;capture=null;session=false;disconnect();lastCamera=null;el('cursor-consent-v073').checked=false;setStatus(notice|| (result&&(result.truncated||result.capture?.truncated)?'Cursor trace limit reached; recording retained but telemetry may be incomplete.':'Cursor tracking stopped.'));return result&&(result.samples.some(s=>s[1]!==null)||result.clicks?.length||result.capture?.cameraFrames.length)?result:null;}
  function frame(ctx,media,base,w,h,seconds){
   const n=now(),dt=n-lastFrame;lastFrame=n;
   if((mode==='linked'||mode==='native')&&n-lastAt>1000)clear();
@@ -102,9 +102,10 @@
   // Desktop FX already originate in the captured source. Suppress the second
   // compositor pass to avoid double dimming/rings in composite mode.
   if(host.cleanMaster?.()||!root.MangoNativeCursorV0753?.desktopOverlay?.())core.draw(ctx,output,effective,w,h,age);
+  if(seconds!=null){const fx=(effective.spotlight&&effective.dim>0)||effective.ring;if(fx&&output)effectIntent.liveFxFrames++;else if(fx&&!p)effectIntent.missingPointerFrames++;if(Math.abs(c.zoom-1)>.0001)effectIntent.liveCameraFrames++;}
   if(trace&&seconds!=null){
    if(!host.cleanMaster?.()&&(!!output&&(effective.spotlight||effective.ring)||Math.abs(c.zoom-1)>.001))trace.markBaked();
-   if(retain||traceStarted){traceStarted=traceStarted||retain;trace.add(seconds,retain?(host.cleanMaster?.()?control.outFrame(p,fitted):output):null);try{capture?.frame(seconds,p,c,fitted,effective,mode,retain);}catch(e){capture=null;setStatus('Source telemetry failed; continuing recorded-frame path: '+e.message);}}
+   if(retain||traceStarted){traceStarted=traceStarted||retain;trace.add(seconds,retain?(host.cleanMaster?.()?control.outFrame(p,fitted):output):null);try{capture?.frame(seconds,p,c,fitted,effective,mode,retain);}catch(e){capture=null;effectIntent.metadataFailed=true;setStatus('Source telemetry failed; continuing recorded-frame path: '+e.message);}}
    if(!traceWarning&&(trace.truncated()||capture?.truncated())){traceWarning=true;setStatus('Cursor trace capacity reached; video recording continues.');}
   }
   return c;
@@ -121,5 +122,5 @@
   return 'Preview tracking only; reconnect the authorized source if needed';}
  function sourceChanged(){const t=host.seconds?.();if(Number.isFinite(t))capture?.sourceChanged(t);hot.cancel();disconnect();lastCamera=null;el('cursor-consent-v073').checked=false;setStatus('Source changed · preview tracking; reconnect the linked tab if appropriate.');}
  root.MangoRecorderCursorV073=Object.freeze({begin:resetSession,end,snapshot,suspend,resume,frame,manualCamera,sourceChanged,claimNative,releaseNative,nativeSample,nativeToggleEffect,spotlightDown:hot.down,spotlightUp:hot.up,spotlightCancel:hot.cancel,focusTool:()=>focusTool&&enabled(),applyRecipe,
-  state:()=>({settings:{...settings},effectiveSpotlight:hot.effective(),spotlightHeld:hot.held(),mode,linkedReady:mode==='linked'&&linkReady&&!linkPaused&&!linkAwait,session,retain,focusTool,automationRevision:automationRevisionV075})});
+  effectIntent:()=>({...effectIntent}),state:()=>({settings:{...settings},effectiveSpotlight:hot.effective(),spotlightHeld:hot.held(),mode,linkedReady:mode==='linked'&&linkReady&&!linkPaused&&!linkAwait,session,retain,focusTool,automationRevision:automationRevisionV075})});
 })(typeof globalThis!=='undefined'?globalThis:this);
