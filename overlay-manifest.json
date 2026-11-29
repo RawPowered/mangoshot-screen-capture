@@ -1,0 +1,121 @@
+{
+  "version": "0.9.0",
+  "baseline": "0.8.0",
+  "source": "7089b8507a046e6a059a38ba3a8cbf2e094e2144",
+  "baselineCommit": "2087d872ec5a5e6641a784110f9f4211ae4532a7",
+  "type": "development source overlay",
+  "nativeBinaryIncluded": false,
+  "windowsQualification": "pending",
+  "files": [
+    {
+      "path": "clip-render-v0755.js",
+      "gitBlob": "006d2544f4cefd7785f56ed03ea4bacf6065d135",
+      "bytes": 4620
+    },
+    {
+      "path": "clip-studio.html",
+      "gitBlob": "5a39db85fe29f863450bdb4f9c8bf8bfe463c985",
+      "bytes": 62402
+    },
+    {
+      "path": "clip-studio.js",
+      "gitBlob": "6cf742522eda982036fbcbe77f4e4215f5ccead7",
+      "bytes": 101898
+    },
+    {
+      "path": "cursor-capture-v0751.js",
+      "gitBlob": "323b73c4d9bf717d685aeb47559313fbdd517d46",
+      "bytes": 6855
+    },
+    {
+      "path": "cursor-director-core-v074.js",
+      "gitBlob": "c6ae0f5852bc82c5aba3e6dd77bdc6e26ba50077",
+      "bytes": 10933
+    },
+    {
+      "path": "cursor-recorder-v073.js",
+      "gitBlob": "0ac094ac37eb75a2cb5b5bab04ccc5a50237b8a6",
+      "bytes": 16520
+    },
+    {
+      "path": "docs/live-capture-v0900.md",
+      "gitBlob": "80923da9e104c89d75c1ce91a09bfd10a135e2d5",
+      "bytes": 5322
+    },
+    {
+      "path": "live-annotations-ui-v0900.js",
+      "gitBlob": "7497b063040a29074970f8d0da3562cb5736de1b",
+      "bytes": 3392
+    },
+    {
+      "path": "live-annotations-v0900.js",
+      "gitBlob": "b8edf3197c986614ff0394a2c051b2460ace1ea4",
+      "bytes": 5385
+    },
+    {
+      "path": "live-capture-v0900.css",
+      "gitBlob": "40e8ae2ad9aa80e3671e43b4f6b8a5916fc36721",
+      "bytes": 1273
+    },
+    {
+      "path": "manifest.json",
+      "gitBlob": "cf6241aae6ddd8f03b0f5cefa297bb2696e5312f",
+      "bytes": 1182
+    },
+    {
+      "path": "native-cursor-protocol-v0753.js",
+      "gitBlob": "e0b290275ab83e65fec9edbc2a2384a8c0c72a40",
+      "bytes": 4052
+    },
+    {
+      "path": "native-cursor-ui-v0753.js",
+      "gitBlob": "043071bc352d2649629cb231de03ab9e6d00337a",
+      "bytes": 14255
+    },
+    {
+      "path": "native/live-host/Build-Windows.ps1",
+      "gitBlob": "242c79a72a5e894eaac243329e7466d9b30f0567",
+      "bytes": 1488
+    },
+    {
+      "path": "native/live-host/Install-LiveCapture.cmd",
+      "gitBlob": "c4ab117430f78f3b4cc8a01189a293a0272286a4",
+      "bytes": 417
+    },
+    {
+      "path": "native/live-host/Install-Windows.ps1",
+      "gitBlob": "2a56b9f4c429d0927245c2c8e7284e97ca0bba0a",
+      "bytes": 3096
+    },
+    {
+      "path": "native/live-host/LiveHost.cs",
+      "gitBlob": "8a0f83143f83a00d6e871921e29a98693af4a36e",
+      "bytes": 28356
+    },
+    {
+      "path": "recorder.html",
+      "gitBlob": "7408415967efd68019253554fe349bc5a1e0fa3b",
+      "bytes": 19411
+    },
+    {
+      "path": "recorder.js",
+      "gitBlob": "d2ed0f7c412e4c342faef6c0c4d46af1973cdfa3",
+      "bytes": 50570
+    },
+    {
+      "path": "render-coordinator-v0800.js",
+      "gitBlob": "fae5da22340b7946177a49835695e8fb7c650766",
+      "bytes": 11750
+    },
+    {
+      "path": "render-handoff-v0760.js",
+      "gitBlob": "f57360230c7f6400efedcae1cee41b3e5100a7dd",
+      "bytes": 3405
+    },
+    {
+      "path": "workspace-ui-v0759.js",
+      "gitBlob": "a73d196ebadd651df5201d24fdf8c7d89a13eb58",
+      "bytes": 15278
+    }
+  ]
+}
