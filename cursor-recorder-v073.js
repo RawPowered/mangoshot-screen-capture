@@ -127,5 +127,5 @@
   return 'Preview tracking only; reconnect the authorized source if needed';}
  function sourceChanged(){const t=host.seconds?.();if(Number.isFinite(t))capture?.sourceChanged(t);hot.cancel();disconnect();lastCamera=null;el('cursor-consent-v073').checked=false;setStatus('Source changed · preview tracking; reconnect the linked tab if appropriate.');}
  root.MangoRecorderCursorV073=Object.freeze({begin:resetSession,end,snapshot,suspend,resume,frame,manualCamera,sourceChanged,claimNative,releaseNative,nativeSample,nativeToggleEffect,nativeAnnotation,closeNativeInk,finishNativeStroke,spotlightDown:hot.down,spotlightUp:hot.up,spotlightCancel:hot.cancel,focusTool:()=>focusTool&&enabled(),applyRecipe,
-  effectIntent:()=>({...effectIntent}),state:()=>({settings:{...settings},effectiveSpotlight:hot.effective(),spotlightHeld:hot.held(),mode,linkedReady:mode==='linked'&&linkReady&&!linkPaused&&!linkAwait,session,retain,focusTool,automationRevision:automationRevisionV075})});
+  nativeFailure:()=>{effectIntent.metadataFailed=true;},effectIntent:()=>({...effectIntent}),state:()=>({settings:{...settings},effectiveSpotlight:hot.effective(),spotlightHeld:hot.held(),mode,linkedReady:mode==='linked'&&linkReady&&!linkPaused&&!linkAwait,session,retain,focusTool,automationRevision:automationRevisionV075})});
 })(typeof globalThis!=='undefined'?globalThis:this);

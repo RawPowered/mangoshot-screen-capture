@@ -35,6 +35,7 @@ namespace MangoShot.Live {
   [DllImport("user32.dll")] internal static extern int GetSystemMetrics(int index);
   [DllImport("user32.dll",EntryPoint="GetWindowLongW")] internal static extern int GetWindowLong(IntPtr h,int n);
   [DllImport("user32.dll",EntryPoint="SetWindowLongW")] internal static extern int SetWindowLong(IntPtr h,int n,int value);
+  [DllImport("user32.dll",SetLastError=true)] internal static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
   [DllImport("user32.dll",SetLastError=true)] internal static extern bool UpdateLayeredWindow(IntPtr hwnd,IntPtr dest,ref Pt pos,ref Sz size,IntPtr dc,ref Pt src,uint color,ref Blend blend,uint flags);
   [DllImport("gdi32.dll")] internal static extern IntPtr CreateCompatibleDC(IntPtr dc);
   [DllImport("gdi32.dll")] internal static extern bool DeleteDC(IntPtr dc);
@@ -93,7 +94,7 @@ namespace MangoShot.Live {
   protected override bool ShowWithoutActivation {get{return true;}}
   protected override CreateParams CreateParams{get{var c=base.CreateParams;c.ExStyle|=0x80000|0x80|0x08000000|0x20|0x8;return c;}}
   protected override void WndProc(ref Message m){if(m.Msg==0x21){m.Result=new IntPtr(3);return;}if(m.Msg==0x84&&!drawing){m.Result=new IntPtr(-1);return;}base.WndProc(ref m);}
-  internal void SetDrawing(bool value){drawing=value;if(!value)Capture=false;int style=Win.GetWindowLong(Handle,-20);Win.SetWindowLong(Handle,-20,value?style&~0x20:style|0x20);}
+  internal void SetDrawing(bool value){drawing=value;if(!value)Capture=false;int style=Win.GetWindowLong(Handle,-20);Win.SetWindowLong(Handle,-20,value?style&~0x20:style|0x20);if(!Win.SetWindowPos(Handle,IntPtr.Zero,0,0,0,0,0x37)||((Win.GetWindowLong(Handle,-20)&0x20)==0)!=value)throw new InvalidOperationException("Input surface mode could not be changed.");}
   internal void PaintFrame(PointF? pointer,bool spotlight,bool ring,float radius,float dim,float feather,Color effect,List<Stroke> strokes,bool marker=false){
    int w=area.Width,h=area.Height;using(var g=Graphics.FromImage(bitmap)){g.CompositingMode=CompositingMode.SourceCopy;g.Clear(Color.FromArgb(drawing?1:0,0,0,0));g.CompositingMode=CompositingMode.SourceOver;g.SmoothingMode=SmoothingMode.AntiAlias;
     if(pointer.HasValue){var p=pointer.Value;float x=p.X*w,y=p.Y*h,r=Math.Min(w,h)*radius/100f;int alpha=(int)(Math.Max(0,Math.Min(.85f,dim))*255);

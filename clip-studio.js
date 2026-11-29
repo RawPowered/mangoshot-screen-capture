@@ -620,7 +620,7 @@ globalThis.MangoClipView={
   const savedDirector=creative?.cursorDirector?director().check(creative.cursorDirector,duration):null;
   const savedZoom=MangoCreativeZoom.check(creative?.zoomFrames||[]);if(RecordedCamera.active(savedDirector?.trace)&&(savedZoom.length||cinematicActive(validated.transitions||[])))throw Error('Saved sampled camera conflicts with editable camera or cinematic transitions.');
   if(savedZoom.some(e=>e.start>=MangoEditOps.length(validated.segments)))throw Error('Saved camera event outside sequence');
-  remember();secondary=restoredSecondary;multiRequest=null;cursorRegions=savedDirector?.regions||[];if(savedDirector)cursorTrace=savedDirector.trace;else if(sampledCamera())cursorTrace=RecordedCamera.mode(cursorTrace,'off');zoomEvents=savedZoom;segments=validated.segments;layers=validated.layers;sourceGrade=clone(validated.sourceGrade||[]);transitions=reconcileTransitions(validated.transitions||[],segments);
+  remember();secondary=restoredSecondary;multiRequest=null;cursorRegions=savedDirector?.regions||[];if(savedDirector)cursorTrace=savedDirector.trace;else{if(sampledCamera())cursorTrace=RecordedCamera.mode(cursorTrace,'off');if(liveInkRows().length)cursorTrace={...cursorTrace,capture:{...cursorTrace.capture,annotations:liveInkRows().map(a=>({...a,enabled:false}))}};}zoomEvents=savedZoom;segments=validated.segments;layers=validated.layers;sourceGrade=clone(validated.sourceGrade||[]);transitions=reconcileTransitions(validated.transitions||[],segments);
   selectedLayerId=null;selectedClipIndex=null;rangeSelected=false;
   const length=MangoEditOps.length(segments);
   byId('out').max=byId('in').max=length.toFixed(2);

@@ -5,7 +5,7 @@
  function captureSummary({phase='',surface='',mode='preview',native='idle',linkedReady=false,linkedAvailable=false,clean=false,retain=false}={}){
   const active=['recording','paused'].includes(phase),source=({browser:'Browser tab',window:'Application window',monitor:'Entire screen'})[surface]||'No source';
   let tracking='Not recording';
-  if(active){if(phase==='paused')tracking='Tracking paused';else if(mode==='native'&&native==='active')tracking='Authorized monitor';else if(mode==='native'&&['pausing','paused','resuming'].includes(native))tracking='Native transition';else if(mode==='linked')tracking=linkedReady?'Authorized linked tab':'Linked tab · awaiting acknowledgement';else if(native==='ready'||native==='connecting'||native==='starting')tracking='Native setup · awaiting approval';else tracking='Preview pointer only';}
+  if(active){if(phase==='paused')tracking='Tracking paused';else if(mode==='native'&&native==='checking')tracking='Verify raw source';else if(mode==='native'&&native==='active')tracking='Authorized monitor';else if(mode==='native'&&['pausing','paused','resuming'].includes(native))tracking='Native transition';else if(mode==='linked')tracking=linkedReady?'Authorized linked tab':'Linked tab · awaiting acknowledgement';else if(native==='ready'||native==='connecting'||native==='starting')tracking='Native setup · awaiting approval';else tracking='Preview pointer only';}
   return {source:active?source:'No source',tracking,master:clean?'Clean master':'Composite',retention:clean||retain?'Retain path':'Path retention off',canConnect:phase==='recording'&&(surface==='monitor'||surface==='browser'&&linkedAvailable)&&mode==='preview'};
  }
  const api={nextTab,captureSummary};
@@ -40,7 +40,7 @@
   let lastSession=null;
   function refresh(){
    const s=H.automationCapture(),cs=C.state(),phase=s.phase,clean=H.active()||phase==='paused'?H.cleanMaster():!!by('clean-master-v0752')?.checked;
-   const v=captureSummary({phase,surface:H.surface(),mode:cs.mode,linkedReady:cs.linkedReady,linkedAvailable:H.linked?.(),native:root.MangoNativeCursorV0753?.phase?.(),clean,retain:cs.retain});
+   const v=captureSummary({phase,surface:H.surface(),mode:cs.mode,linkedReady:cs.linkedReady,linkedAvailable:H.linked?.(),native:root.MangoNativeCursorV0753?.verificationPending?.()?'checking':root.MangoNativeCursorV0753?.phase?.(),clean,retain:cs.retain});
    text(sourceLine,v.source);text(trackLine,v.tracking);text(masterLine,v.master+' · '+v.retention);
    attr(state,'data-tracking',v.tracking==='Authorized monitor'||v.tracking==='Authorized linked tab'?'authorized':phase==='paused'?'paused':'other');
    text(inkNote,clean?'Clean master: use the connected Windows Live Capture toolbar for editable desktop ink. Legacy preview ink is disabled.':'Composite capture: ink is rendered into the recording. Ctrl+E clears temporary ink only.');
