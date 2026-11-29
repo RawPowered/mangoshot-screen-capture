@@ -17,7 +17,10 @@ const sampledCamera=()=>RecordedCamera.active(cursorTrace);
 const cameraPose=t=>sampledCamera()?RecordedCamera.at(cursorTrace,segments,t):MangoCreativeZoom.at(zoomEvents,t);
 const drawCamera=(ctx,media,t,w,h)=>sampledCamera()?RecordedCamera.draw(ctx,media,cursorTrace,segments,t,w,h):MangoCreativeZoom.draw(ctx,media,zoomEvents,t,w,h);
 const requireEditableCamera=()=>{if(sampledCamera())throw Error('Recorded camera path is active. Convert to keys or disable it in Camera properties before adding new camera animation.');};
-const hasCreative=()=>hasMulti()||compositor?.active(sourceGrade)||transitions.length>0||cursorRegions.some(r=>r.enabled)||zoomEvents.length>0||sampledCamera()||!!globalThis.MangoCreativeUI?.hasVoice?.();
+const Ink0900=globalThis.MangoLiveAnnotationsV0900;
+const liveInkRows=()=>cursorTrace?.capture?.annotations||[];
+const hasLiveInk=()=>liveInkRows().some(a=>a.enabled&&a.end>a.start);
+const hasCreative=()=>hasLiveInk()||hasMulti()||compositor?.active(sourceGrade)||transitions.length>0||cursorRegions.some(r=>r.enabled)||zoomEvents.length>0||sampledCamera()||!!globalThis.MangoCreativeUI?.hasVoice?.();
 const pendingCursorDraft=()=>globalThis.MangoCursorDirectorV074?.pendingDraft?.()===true;
 const renderBlocked=()=>!!handoffIssue&&!handoffAccepted||pendingCursorDraft();
 const Render0800=globalThis.MangoRenderCoordinatorV0800;
@@ -72,7 +75,7 @@ function setControls(){const loaded=!!original&&automationLoadReadyV075&&duratio
  const warning=byId('handoff-warning-v0760');if(warning){warning.hidden=!handoffIssue&&!pendingCursorDraft();byId('handoff-message-v0760').textContent=pendingCursorDraft()?'Uncommitted cursor effect. Apply or discard the draft in Cursor properties.':handoffIssue+(handoffAccepted?' Rendering available effects only has been acknowledged.':' Open the original recording with its cursor telemetry, or explicitly render only what is available.');byId('handoff-ack-v0760').hidden=!handoffIssue||handoffAccepted||pendingCursorDraft();}
  globalThis.MangoWorkspaceUIV0759?.refresh?.();
 }
-function render(){globalThis.MangoWorkspaceV062?.syncSelection?.({layer:selectedLayerId,clip:selectedClipIndex,range:rangeSelected});globalThis.MangoCursorDirectorV074?.refresh?.();globalThis.MangoCursorTimelineV0751?.refresh?.();const durationOut=MangoTimeline.outputDuration(segments);
+function render(){globalThis.MangoWorkspaceV062?.syncSelection?.({layer:selectedLayerId,clip:selectedClipIndex,range:rangeSelected});globalThis.MangoCursorDirectorV074?.refresh?.();globalThis.MangoCursorTimelineV0751?.refresh?.();globalThis.MangoLiveAnnotationsUIV0900?.refresh?.();const durationOut=MangoTimeline.outputDuration(segments);
  byId('duration').textContent=original?(duration>0?'Sequence '+time(durationOut)+' · Source '+time(duration):'Source duration unverified'):'No video loaded';
  byId('timeline').replaceChildren();
  for(const [i,s] of segments.entries()){
@@ -263,13 +266,13 @@ async function toggleSequence(){
  }catch(e){label('Playback not started: '+e.message);}finally{cinematicPlaybackPending=false;}
 }
 function composeCommitted(ctx,media,t,w,h,{strict=false,running=false,graphicLayers=layers,onCursor=null}={}){
- return globalThis.MangoClipRenderV0755.compose({ctx,media,width:w,height:h,time:t,strict,running,
+ let inkPainted=false;const result= globalThis.MangoClipRenderV0755.compose({ctx,media,width:w,height:h,time:t,strict,running,
  transition:(ctx,media,t,w,h,overlay)=>{const active=MangoMotion.transitionAt(segments,transitions,t);if(active&&globalThis.MangoCinematicV0713?.isType(active.type)){if(paintCinematic(ctx,transitions,t,w,h,overlay))return true;if(strict)throw Error('Cinematic source frame unavailable.');queueCinematicPreview();return false;}return MangoMotion.paintTransition(ctx,media,zoomEvents,segments,transitions,t,w,h,overlay,drawCamera);},
  zoom:drawCamera,
  grade:ctx=>{if(compositor?.active(sourceGrade))compositor.gradeFrame(ctx,sourceGrade);},
- cursor:(ctx,t,z,w,h)=>director()?.paint(ctx,cursorTrace,cursorRegions,segments,t,z,w,h,onCursor)===true,
+ cursor:(ctx,t,z,w,h)=>{const cursor=director()?.paint(ctx,cursorTrace,cursorRegions,segments,t,z,w,h,onCursor)===true;const source=director()?.sourceAt(segments,t)?.source;if(Number.isFinite(source)&&hasLiveInk())inkPainted=Ink0900.draw(ctx,liveInkRows(),source,z,w,h)||inkPainted;return cursor;},
  secondary:(ctx,t,w,h,strict,running)=>paintMulti(ctx,t,w,h,strict,running),
- graphics:(ctx,t,w,h)=>MangoGraphics.render(ctx,graphicLayers,t,w,h)});
+ graphics:(ctx,t,w,h)=>MangoGraphics.render(ctx,graphicLayers,t,w,h)});return {...result,ink:inkPainted};
 }
 function renderSummary(){
  const node=byId('ms55-render-summary');if(!node)return;const t=cursorTrace,active=cursorRegions.filter(r=>r.enabled).length,coverage=globalThis.MangoClipRenderV0755?.coverage(t,cursorRegions,segments),mapped=coverage?.seconds||0;
@@ -307,7 +310,7 @@ byId('trim').onclick=()=>edit('trim');byId('cut').onclick=()=>{
 };
 byId('undo').onclick=()=>{if(exporting||multiPreparing||!history.length)return;if(globalThis.MangoCreativeUI?.hasVoice?.()&&Math.abs(MangoEditOps.length(history.at(-1).segments)-MangoEditOps.length(segments))>.00001){label('Remove or download narration before undoing a duration-changing edit.');return;}redoHistory.push(snapshot());restore(history.pop());label('Undo complete.');};
 byId('redo').onclick=()=>{if(exporting||multiPreparing||!redoHistory.length)return;if(globalThis.MangoCreativeUI?.hasVoice?.()&&Math.abs(MangoEditOps.length(redoHistory.at(-1).segments)-MangoEditOps.length(segments))>.00001){label('Remove or download narration before redoing a duration-changing edit.');return;}history.push(snapshot());restore(redoHistory.pop());label('Redo complete.');};
-byId('reset').onclick=()=>{if(!original||exporting||multiPreparing)return;if(globalThis.MangoCreativeUI?.hasVoice?.()){label('Download or remove narration before resetting the sequence.');return;}remember();segments=[{start:0,end:duration}];layers=[];zoomEvents=[];if(sampledCamera())cursorTrace=RecordedCamera.mode(cursorTrace,'off');cursorRegions=[];transitions=[];sourceGrade=[];secondary=MT?.defaults()||{clips:[]};stopMultiPreview();multiRequest=null;multiRuntime?.clear();cinematic?.clear();cinematicRequest=null;selectedLayerId=null;
+byId('reset').onclick=()=>{if(!original||exporting||multiPreparing)return;if(globalThis.MangoCreativeUI?.hasVoice?.()){label('Download or remove narration before resetting the sequence.');return;}remember();segments=[{start:0,end:duration}];layers=[];zoomEvents=[];if(sampledCamera())cursorTrace=RecordedCamera.mode(cursorTrace,'off');if(liveInkRows().length)cursorTrace={...cursorTrace,capture:{...cursorTrace.capture,annotations:liveInkRows().map(a=>({...a,enabled:false}))}};cursorRegions=[];transitions=[];sourceGrade=[];secondary=MT?.defaults()||{clips:[]};stopMultiPreview();multiRequest=null;multiRuntime?.clear();cinematic?.clear();cinematicRequest=null;selectedLayerId=null;
  selectedClipIndex=null;rangeSelected=false;byId('in').value='0';byId('out').value=duration.toFixed(2);
  globalThis.MangoClipTimeline?.loadMarkers?.([]);refreshed();label('Source, graphics and markers reset.');};
 byId('file').addEventListener('change',event=>{if(event.target.files?.[0])load(event.target.files[0]).catch(e=>label('Open failed: '+e.message));});
@@ -395,6 +398,7 @@ async function exportClip(format){if(!original||!segments.length||exporting||mul
    const painted=new Set();const result=composeCommitted(paint,exportVideo,output,width,height,{strict:true,running,onCursor:id=>painted.add(id)});
     const expected=director()?.expectedAt(cursorTrace,cursorRegions,segments,output,cameraPose(output))||[];
     if(expected.some(id=>!painted.has(id))&&!result.transition)throw Error('Cursor effect missing at '+output.toFixed(3)+'s: '+expected.filter(id=>!painted.has(id)).join(', '));
+   const source=director()?.sourceAt(segments,output)?.source;if(!result.transition&&Ink0900.activeAt(liveInkRows(),source).length&&!result.ink)throw Error('Live annotation missing from composed frame at '+output.toFixed(3)+'s');
    globalThis.MangoClipRenderV0755.count(renderStats,result);
    outputPaint.drawImage(canvas,0,0,q.width,q.height);
    exportStream?.getVideoTracks()?.[0]?.requestFrame?.();return result;
@@ -778,7 +782,7 @@ document.addEventListener('keydown',e=>{if(byId('automation-dialog-v075')?.open|
  e.preventDefault();byId('program-play').click();});
 
 byId('save-project').addEventListener('click',()=>{if(!original||exporting)return;byId('v06-save-project').click();});
-byId('open-project').addEventListener('change',async event=>{if(!original||exporting)return;if(hasMulti()||cursorRegions.length||zoomEvents.length||sampledCamera()||globalThis.MangoCreativeUI?.hasVoice?.()){label('Legacy import would replace active creative tracks. Open a fresh editor or use Open Project.');event.target.value='';return;}
+byId('open-project').addEventListener('change',async event=>{if(!original||exporting)return;if(hasMulti()||liveInkRows().length||cursorRegions.length||zoomEvents.length||sampledCamera()||globalThis.MangoCreativeUI?.hasVoice?.()){label('Legacy import would replace active creative tracks. Open a fresh editor or use Open Project.');event.target.value='';return;}
  try{const file=event.target.files?.[0];if(!file||file.size>1000000)throw new Error('Select a project under 1 MB.');
   const data=JSON.parse(await file.text());const project=MangoProject.check(data,{size:original.size,format:originalFormat,duration});
   compositor?.requireProject(project.layers,project.sourceGrade||[],video.videoWidth,video.videoHeight);remember();segments=project.segments;layers=project.layers;sourceGrade=clone(project.sourceGrade||[]);transitions=reconcileTransitions(project.transitions||[],segments);cursorRegions=[];zoomEvents=[];selectedLayerId=null;selectedClipIndex=null;rangeSelected=false;

@@ -43,7 +43,7 @@
    const v=captureSummary({phase,surface:H.surface(),mode:cs.mode,linkedReady:cs.linkedReady,linkedAvailable:H.linked?.(),native:root.MangoNativeCursorV0753?.phase?.(),clean,retain:cs.retain});
    text(sourceLine,v.source);text(trackLine,v.tracking);text(masterLine,v.master+' · '+v.retention);
    attr(state,'data-tracking',v.tracking==='Authorized monitor'||v.tracking==='Authorized linked tab'?'authorized':phase==='paused'?'paused':'other');
-   text(inkNote,clean?'Clean master: ink is unavailable during this recording. Add editable graphics in Clip Studio instead.':'Composite capture: ink is rendered into the recording. Ctrl+E clears temporary ink only.');
+   text(inkNote,clean?'Clean master: use the connected Windows Live Capture toolbar for editable desktop ink. Legacy preview ink is disabled.':'Composite capture: ink is rendered into the recording. Ctrl+E clears temporary ink only.');
    text(captureInfo,['recording','paused'].includes(phase)?'Capture settings are locked until this session ends. Live cursor effects remain adjustable.':phase==='selecting'?'Confirm the source in the browser picker.':'Choose capture audio and the master type before recording.');
    if(phase==='recording'&&s.identity!==lastSession){lastSession=s.identity;if(v.canConnect)tabs.activate('tracking');}
   }
