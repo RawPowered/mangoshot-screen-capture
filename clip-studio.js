@@ -24,7 +24,7 @@ const Render0800=globalThis.MangoRenderCoordinatorV0800;
 const renderFields=['backend','resolution','fps','bitrate','audio','include-audio','force'];
 const field=n=>byId('render-'+n+'-v0800');
 function renderSettings(){return Render0800.settings({backend:field('backend').value,resolution:field('resolution').value,fps:field('fps').value,bitrate:field('bitrate').value,audioBitrate:field('audio').value,includeAudio:field('include-audio').checked,forceRender:field('force').checked},video.videoWidth,video.videoHeight);}
-function timestampedEligible(){return !!globalThis.VideoEncoder&&!!globalThis.VideoFrame&&(!field('include-audio').checked||!!globalThis.AudioEncoder)&&!hasMulti()&&!transitions.length&&MangoEditOps.length(segments)<=600;}
+function timestampedEligible(){return !!globalThis.VideoEncoder&&!!globalThis.VideoFrame&&(!field('include-audio').checked||(sourceCapture?.audioTrack===false&&!globalThis.MangoCreativeUI?.hasVoice?.())||!!globalThis.AudioEncoder)&&!hasMulti()&&!transitions.length&&MangoEditOps.length(segments)<=600;}
 const instant=(format)=>!field('force').checked&&field('resolution').value==='source'&&field('include-audio').checked&&Handoff.canInstant({matching:MangoFormat.fastCopy(originalFormat,format,segments,duration),graphics:hasGraphics(),creative:hasCreative(),issue:handoffIssue,draft:pendingCursorDraft()});
 const snapshot=()=>({segments:clone(segments),layers:clone(layers),sourceGrade:clone(sourceGrade),secondary:clone(secondary),markers:globalThis.MangoClipTimeline?.markers?.()||[],
  selectedLayerId,selectedClipIndex,rangeSelected,zoomFrames:clone(zoomEvents),transitions:clone(transitions),cursorRegions:clone(cursorRegions),cursorTrace,selection:{start:Number(byId('in').value),end:Number(byId('out').value)}});
