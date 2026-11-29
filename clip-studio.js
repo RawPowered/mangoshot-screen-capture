@@ -73,7 +73,7 @@ function setControls(){const loaded=!!original&&automationLoadReadyV075&&duratio
  else if(mp4Instant||webmInstant)hint.textContent='No edits: matching-format export copies the original file instantly without quality loss. Changing formats will re-encode at approximately real-time playback speed.';
  else hint.textContent='Final export renders committed timeline effects. Download original source is the separate unchanged-file operation. WebM uses real-time compatibility.';
  const warning=byId('handoff-warning-v0760');if(warning){warning.hidden=!handoffIssue&&!pendingCursorDraft();byId('handoff-message-v0760').textContent=pendingCursorDraft()?'Uncommitted cursor effect. Apply or discard the draft in Cursor properties.':handoffIssue+(handoffAccepted?' Rendering available effects only has been acknowledged.':' Open the original recording with its cursor telemetry, or explicitly render only what is available.');byId('handoff-ack-v0760').hidden=!handoffIssue||handoffAccepted||pendingCursorDraft();}
- globalThis.MangoWorkspaceUIV0759?.refresh?.();
+ globalThis.MangoWorkspaceUIV0759?.refresh?.();globalThis.MangoLiveAnnotationsUIV0900?.refresh?.();
 }
 function render(){globalThis.MangoWorkspaceV062?.syncSelection?.({layer:selectedLayerId,clip:selectedClipIndex,range:rangeSelected});globalThis.MangoCursorDirectorV074?.refresh?.();globalThis.MangoCursorTimelineV0751?.refresh?.();globalThis.MangoLiveAnnotationsUIV0900?.refresh?.();const durationOut=MangoTimeline.outputDuration(segments);
  byId('duration').textContent=original?(duration>0?'Sequence '+time(durationOut)+' · Source '+time(duration):'Source duration unverified'):'No video loaded';
@@ -104,7 +104,7 @@ function render(){globalThis.MangoWorkspaceV062?.syncSelection?.({layer:selected
   const row=document.createElement('button');row.className='segment-row';row.textContent=`Clip ${i+1}: ${time(s.start)} → ${time(s.end)} (${time(s.end-s.start)})`;
   row.onclick=()=>{selectedClipIndex=i;selectedLayerId=null;rangeSelected=false;globalThis.MangoWorkspaceV062?.syncSelection?.({clip:i},false,true);sequencePreview?.stop();sequencePreview?.seekOutput(MangoSequenceMedia.sections(segments)[i].outputStart);render();};list.appendChild(row);
  }
- globalThis.MangoUnifiedV062?.rejoin?.();setControls();globalThis.MangoClipTimeline?.render?.();globalThis.MangoMotionUI?.sync?.();renderSummary();globalThis.MangoWorkspaceUIV0759?.refresh?.();
+ globalThis.MangoUnifiedV062?.rejoin?.();setControls();globalThis.MangoClipTimeline?.render?.();globalThis.MangoMotionUI?.sync?.();renderSummary();globalThis.MangoWorkspaceUIV0759?.refresh?.();globalThis.MangoLiveAnnotationsUIV0900?.refresh?.();
 }
 function waitVideoEvent(type,timeout=8000){return new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>{clear();reject(new Error('Video '+type+' timed out.'));},timeout);
