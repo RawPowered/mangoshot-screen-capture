@@ -1,7 +1,7 @@
 /* Clean-master reconstruction: bounded, deterministic import into existing
  * camera and cursor-effect editing models. Never attempts to remove baked pixels. */
 (function(root){'use strict';
- const MIN=.05,MAX_ZOOM=5,MAX_KEYS=240,MAX_REGIONS=120,EPS=1e-6;
+ const MIN=.05,MAX_ZOOM=5,MAX_KEYS=240,MAX_REGIONS=6000,EPS=1e-6;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),round=(v,d=1000000)=>Math.round(v*d)/d;
  const neutral=()=>({t:0,z:1,tx:0,ty:0});
  const isLive=id=>typeof id==='string'&&id.startsWith('live-capture-');
@@ -33,14 +33,14 @@
    const style={spotlight:v.spotlight,ring:v.ring,pulse:v.ring,marker:'none',radius:v.radius,dim:v.dim,feather:v.feather,color:v.color,smooth:0,markerSize:1};
    const previous=list.at(-1);if(previous&&Math.abs(previous.end-start)<EPS&&JSON.stringify(previous.style)===JSON.stringify(style))previous.end=end;
    else list.push({id:'live-capture-'+list.length,start,end,enabled:true,style});
-   if(list.length>MAX_REGIONS)return {items:[],notice:'Live effect settings exceed 120 regions; history retained without automatic reconstruction.'};
+   if(list.length>MAX_REGIONS)return {list:list.slice(0,MAX_REGIONS),notice:'Captured effect region limit reached; only the validated prefix is retained.'};
   }return {items:list,notice:''};
  }
  function rebuild(trace,duration){if(!Number.isFinite(duration)||duration<=0||duration>86400)throw Error('Invalid clean master duration');
   const meta=trace?.capture;if(trace?.baked||meta?.master!=='clean')throw Error('A clean master with compatible capture telemetry is required.');
-  if(trace.truncated||meta.truncated)return {zoomFrames:[],regions:[],notices:['Capture telemetry is truncated; automatic reconstruction withheld.']};
-  const z=meta.states.at(-1)?.[1]==='off'?{items:[],notice:'Capture retention ended; camera history retained without extrapolating motion.'}:camera(meta.cameraFrames,duration),fx=effects(meta.states,duration);
-  return {zoomFrames:z.items,regions:fx.items,notices:[z.notice,fx.notice].filter(Boolean)};
+  const partial=trace.truncated||meta.truncated,through=partial?Math.min(duration,Math.max(0,trace.samples.at(-1)?.[0]||0),Math.max(0,meta.cameraFrames.at(-1)?.[0]||0)):duration;
+  const z=meta.states.at(-1)?.[1]==='off'?{items:[],notice:'Capture retention ended; camera history retained without extrapolating motion.'}:camera(meta.cameraFrames,duration),fx=effects(meta.states,through);
+  return {zoomFrames:partial?[]:z.items,regions:fx.list,notices:[partial?'Partial telemetry: retained cursor effects reconstructed only through the last verified capture boundary.':z.notice,fx.notice].filter(Boolean)};
  }
  const api=Object.freeze({isLive,camera,effects,rebuild});root.MangoCleanMasterV0752=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

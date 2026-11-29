@@ -23,9 +23,12 @@
     const G=root.MangoTimelineMotionGestureV0758;if(G)G.bind(pin,{view:v,lane:track,initial:e.start,total,limits:()=>[0,Math.max(0,total-Math.max(.001,e.duration))],commit:(t,stamp)=>v.commitCameraTiming(e.id,t,stamp),activate:()=>select(e)});else pin.addEventListener('click',()=>select(e));
    }
   }
-  if(list&&!currentZoom().length)list.textContent='No camera animations yet.';
+  const captured=v?.capturedCameraState?.(),panel=el('captured-camera-v0800');if(panel){panel.hidden=!captured?.available;const info=el('captured-camera-info-v0800');info.textContent=captured?.available?captured.samples+' retained samples · '+(captured.active?'Recorded camera active':captured.mode==='off'?'Recorded camera disabled':'Editable camera mode'):'';const ready=v?.automationCapture?.().ready===true;el('captured-camera-use-v0800').disabled=!ready||captured.active||currentZoom().length>0;el('captured-camera-convert-v0800').disabled=!ready||!captured.active;el('captured-camera-off-v0800').disabled=!ready||!captured.active;}
+  if(captured?.active&&track){const lane=document.createElement('button');lane.type='button';lane.className='v061-zoom-marker recovery-sampled-camera';lane.textContent='REC CAM · recorded path';lane.style.left='0%';lane.style.width='100%';lane.onclick=()=>root.MangoWorkspaceV062?.showContext?.('camera');lane.setAttribute('aria-label','Recorded camera path. Open camera properties.');track.append(lane);}
+  if(list&&!currentZoom().length)list.textContent=captured?.active?'Recorded camera path renders directly. Convert to keys to edit individual poses.':'No editable camera animations yet.';
   root.MangoZoomHUD?.refresh?.();
  }
+ for(const [id,mode] of [['captured-camera-use-v0800','sampled'],['captured-camera-convert-v0800','editable'],['captured-camera-off-v0800','off']])el(id)?.addEventListener('click',()=>{try{view().setCapturedCameraMode(mode);}catch(e){notify(e.message);}});
  function addZoom(scale,x,y){const st=view();if(!st?.original?.()||st.exporting())return notify('Import a video first.');
   try{st.addZoomKeyframe(st.sequencePosition?.()||0,scale,x,y,Number(el('v061-zoom-duration').value));}
   catch(e){notify(e.message);}

@@ -28,7 +28,7 @@
   if(project.creative?.zoomFrames!=null){if(!root.MangoCreativeZoom)throw new Error('Camera schema unavailable');root.MangoCreativeZoom.check(project.creative.zoomFrames);}
   if(project.creative?.cursorDirector!=null){
    if(!root.MangoCursorDirectorCoreV074||!Number.isFinite(project.legacyV1?.source?.duration))throw Error('Cursor director requires its primary source');
-   root.MangoCursorDirectorCoreV074.check(project.creative.cursorDirector,project.legacyV1.source.duration);
+   const checked=root.MangoCursorDirectorCoreV074.check(project.creative.cursorDirector,project.legacyV1.source.duration);if(checked.trace?.capture?.cameraMode==='sampled'&&(project.creative.zoomFrames?.length||project.legacyV1.transitions?.some(t=>root.MangoCinematicV0713?.isType(t.type))))throw Error('Sampled camera conflicts with editable camera or two-source transitions.');
   }
   if(project.legacyV1!=null){if(!project.legacyV1||project.legacyV1.schema!=='mangoshot.project.v1'||!project.legacyV1.source||
     !Array.isArray(project.legacyV1.segments)||!Array.isArray(project.legacyV1.layers))throw new Error('Invalid legacy editing decisions.');}

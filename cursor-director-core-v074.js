@@ -13,7 +13,7 @@ if(!['none','dot','arrow'].includes(s.marker)||!/^#[a-f0-9]{6}$/i.test(s.color)|
 num(s.radius,3,25,'radius');num(s.dim,0,.85,'dim');num(s.feather,0,.9,'feather');num(s.smooth,0,600,'smoothing');num(s.markerSize,.5,3,'marker size');return s;}
 function preset(k){if(!Object.prototype.hasOwnProperty.call(presets,k))throw Error('Unknown preset');return style(presets[k]);}
 function presetFile(p){obj(p,['schema','name','style']);if(p.schema!==PRESET||typeof p.name!=='string'||!p.name.trim()||p.name.trim().length>48||/[\u0000-\u001f]/.test(p.name))throw Error('Invalid preset');return {schema:PRESET,name:p.name.trim(),style:style(p.style)};}
-function regions(list,d=86400){if(!Array.isArray(list)||list.length>240||list.filter(r=>live(r?.id)).length>120||list.filter(r=>!live(r?.id)).length>120)throw Error('Maximum 120 cursor regions per live/post track');const a=list.map(r=>{
+function regions(list,d=86400){if(!Array.isArray(list)||list.length>6120||list.filter(r=>live(r?.id)).length>6000||list.filter(r=>!live(r?.id)).length>120)throw Error('Maximum 6000 captured live regions and 120 post-production regions');const a=list.map(r=>{
 obj(r,['id','start','end','enabled','style']);if(typeof r.id!=='string'||!/^[\w-]{1,90}$/.test(r.id)||typeof r.enabled!=='boolean')throw Error('Invalid effect region');
 num(r.start,0,d,'source in');num(r.end,0,d,'source out');if(r.end-r.start<.03999)throw Error('Effect region too short');return {...r,style:style(r.style)};
 }).sort((a,b)=>a.start-b.start);
@@ -29,7 +29,7 @@ const intervals=p.flatMap(r=>{const a=Math.max(r.in,start),b=Math.min(r.out,end)
 const merged=[];for(const r of intervals){const m=merged.at(-1);if(m&&r.start<=m.end+.00001)m.end=Math.max(m.end,r.end);else merged.push(r);}if(!merged.length)throw Error('No retained footage');
 return regions([...list,...merged.map((r,i)=>({...r,id:id+'-'+i,enabled:true,style:style(s)}))],d);}
 function smoothPoint(t,time,ms,floor){const p=c.sampleAt(t,time);if(!p||!ms)return p;let x=p.x*2,y=p.y*2,w=2;for(let i=1;i<=4;i++){const at=time-ms*i/4000;if(at<floor)break;const q=c.sampleAt(t,at);if(!q)break;const k=(5-i)/5;x+=q.x*k;y+=q.y*k;w+=k;}return {x:x/w,y:y/w};}
-function transform(p,z){return p?c.point({x:z.x+(p.x-z.x)*z.scale,y:z.y+(p.y-z.y)*z.scale}):null;}
+function transform(p,z){if(root.MangoCapturedCameraV0800)return root.MangoCapturedCameraV0800.transform(p,z);return p?c.point({x:z.x+(p.x-z.x)*z.scale,y:z.y+(p.y-z.y)*z.scale}):null;}
 function clickAt(trace,t,floor){const a=trace.clicks||[];let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m][0]<=t)lo=m+1;else hi=m;}const p=a[lo-1];return p&&p[0]>=floor&&t-p[0]<.45?{x:p[1],y:p[2],age:(t-p[0])*1000}:null;}
 function activeRegions(trace,list,parts,t){const m=trace&&sourceAt(parts,t);return m?{m,active:list.filter(x=>x.enabled&&m.source>=x.start&&m.source<x.end).sort((a,b)=>Number(live(b.id))-Number(live(a.id)))}:null;}
 function expectedAt(trace,list,parts,t,z){const a=activeRegions(trace,list,parts,t);if(!a)return [];return a.active.filter(r=>{const s=r.style,floor=Math.max(a.m.floor,r.start),p=transform(smoothPoint(trace,a.m.source,s.smooth,floor),z),click=s.pulse?clickAt(trace,a.m.source,floor):null;return !!(click&&transform(click,z)||p&&(s.spotlight&&s.dim>0||s.ring||s.marker!=='none'));}).map(r=>r.id);}

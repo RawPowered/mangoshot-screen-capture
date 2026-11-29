@@ -12,7 +12,7 @@
   if(!meta||meta.master!=='clean'||trace.baked)messages.push('The clean master is missing compatible live-effect telemetry.');
   else {const fx=meta.states.some(s=>s[3]?.spotlight&&s[3]?.dim>0||s[3]?.ring),zoom=meta.cameraFrames.some(s=>s[1]>1.0001),path=trace.samples.some(s=>s[1]!==null);
    if((fx||stats.liveFxFrames>0)&&(!path||!regions.length||coverage===0))messages.push(path?'Captured cursor effects were not reconstructed.':'Live cursor effects were enabled but no recorded pointer positions are available.');
-   if((zoom||stats.liveCameraFrames>0)&&!zoomFrames.length)messages.push('Captured camera motion was not reconstructed.');
+   if((zoom||stats.liveCameraFrames>0)&&!zoomFrames.length&&!root.MangoCapturedCameraV0800?.active(trace))messages.push('Captured camera motion was not reconstructed.');
    if(trace.truncated||meta.truncated||capture?.telemetryPartial)messages.push('Only partial cursor or camera history is available.');
   }if(stats.metadataFailed)messages.push('Recorder reported a live metadata failure.');return [...new Set(messages)].filter(Boolean).join(' ');
  }
