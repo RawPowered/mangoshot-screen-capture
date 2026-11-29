@@ -215,7 +215,7 @@ function queueChunkFor(session,blob){
 async function markRecovered(session,partial){if(!session?.storage)return;
  try{await session.queue;const complete=!partial&&!session.storageError;await MangoRecovery.mark(session.storage,complete?'finished':'interrupted',complete?session.cursorTrace||null:null);}catch(error){warnings.push('Recovery state update failed: '+error.message);}
 }
-function captureSummary(session){if(!session?.startedAt||activeSession!==session)return session?.capture||null;const stats=frameDriver?.stats()||{frames:0,inputFrames:0,driver:'legacy preview clock'};const seconds=Math.max(0,((pausedAt||captureNow())-session.startedAt-pausedTotal)/1000);return {schema:'mangoshot.capture.v1',seconds,frames:stats.frames,inputFrames:stats.inputFrames,driver:stats.driver,master:session.cleanMaster?'clean':'composite',effectIntent:globalThis.MangoRecorderCursorV073?.effectIntent?.()||null};}
+function captureSummary(session){if(!session?.startedAt||activeSession!==session)return session?.capture||null;const stats=frameDriver?.stats()||{frames:0,inputFrames:0,driver:'legacy preview clock'};const seconds=Math.max(0,((pausedAt||captureNow())-session.startedAt-pausedTotal)/1000);return {schema:'mangoshot.capture.v1',seconds,frames:stats.frames,inputFrames:stats.inputFrames,driver:stats.driver,audioTrack:!!audioDest?.stream?.getAudioTracks().length,master:session.cleanMaster?'clean':'composite',effectIntent:globalThis.MangoRecorderCursorV073?.effectIntent?.()||null};}
 function finishSession(session,partial=false){
  if(!session||session.complete||partial&&session.partial)return;
  if(session.watchdog)clearTimeout(session.watchdog);session.watchdog=0;
@@ -504,11 +504,11 @@ start.addEventListener('click',async()=>{
   const recordingCanvas=cleanMaster?document.createElement('canvas'):composite;
   recordingCanvas.width=w;recordingCanvas.height=h;const rawCtx=cleanMaster?recordingCanvas.getContext('2d',{alpha:false}):null;
   if(!ctx||cleanMaster&&!rawCtx)throw Error('Recording canvas unavailable');
-  const render=(media=sourceVideo)=>{if(!screen||stopping)return;ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+  const render=(media=sourceVideo,frameClock=captureNow())=>{if(!screen||stopping)return;ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
     if(rawCtx){rawCtx.fillStyle='#000';rawCtx.fillRect(0,0,w,h);control.drawSource(rawCtx,media,MangoCamera.camera(),w,h);}
     const cursor=globalThis.MangoRecorderCursorV073;
     if(cursor&&recording){
-      const seconds=recorder?.state==='recording'?Math.max(0,(captureNow()-startedAt-pausedTotal)/1000):null;
+      const seconds=recorder?.state==='recording'?Math.max(0,(frameClock-startedAt-pausedTotal)/1000):null;
       const effective=cursor.frame(ctx,media,zoomState,w,h,seconds);
       get('zoomReadout').textContent=Math.round(effective.zoom*100)+'%';
     }else control.drawSource(ctx,media,zoomState,w,h);
@@ -542,12 +542,12 @@ start.addEventListener('click',async()=>{
     finishSession(session,session.encoderError);
   };
   watchSource(screen,session);
-  recorder.start(1000);recording=true;recordState('recording');
+  await frameDriver?.ready?.();startedAt=captureNow();session.startedAt=startedAt;pausedAt=0;pausedTotal=0;recorder.start(1000);recording=true;recordState('recording');
   stop.disabled=false;pause.disabled=false;
   for(const id of ['resetZoom','zoomIn','zoomOut','zoomRegion'])get(id).disabled=false;
   get('switch-source-v0710').disabled=false;updateMode();
   get('enable-scroll').title='Enable Interaction first. Native forwarding is available only for a captured browser tab.';
-  startedAt=captureNow();session.startedAt=startedAt;pausedAt=0;pausedTotal=0;globalThis.MangoRecorderCursorV073?.begin?.();frameDriver?.start();light.className='record-dot active';
+  globalThis.MangoRecorderCursorV073?.begin?.();frameDriver?.start();light.className='record-dot active';
   timer=setInterval(()=>{const now=pausedAt||captureNow();elapsed.textContent=clock(now-startedAt-pausedTotal);const stats=frameDriver?.stats();if(stats&&get('chunk-info'))get('chunk-info').textContent=session.chunks.length+' fragments · '+stats.frames+' submitted frames · '+stats.driver+(stats.lagMs>2000&&recorder?.state==='recording'?' · VIDEO STALLED — preserve recovery':'');if(stats?.lagMs>5000&&recorder?.state==='recording'&&!session.stopped){warnings.push('Capture stopped because the encoder input stalled. Preserve recovery.');stopCapture('Encoder input stalled');}},200);
   label('Recording '+w+'×'+h+' · '+(cleanMaster?'CLEAN MASTER / LIVE PREVIEW':'COMPOSITE')+' · '+(captureSource||'display')+' · '+(audio?(inputs.length?'audio':'audio track reserved · no granted source audio yet'):'NO AUDIO TRACK — waveform unavailable')+
     (warnings.length?' · '+warnings.join(' '):''));

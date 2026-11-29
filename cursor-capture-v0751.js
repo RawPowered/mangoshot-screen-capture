@@ -20,7 +20,7 @@
    if(forceGap){if(stamp>(data.sourceSamples.at(-1)?.[0]??-1)){sample(data.sourceSamples,t,null,MAX,data);forceGap=false;}}else if(retain||data.sourceSamples.length)sample(data.sourceSamples,t,active,MAX,data);
    const state=retain?config(settings):null,sig=JSON.stringify([kind,epoch,state]);if(sig!==signature){if(append(data.states,[stamp,kind,epoch,state],MAX_EVENTS,data))signature=sig;}
    if(!retain)return;
-   const camera=cameraTuple([stamp,q(c.zoom),q(c.cx),q(c.cy),q(f.x),q(f.y),q(f.w),q(f.h)]),last=data.cameraFrames.at(-1);
+   let camera;try{camera=cameraTuple([stamp,q(c.zoom),q(c.cx),q(c.cy),q(f.x),q(f.y),q(f.w),q(f.h)]);}catch{data.truncated=true;return;}const last=data.cameraFrames.at(-1);
    if(!last||camera.slice(1).some((v,i)=>v!==last[i+1])&&stamp-last[0]>=.032-.000001||stamp-last[0]>=.195-.000001)append(data.cameraFrames,camera,MAX,data);
   }
   function click(t,p){const v=validPoint(p);if(!v||!ok(t,0,86400))return;append(data.sourceClicks,[time(t),q(v.x),q(v.y)],MAX_CLICKS,data);}

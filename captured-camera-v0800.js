@@ -2,12 +2,12 @@
 (function(root){'use strict';
  const neutral=()=>({scale:1,x:.5,y:.5,tx:0,ty:0,fit:null}),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function hasSamples(trace){return !trace?.baked&&trace?.capture?.master==='clean'&&trace.capture.cameraFrames.some(s=>s[1]>1.0001);}
- function active(trace){return hasSamples(trace)&&trace.capture.cameraMode==='sampled';}
+ function active(trace){return !!trace&&!trace.baked&&trace.capture?.master==='clean'&&trace.capture.cameraMode==='sampled'&&trace.capture.cameraFrames.length>0;}
  function mode(trace,next){if(!hasSamples(trace)||!['sampled','editable','off'].includes(next))throw Error('No compatible captured camera path.');return {...trace,capture:{...trace.capture,cameraMode:next}};}
  function before(list,t){let lo=0,hi=list.length;while(lo<hi){const m=(lo+hi)>>1;if(list[m][0]<=t+1e-9)lo=m+1;else hi=m;}return lo-1;}
  function atSource(trace,t){if(!active(trace)||!Number.isFinite(t)||t<0)return neutral();
   const meta=trace.capture,list=meta.cameraFrames,i=before(list,t),a=list[i],b=list[i+1];
-  if(!a||t-a[0]>.55||meta.states[before(meta.states,t)]?.[1]==='off')return neutral();
+  if(!a||t-a[0]>.55||meta.states[before(meta.states,t)]?.[1]==='off'||meta.states[before(meta.states,a[0])]?.[2]!==meta.states[before(meta.states,t)]?.[2])return neutral();
   const ea=meta.states[before(meta.states,a[0])]?.[2],eb=b?meta.states[before(meta.states,b[0])]?.[2]:null;
   const f=b&&b[0]-a[0]<=.55&&ea===eb&&a.slice(4).every((v,k)=>Math.abs(v-b[k+4])<.00011)?clamp((t-a[0])/(b[0]-a[0]),0,1):0;
   const value=(v,k)=>v+(b?b[k]-v:0)*f,z=value(a[1],1),cx=value(a[2],2),cy=value(a[3],3);

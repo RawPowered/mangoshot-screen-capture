@@ -31,16 +31,16 @@
   function preparePortable(raw,span){if(recording())throw Error('Stop narration before opening a project');const data=validatePortable(raw,span);if(!data)return null;const binary=root.atob(data.base64);if(binary.length!==data.bytes)throw Error('Narration byte count mismatch');const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return {id:data.id,start:data.start,duration:data.duration,mime:data.mime,blob:new Blob([bytes],{type:data.mime})};}
   function restorePortable(prepared){if(recording())throw Error('Stop narration before opening a project');if(!prepared){dispose();return;}const url=URLApi.createObjectURL(prepared.blob);let next;try{next=AudioFactory(url);}catch(error){URLApi.revokeObjectURL(url);throw error;}monitor?.pause?.();if(clip?.url)URLApi.revokeObjectURL(clip.url);clip={...prepared,url};monitor=next;onChange(state());}
   function syncAudio(audio,t,playing){if(!clip||!audio)return;const local=t-clip.start;
-   if(!playing||local<0||local>=clip.duration){audio.pause?.();return;}
-   const target=Math.max(0,Math.min(clip.duration-.01,local));
-   if(!Number.isFinite(audio.currentTime)||Math.abs(audio.currentTime-target)>.18)audio.currentTime=target;
-   if(audio.paused)audio.play?.()?.catch?.(()=>{});
+   if(!playing||local<0||local>=clip.duration){audio.pause?.();audio.playbackRate=1;return;}
+   const target=Math.max(0,Math.min(clip.duration-.01,local)),drift=target-audio.currentTime;
+   if(!Number.isFinite(drift)||audio.paused||Math.abs(drift)>.12){if(!audio.seeking)audio.currentTime=target;audio.playbackRate=1;}else audio.playbackRate=Math.max(.97,Math.min(1.03,1+drift*.4));
+   if(audio.paused)return audio.play?.();
   }
-  function sync(t,playing){syncAudio(monitor,t,playing);}
+  function sync(t,playing){syncAudio(monitor,t,playing)?.catch?.(()=>{});}
   function attachExport(ctx,destination){if(!clip)return null;
    if(!ctx?.createMediaElementSource||!destination)throw Error('Cannot mix voiceover without Web Audio');
    const audio=AudioFactory(clip.url),node=ctx.createMediaElementSource(audio);node.connect(destination);
-   return {sync:(t,playing=true)=>syncAudio(audio,t,playing),stop:()=>{audio.pause();node.disconnect?.();}};
+   let error=null;return {sync:(t,playing=true)=>{if(error)throw error;syncAudio(audio,t,playing)?.catch?.(e=>{error=Error('Narration playback failed: '+e.message);});},check:()=>{if(error)throw error;},stop:()=>{audio.pause();node.disconnect?.();}};
   }
   return {begin,stop,dispose,sync,attachExport,state,portable,preparePortable,restorePortable,hasClip:()=>!!clip};
  }
