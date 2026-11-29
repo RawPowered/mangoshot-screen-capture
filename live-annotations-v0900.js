@@ -17,10 +17,10 @@
    point[0]=Math.max(active.points.at(-1)?.[0]||t,t);active.points.push(point);total++;
   }
   function snapshot(t){t=finite(t,0,DAY)?t:DAY;return trim(rows.map(a=>({...a,end:a.end??t})),t);}
-  return Object.freeze({accept,close,finish,snapshot});
+  return Object.freeze({accept,close,finish,snapshot,paint:(ctx,t,z,w,h)=>draw(ctx,rows,t,z,w,h)});
  }
  function trim(raw,end){return check(raw.filter(a=>a.start<end).map(a=>({...a,end:Math.min(a.end,end),points:a.points.filter(p=>p[0]<=end)})).filter(a=>a.points.length),end);}
- function activeAt(rows,t){return (rows||[]).filter(a=>a.enabled&&a.start<=t&&t<a.end);}
+ function activeAt(rows,t){return (rows||[]).filter(a=>a.enabled&&a.start<=t&&(a.end===null||t<a.end));}
  function pose(camera,fit){const z=camera.zoom??camera.scale??1,cx=camera.cx??camera.x??.5,cy=camera.cy??camera.y??.5;return {scale:z,tx:fit.x*(1-z)+fit.w*(.5-z*cx),ty:fit.y*(1-z)+fit.h*(.5-z*cy),fit};}
  function draw(ctx,rows,t,z,w,h){if(!Number.isFinite(t)||!z)return false;const scale=z.scale||1,tx=Number.isFinite(z.tx)?z.tx:(z.x??.5)*(1-scale),ty=Number.isFinite(z.ty)?z.ty:(z.y??.5)*(1-scale);let painted=false;ctx.save();try{if(z.fit){ctx.beginPath();ctx.rect(z.fit.x*w,z.fit.y*h,z.fit.w*w,z.fit.h*h);ctx.clip();}
   for(const a of activeAt(rows,t)){let points=a.points.filter(p=>p[0]<=t);if(!points.length)continue;if(a.kind==='arrow'&&points.length>1)points=[points[0],points.at(-1)];const xy=p=>[(p[1]*scale+tx)*w,(p[2]*scale+ty)*h],first=xy(points[0]),width=Math.max(1,a.width*Math.min(w,h)*scale);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.lineWidth=a.kind==='highlight'?width*3:width;ctx.globalAlpha*=a.kind==='highlight'?.38:1;ctx.beginPath();ctx.moveTo(...first);for(const p of points.slice(1))ctx.lineTo(...xy(p));if(points.length===1){ctx.arc(first[0],first[1],ctx.lineWidth/2,0,Math.PI*2);ctx.fill();}else ctx.stroke();
