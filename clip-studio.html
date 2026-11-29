@@ -121,7 +121,7 @@
 <label>Video target (Mbps) <input id="render-bitrate-v0800" type="number" min="1" max="100" step="1" value="12"></label>
 <label>Audio target (kbps) <select id="render-audio-v0800"><option value="128">128</option><option value="192" selected>192</option><option value="256">256</option><option value="320">320</option></select></label>
 <label><input id="render-include-audio-v0800" type="checkbox" checked> Include source audio &amp; narration</label>
-<label><input id="render-force-v0800" type="checkbox" checked> Always render final video (disable instant copy)</label>
+<label><input id="render-force-v0800" type="checkbox" checked> Always render final video (uncheck to allow unchanged-source copy; quality settings do not apply to copies)</label>
 <p id="render-estimate-v0800" class="inspector-hint" role="status"></p></fieldset><p id="render-mode" class="inspector-hint">Output configuration is separate from editor performance.</p><button id="save-original" disabled>Download original source (no rendering)</button><button id="export-webm" disabled>Export WebM</button><button id="export-mp4" class="primary" disabled>Export MP4</button><button id="cancel-export" disabled>Cancel export</button>
  <details class="desktop-render-guide"><summary>Optional fast desktop export · cuts only</summary>
  <p>For high-end Windows PCs: save a MangoShot project JSON, keep the matching original video and run the bundled Node + FFmpeg helper. GPU H.264 encoding is attempted when available. This separate tool cannot render text/callout layers and refuses those projects.</p>

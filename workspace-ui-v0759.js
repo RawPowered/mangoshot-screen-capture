@@ -80,7 +80,7 @@
   const busy=V.exporting()||V.multitrackBusy?.()||V.isPlaying()||voice,mode=W.current?.()||'clip';
   let title=loaded?'Sequence':'No media selected',note=loaded?'Select a clip, graphic or track event.':'Import a video or open the latest recording.';
   if(mode==='graphics'){title=l?l.name:'Graphics · no selection';note=l?(l.locked?'Locked graphic':l.kind==='shape'?'Shape overlay':'Title / callout')+' · G'+l.track+' · '+l.start.toFixed(2)+'–'+l.end.toFixed(2)+'s':'Add a title, callout or shape, or select a graphic on the timeline.';}
-  else if(mode==='camera'){title='Camera · '+V.zoomFrames().length+' events';note='Click a CAM event to edit; use Camera Studio for precise framing.';}
+  else if(mode==='camera'){const c=V.capturedCamera?.();title=c?.active?'Camera · recorded path':'Camera · '+V.zoomFrames().length+' events';note=c?.active?'Recorded source-time camera. Convert to editable keys or disable before creating new moves.':'Click a CAM event to edit; use Camera Studio for precise framing.';}
   else if(mode==='cursor'){const t=V.cursorTrace?.();title='Cursor · '+V.cursorRegions().length+' effect regions';note=!t?'No recorded pointer data attached.':t.baked?'Original contains baked effects. Post effects remain editable.':'Source path and editable effects are separate.';}
   else if(mode==='voice'){title='Audio / narration';note=voice?'Microphone recording · use Stop in Audio properties.':'A2 narration and secondary audio are managed separately.';}
   else if(mode==='autocut'){title='AutoCut · review before applying';note='Analyze pauses or still frames; original footage is unchanged.';}
