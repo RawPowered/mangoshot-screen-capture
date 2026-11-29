@@ -1,0 +1,121 @@
+{
+  "version": "0.8.0",
+  "baseline": "98ebffbe356d18f86b4d4b09cdb8a1fad04ce1ce",
+  "source": "2087d872ec5a5e6641a784110f9f4211ae4532a7",
+  "files": [
+    {
+      "path": "ARCHITECTURE-RECOVERY-v0800.md",
+      "gitBlob": "6042abdaa941d93e14545a550735925963176995"
+    },
+    {
+      "path": "captured-camera-v0800.js",
+      "gitBlob": "d4b5c529373ed1a35a44665869c23556dbb68699"
+    },
+    {
+      "path": "clean-master-v0752.js",
+      "gitBlob": "4e1dfb66fafd0223c7ebe14b4a9de8ad80c7e40f"
+    },
+    {
+      "path": "clip-graphics.js",
+      "gitBlob": "f52c620922415a349733c23c610b4a65b578d2e3"
+    },
+    {
+      "path": "clip-shapes-v0742.js",
+      "gitBlob": "724cc0fd474ac0c24ac1db59430954a65c993c87"
+    },
+    {
+      "path": "clip-store.js",
+      "gitBlob": "f93b4dd96d609fb81a621fe4b09ec8b732641d39"
+    },
+    {
+      "path": "clip-studio.html",
+      "gitBlob": "fdae08017835e1efd37064aa9981e77d37304dbe"
+    },
+    {
+      "path": "clip-studio.js",
+      "gitBlob": "0829b74964994fd209d7ba448ef3bf7b6c3f4567"
+    },
+    {
+      "path": "compositor-core-v0714.js",
+      "gitBlob": "1def1c8bb982f15bf5f893624fc37b7dc2ae54e0"
+    },
+    {
+      "path": "creative-studio-ui.js",
+      "gitBlob": "d52851db2024d45fde4a12506e2962e75a7980f5"
+    },
+    {
+      "path": "creative-workspace-v0740.css",
+      "gitBlob": "53483ccfa7f3bd0136c824b5268e19270c458559"
+    },
+    {
+      "path": "creative-workspace-v0740.js",
+      "gitBlob": "05487972b9d110d9f148322b770b26ce2039ce8e"
+    },
+    {
+      "path": "cursor-capture-v0751.js",
+      "gitBlob": "dde16fe913ccf2c246d7418d0e31a36eda049aaa"
+    },
+    {
+      "path": "cursor-director-core-v074.js",
+      "gitBlob": "1f84763b338e2220c7d47e0280f2e2215fa3595c"
+    },
+    {
+      "path": "cursor-recorder-v073.js",
+      "gitBlob": "7d7b3c0f68483637647d6f08958eca485eb132ce"
+    },
+    {
+      "path": "manifest.json",
+      "gitBlob": "417a069aab5bc84fed6ae87eb25ceaa03fb9f3bc"
+    },
+    {
+      "path": "motion-core-v067.js",
+      "gitBlob": "d29ab801e5c46d4c69eb433600cfc32739a1fdba"
+    },
+    {
+      "path": "motion-core-v0750.js",
+      "gitBlob": "742df3afa9f8c3c5903aa3b1269ef4bfb7084406"
+    },
+    {
+      "path": "motion-studio-v0750.js",
+      "gitBlob": "9097ad27cb6a95d06df866bc6c5d9b0623fa562f"
+    },
+    {
+      "path": "mp4-mux-v0800.js",
+      "gitBlob": "081a4cd45ea57d0e7e0a771f036fc67d126b9067"
+    },
+    {
+      "path": "project-v2.js",
+      "gitBlob": "436aa8309175c6d2db38abb6eaee338fb40fd0fc"
+    },
+    {
+      "path": "recorder.html",
+      "gitBlob": "2a95123e8218bd9fce4720dbb1477f1d78344490"
+    },
+    {
+      "path": "recorder.js",
+      "gitBlob": "114c7a4c77a6f5b72a75b1403cbccb328f60d3e8"
+    },
+    {
+      "path": "recording-frames-v0739.js",
+      "gitBlob": "359a44d104d6f56b232e0471212ec9a0f17c1d43"
+    },
+    {
+      "path": "render-coordinator-v0800.js",
+      "gitBlob": "e9b954cd04378ac5c138f06e110a37e1a958bffe"
+    },
+    {
+      "path": "render-handoff-v0760.js",
+      "gitBlob": "daa78d927415b05898c11774a811a20ff3b1483f"
+    },
+    {
+      "path": "voiceover.js",
+      "gitBlob": "896193fa0783678c23489c36ea762dcc78f1de9b"
+    },
+    {
+      "path": "workspace-ui-v0759.js",
+      "gitBlob": "449caf5510c03f1bf5ce781e7f1bd7ef38e31288"
+    }
+  ],
+  "zipBytes": 419090,
+  "zipBlob": "e133e49e542402e4723126d36256187b35a0f128"
+}
