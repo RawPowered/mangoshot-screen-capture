@@ -94,7 +94,7 @@ namespace MangoShot.Live {
   protected override CreateParams CreateParams{get{var c=base.CreateParams;c.ExStyle|=0x80000|0x80|0x08000000|0x20|0x8;return c;}}
   protected override void WndProc(ref Message m){if(m.Msg==0x21){m.Result=new IntPtr(3);return;}if(m.Msg==0x84&&!drawing){m.Result=new IntPtr(-1);return;}base.WndProc(ref m);}
   internal void SetDrawing(bool value){drawing=value;if(!value)Capture=false;int style=Win.GetWindowLong(Handle,-20);Win.SetWindowLong(Handle,-20,value?style&~0x20:style|0x20);}
-  internal void PaintFrame(PointF? pointer,bool spotlight,bool ring,float radius,float dim,float feather,Color effect,List<Stroke> strokes){
+  internal void PaintFrame(PointF? pointer,bool spotlight,bool ring,float radius,float dim,float feather,Color effect,List<Stroke> strokes,bool marker=false){
    int w=area.Width,h=area.Height;using(var g=Graphics.FromImage(bitmap)){g.CompositingMode=CompositingMode.SourceCopy;g.Clear(Color.FromArgb(drawing?1:0,0,0,0));g.CompositingMode=CompositingMode.SourceOver;g.SmoothingMode=SmoothingMode.AntiAlias;
     if(pointer.HasValue){var p=pointer.Value;float x=p.X*w,y=p.Y*h,r=Math.Min(w,h)*radius/100f;int alpha=(int)(Math.Max(0,Math.Min(.85f,dim))*255);
      if(spotlight&&alpha>0){using(var outside=new GraphicsPath(FillMode.Alternate)){outside.AddRectangle(new RectangleF(0,0,w,h));outside.AddEllipse(x-r,y-r,r*2,r*2);using(var b=new SolidBrush(Color.FromArgb(alpha,0,0,0)))g.FillPath(b,outside);}
@@ -102,6 +102,7 @@ namespace MangoShot.Live {
      }
      if(ring){using(var pen=new Pen(effect,Math.Max(2,Math.Min(w,h)*.0025f)))g.DrawEllipse(pen,x-r*.55f,y-r*.55f,r*1.1f,r*1.1f);}
     }
+    if(marker){using(var b=new SolidBrush(Color.Magenta))g.FillRectangle(b,24,24,120,72);using(var b=new SolidBrush(Color.Lime))g.FillRectangle(b,144,24,120,72);using(var b=new SolidBrush(Color.White))g.FillRectangle(b,24,96,240,27);using(var font=new Font("Segoe UI",11,FontStyle.Bold))g.DrawString("MANGOSHOT EXCLUSION TEST",font,Brushes.Black,26,100);}
     foreach(var s in strokes){if(s.Points.Count==0)continue;var pts=s.Points.Select(p=>new PointF(p.X*w,p.Y*h)).ToArray();float width=Math.Max(1,s.Width*Math.Min(w,h));Color color=s.Kind=="highlight"?Color.FromArgb(97,s.Color):s.Color;if(s.Kind=="highlight")width*=3;
      using(var pen=new Pen(color,width)){pen.StartCap=LineCap.Round;pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;if(pts.Length==1){using(var b=new SolidBrush(color))g.FillEllipse(b,pts[0].X-width/2,pts[0].Y-width/2,width,width);}else if(s.Kind=="arrow"){PointF a=pts[0],b=pts[pts.Length-1];g.DrawLine(pen,a,b);float dx=b.X-a.X,dy=b.Y-a.Y;double angle=Math.Atan2(dy,dx),len=Math.Min(Math.Sqrt(dx*dx+dy*dy)*.65,Math.Max(width*4,12));PointF[] triangle={b,new PointF(b.X-(float)(len*Math.Cos(angle-.48)),b.Y-(float)(len*Math.Sin(angle-.48))),new PointF(b.X-(float)(len*Math.Cos(angle+.48)),b.Y-(float)(len*Math.Sin(angle+.48)))};using(var brush=new SolidBrush(color))g.FillPolygon(brush,triangle);}else g.DrawLines(pen,pts);}
     }
@@ -127,7 +128,7 @@ namespace MangoShot.Live {
    Win.ExcludeWindow(this);
   }
   void Fire(string k){if(Action!=null)Action(k);}
-  internal void SetState(string tool,bool paused,bool spotlight,bool ring,bool follow,string message){foreach(var k in buttons.Keys){var b=buttons[k];b.Enabled=!paused||k=="pause"||k=="stop";bool active=k==tool||k=="spotlight"&&spotlight||k=="ring"&&ring||k=="follow"&&follow;b.BackColor=active?Color.FromArgb(69,86,54):Color.FromArgb(48,55,64);b.ForeColor=active?Color.FromArgb(211,240,179):Color.Gainsboro;}buttons["pause"].Text=paused?"Resume":"Pause";state.Text=message;}
+  internal void SetState(string tool,bool paused,bool spotlight,bool ring,bool follow,string message,bool checking=false){foreach(var k in buttons.Keys){var b=buttons[k];b.Enabled=checking?k=="stop":!paused||k=="pause"||k=="stop";bool active=k==tool||k=="spotlight"&&spotlight||k=="ring"&&ring||k=="follow"&&follow;b.BackColor=active?Color.FromArgb(69,86,54):Color.FromArgb(48,55,64);b.ForeColor=active?Color.FromArgb(211,240,179):Color.Gainsboro;}buttons["pause"].Text=paused?"Resume":"Pause";state.Text=message;}
   internal bool Hotkeys(){uint[] codes={0x31,0x32,0x49,0x44,0x45,0x50};for(int i=0;i<codes.Length;i++){if(!Win.RegisterHotKey(Handle,i+1,0x4003,codes[i])){for(int j=1;j<=i;j++)Win.UnregisterHotKey(Handle,j);return false;}}hotkeys=true;return true;}
   protected override void WndProc(ref Message m){if(m.Msg==0x312&&hotkeys){string k;if(keys.TryGetValue(m.WParam.ToInt32(),out k))Fire(k);return;}base.WndProc(ref m);}
   internal void Shutdown(){closing=true;if(hotkeys){foreach(int k in keys.Keys)Win.UnregisterHotKey(Handle,k);hotkeys=false;}Close();Dispose();}
@@ -143,7 +144,8 @@ namespace MangoShot.Live {
   void CheckGeometry(){var s=Find();if(s==null||s.Bounds!=area)throw new InvalidOperationException("Monitor changed; reconnect.");if(!Win.IsExcluded(visual)||!Win.IsExcluded(bar))throw new InvalidOperationException("Capture-exclusion affinity changed.");}
   void SafeTick(){if(closing)return;try{if(pipe.Failed){CloseAll();return;}Dictionary<string,object> msg;int n=0;while(n++<128&&pipe.Next(out msg)){Message(msg);if(closing)return;}long t=clock.ElapsedMilliseconds;
    if(phase=="consent"&&t>deadline){Finish("consent-timeout");return;}
-   if((phase=="active"||phase=="paused")&&t-lease>15000){Finish("lease-expired");return;}
+   if((phase=="active"||phase=="paused"||phase=="checking")&&t-lease>15000){Finish("lease-expired");return;}
+   if(phase=="checking"){if(t>deadline){Finish("exclusion-check-timeout");return;}if(t-lastGeometry>=1000){CheckGeometry();lastGeometry=t;}if(t-lastSample>=200){lastSample=t;Send("type","sample","session",session,"seq",++seq,"elapsed_ms",t-origin,"x",null,"y",null,"click",false);}return;}
    if(phase!="active"&&phase!="paused")return;
    if(t-lastGeometry>=1000){CheckGeometry();lastGeometry=t;}
    if(phase=="paused"||t-lastSample<32)return;lastSample=t;
@@ -156,8 +158,9 @@ namespace MangoShot.Live {
    if(type=="start"&&phase=="ready"){session=Json.Text(m,"session");if(session==null||!Regex.IsMatch(session,"^[a-zA-Z0-9_-]{16,80}$")||Json.Text(m,"master")!="clean"||!Json.Flag(m,"live_surface")||Json.Num(m,"protocol",1,1)!=1)throw new InvalidDataException("Unsupported session");device=Json.Text(m,"monitor_id");var screen=Find();if(screen==null)throw new InvalidDataException("Monitor unavailable");area=screen.Bounds;ShowConsent();return;}
    if(session==null||Json.Text(m,"session")!=session)throw new InvalidDataException("Unexpected session");
    if(type=="stop"){Finish("stopped");return;}
-   if(phase!="active"&&phase!="paused")throw new InvalidDataException("Session not approved");
+   if(phase!="active"&&phase!="paused"&&phase!="checking")throw new InvalidDataException("Session not approved");
    if(type=="heartbeat"){lease=clock.ElapsedMilliseconds;return;}
+   if(type=="verify"&&phase=="checking"){CheckGeometry();phase="active";dirty=true;visual.PaintFrame(null,false,false,radius,dim,feather,effect,visible);if(hotkeys)hotkeys=bar.Hotkeys();Status();Send("type","verified","session",session);return;}
    if(type=="pause"&&phase=="active"){FinishStroke();phase="paused";visual.Hide();previous=null;lastButton=false;Status();Send("type","paused","session",session,"monitor",Monitor(device,area));return;}
    if(type=="resume"&&phase=="paused"){CheckGeometry();phase="active";dirty=true;previous=null;lastButton=false;visual.SetDrawing(tool!="interact");visual.PaintFrame(null,false,false,radius,dim,feather,effect,visible);visual.Show();bar.BringToFront();Status();Send("type","resumed","session",session,"monitor",Monitor(device,area));return;}
    if(type=="effects"&&phase=="active"){var d=m["style"] as Dictionary<string,object>;if(d==null)throw new InvalidDataException("Effect settings");spotlight=Json.Flag(d,"spotlight");ring=Json.Flag(d,"ring");follow=Json.Text(d,"zoomMode")!="off";radius=(float)Json.Num(d,"radius",3,25);dim=(float)Json.Num(d,"dim",0,.85);feather=(float)Json.Num(d,"feather",0,.9);effect=Json.ColorOf(Json.Text(d,"color"));dirty=true;Status();return;}
@@ -173,11 +176,12 @@ namespace MangoShot.Live {
   }
   void StartSurface(){if(phase!="consent"||Find()==null||Find().Bounds!=area)throw new InvalidOperationException("Monitor changed");
    visual=new VisualSurface(area);bar=new Toolbar(area);visual.Begin=p=>SafeAction(()=>BeginStroke(p));visual.MoveStroke=p=>SafeAction(()=>AddPoint(p,false));visual.End=p=>SafeAction(()=>{AddPoint(p,true);FinishStroke();});visual.Lost=()=>SafeAction(FinishStroke);bar.Action=k=>SafeAction(()=>Command(k));
-   CheckGeometry();phase="active";consent.Close();consent.Dispose();consent=null;origin=lease=clock.ElapsedMilliseconds;lastGeometry=origin;lastSample=0;visual.SetDrawing(false);visual.PaintFrame(null,false,false,radius,dim,feather,effect,visible);visual.Show();bar.Show();if(hotkeys)hotkeys=bar.Hotkeys();Status();
+   CheckGeometry();phase="checking";consent.Close();consent.Dispose();consent=null;origin=lease=clock.ElapsedMilliseconds;deadline=origin+60000;lastGeometry=origin;lastSample=0;visual.SetDrawing(false);visual.PaintFrame(null,false,false,radius,dim,feather,effect,visible,true);visual.Show();bar.Show();Status();
    Send("type","started","session",session,"monitor",Monitor(device,area),"live_surface",true,"capture_excluded",true,"desktop_overlay",false,"shortcuts",false);
   }
+  internal void Abort(){CloseAll();}
   void SafeAction(Action a){if(closing)return;try{a();}catch(Exception e){Fail(e.Message);}}
-  void Status(){if(bar!=null)bar.SetState(tool,phase=="paused",spotlight,ring,follow,(phase=="paused"?"PAUSED":"LIVE")+" | "+tool.ToUpperInvariant()+" | "+visible.Count+" visible | "+(hotkeys?"Ctrl+Alt+I / D / 1 / 2 / E / P":"Toolbar controls"));}
+  void Status(){if(bar!=null)bar.SetState(tool,phase=="paused",spotlight,ring,follow,phase=="checking"?"VERIFY RAW SOURCE IN RECORD STUDIO":(phase=="paused"?"PAUSED":"LIVE")+" | "+tool.ToUpperInvariant()+" | "+visible.Count+" visible | "+(hotkeys?"Ctrl+Alt+I / D / 1 / 2 / E / P":"Toolbar controls"),phase=="checking");}
   void Command(string k){if(k=="stop"||k=="pause"){Send("type","action","session",session,"action",k);return;}if(phase!="active")return;
    if(new[]{"interact","pen","arrow","highlight"}.Contains(k)){FinishStroke();tool=k;visual.SetDrawing(tool!="interact");dirty=true;Status();return;}
    if(k=="undo"||k=="clear"){FinishStroke();if(k=="clear")visible.Clear();else if(visible.Count>0)visible.RemoveAt(visible.Count-1);Send("type","annotation","session",session,"op",k);dirty=true;Status();return;}
@@ -194,6 +198,6 @@ namespace MangoShot.Live {
   void CloseAll(){if(closing)return;closing=true;phase="ended";timer.Stop();if(consent!=null){consent.Close();consent.Dispose();consent=null;}if(bar!=null){bar.Shutdown();bar=null;}if(visual!=null){visual.Hide();visual.Dispose();visual=null;}timer.Dispose();ExitThread();}
  }
  static class Program {
-  [STAThread] static void Main(){try{Win.Dpi();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);using(var p=new Pipe()){Application.ThreadException+=(s,e)=>{try{p.Send(Json.Obj("type","error","code","Windows overlay UI failed"));}catch{}Application.Exit();};Application.Run(new Host(p));}}catch(Exception e){try{Console.Error.WriteLine("MangoShot Live Capture: "+e.Message);}catch{}}}
+  [STAThread] static void Main(){try{Win.Dpi();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);using(var p=new Pipe()){var host=new Host(p);Application.ThreadException+=(s,e)=>{try{p.Send(Json.Obj("type","error","code","Windows overlay UI failed"));}catch{}host.Abort();};Application.Run(host);}}catch(Exception e){try{Console.Error.WriteLine("MangoShot Live Capture: "+e.Message);}catch{}}}
  }
 }
