@@ -39,8 +39,13 @@
   const transitions=root.MangoMotion?.checkTransitions?.(data.transitions||[])||[];
   const boundaries=new Set(segments.slice(1).map((p,i)=>segments[i].end.toFixed(5)+':'+p.start.toFixed(5)));
   if(transitions.some(t=>!boundaries.has(t.fromEnd.toFixed(5)+':'+t.toStart.toFixed(5))))fail('transition boundary');
-  return {segments,layers,markers,transitions};
+  const rawZoom=data.zoomFrames??[];
+  if(!Array.isArray(rawZoom)||rawZoom.length>240)fail('zoom timeline');
+  if(rawZoom.length&&!root.MangoCreativeZoom)fail('zoom schema unavailable');
+  const zoomFrames=root.MangoCreativeZoom?.check(rawZoom)||[];
+  if(zoomFrames.some(z=>z.start>=length))fail('zoom timing');
+  return {segments,layers,markers,transitions,zoomFrames};
  }
- function pack(source,segments,layers,markers=[],transitions=[]){return {schema:'mangoshot.project.v1',created:new Date().toISOString(),source,segments,layers,markers,transitions};}
+ function pack(source,segments,layers,markers=[],transitions=[],zoomFrames=[]){return {schema:'mangoshot.project.v1',created:new Date().toISOString(),source,segments,layers,markers,transitions,zoomFrames};}
  root.MangoProject={check,pack};
 })(typeof globalThis!=='undefined'?globalThis:this);
