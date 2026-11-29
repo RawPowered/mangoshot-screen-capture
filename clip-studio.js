@@ -16,7 +16,12 @@ const Handoff=globalThis.MangoRenderHandoffV0760;
 const hasCreative=()=>hasMulti()||compositor?.active(sourceGrade)||transitions.length>0||cursorRegions.some(r=>r.enabled)||zoomEvents.length>0||!!globalThis.MangoCreativeUI?.hasVoice?.();
 const pendingCursorDraft=()=>globalThis.MangoCursorDirectorV074?.pendingDraft?.()===true;
 const renderBlocked=()=>!!handoffIssue&&!handoffAccepted||pendingCursorDraft();
-const instant=(format)=>Handoff.canInstant({matching:MangoFormat.fastCopy(originalFormat,format,segments,duration),graphics:hasGraphics(),creative:hasCreative(),issue:handoffIssue,draft:pendingCursorDraft()});
+const Render0800=globalThis.MangoRenderCoordinatorV0800;
+const renderFields=['backend','resolution','fps','bitrate','audio','include-audio','force'];
+const field=n=>byId('render-'+n+'-v0800');
+function renderSettings(){return Render0800.settings({backend:field('backend').value,resolution:field('resolution').value,fps:field('fps').value,bitrate:field('bitrate').value,audioBitrate:field('audio').value,includeAudio:field('include-audio').checked,forceRender:field('force').checked},video.videoWidth,video.videoHeight);}
+function timestampedEligible(){return !!globalThis.VideoEncoder&&!!globalThis.VideoFrame&&(!field('include-audio').checked||!!globalThis.AudioEncoder)&&!hasMulti()&&!transitions.length&&MangoEditOps.length(segments)<=600;}
+const instant=(format)=>!field('force').checked&&field('resolution').value==='source'&&field('include-audio').checked&&Handoff.canInstant({matching:MangoFormat.fastCopy(originalFormat,format,segments,duration),graphics:hasGraphics(),creative:hasCreative(),issue:handoffIssue,draft:pendingCursorDraft()});
 const snapshot=()=>({segments:clone(segments),layers:clone(layers),sourceGrade:clone(sourceGrade),secondary:clone(secondary),markers:globalThis.MangoClipTimeline?.markers?.()||[],
  selectedLayerId,selectedClipIndex,rangeSelected,zoomFrames:clone(zoomEvents),transitions:clone(transitions),cursorRegions:clone(cursorRegions),cursorTrace,selection:{start:Number(byId('in').value),end:Number(byId('out').value)}});
 const remember=()=>{motionDraftV0750=null;automationRevisionV075++;history.push(snapshot());if(history.length>80)history.shift();redoHistory=[];};
@@ -44,7 +49,7 @@ function setControls(){const loaded=!!original&&automationLoadReadyV075&&duratio
  byId('undo').disabled=!loaded||!history.length||busy;byId('redo').disabled=!loaded||!redoHistory.length||busy;
  byId('clear-range').disabled=!loaded||busy||(!rangeSelected&&selectedClipIndex===null);
  byId('export-webm').disabled=!loaded||busy||!supported(webmTypes)||!segments.length;
- byId('export-mp4').disabled=!loaded||busy|| (!supported(mp4Types)&&!instant('mp4'))||!segments.length||renderBlocked();
+ byId('export-mp4').disabled=!loaded||busy|| (!instant('mp4')&&(field('backend').value==='timestamped'?!timestampedEligible():!supported(mp4Types)))||!segments.length||renderBlocked();
  byId('export-webm').disabled=!loaded||busy|| (!supported(webmTypes)&&!instant('webm'))||!segments.length||renderBlocked();
  byId('cancel-export').disabled=!exporting;
  for(const id of ['program-back','program-play','program-forward'])byId(id).disabled=!loaded||busy;
@@ -53,15 +58,13 @@ function setControls(){const loaded=!!original&&automationLoadReadyV075&&duratio
  byId('export-mp4').textContent=mp4Instant?'Copy unchanged MP4 (instant)':'Render & export MP4';
  byId('export-webm').textContent=webmInstant?'Copy unchanged WebM (instant)':'Render & export WebM';
  const hint=byId('export-hint');
- const profile=byId('performance-profile')?.value==='high'?'high':'balanced';
- const note=byId('render-mode');if(note)note.textContent=profile==='high'?
-  'High-performance: up to 60 fps / 10 Mbps and larger canvas/RAM budget. Export still runs in real time; not a faster-than-realtime engine.':
-  'Balanced: up to 30 fps / 4.5 Mbps. Export uses real-time MediaRecorder; High-performance does not shorten media duration.';
+ for(const name of renderFields)field(name).disabled=busy;
+ let q=null;try{if(loaded)q=renderSettings();}catch(e){byId('export-mp4').disabled=true;byId('export-webm').disabled=true;byId('render-estimate-v0800').textContent=e.message;}
+ if(q){const mb=MangoEditOps.length(segments)*(q.videoBitrate+(q.includeAudio?q.audioBitrate:0))/8000000;byId('render-estimate-v0800').textContent=q.width+' × '+q.height+' · '+q.fps+' fps target · estimated '+mb.toFixed(1)+' MB (variable bitrate).';}else if(!loaded)byId('render-estimate-v0800').textContent='Load a source to estimate output size.';
+ const note=byId('render-mode');if(note)note.textContent=field('backend').value==='timestamped'?(timestampedEligible()?'Timestamped MP4: AVC/AAC capability will be checked before rendering. Uses explicit frame and audio-sample timestamps. WebM uses compatibility.':'Timestamped MP4 unavailable for this project/browser. Select compatibility for transitions, secondary tracks, longer sequences or missing codec APIs.'):'Compatibility: real-time rendering, selected target quality. Actual frame rate and A/V synchronization depend on browser scheduling.';
  if(renderBlocked())hint.textContent=pendingCursorDraft()?'Apply or discard the uncommitted cursor effect before export.':'Live effects are missing or incomplete. Review the monitor warning before export.';
  else if(mp4Instant||webmInstant)hint.textContent='No edits: matching-format export copies the original file instantly without quality loss. Changing formats will re-encode at approximately real-time playback speed.';
- else hint.textContent=supported(mp4Types)?
-   'Edited or converted exports require re-encoding at approximately real-time playback speed. Preserve your original with Save original (instant).':
-   'MP4 encoding unavailable in this browser; edited MP4 export is disabled. Download original source does not convert the file.';
+ else hint.textContent='Final export renders committed timeline effects. Download original source is the separate unchanged-file operation. WebM uses real-time compatibility.';
  const warning=byId('handoff-warning-v0760');if(warning){warning.hidden=!handoffIssue&&!pendingCursorDraft();byId('handoff-message-v0760').textContent=pendingCursorDraft()?'Uncommitted cursor effect. Apply or discard the draft in Cursor properties.':handoffIssue+(handoffAccepted?' Rendering available effects only has been acknowledged.':' Open the original recording with its cursor telemetry, or explicitly render only what is available.');byId('handoff-ack-v0760').hidden=!handoffIssue||handoffAccepted||pendingCursorDraft();}
  globalThis.MangoWorkspaceUIV0759?.refresh?.();
 }
@@ -351,7 +354,7 @@ byId('play-edited').onclick=()=>{void toggleSequence();};
 function download(blob,extension,untouched=false){const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;
  link.download='MangoShot-'+(untouched?'original-':'edited-')+new Date().toISOString().replace(/[:.]/g,'-')+'.'+extension;
  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-async function verifyEncoded(blob,width,height,expected,audioCount){const probe=document.createElement('video'),url=URL.createObjectURL(blob);probe.muted=true;probe.preload='auto';probe.playsInline=true;probe.style.cssText='position:fixed;left:-9999px;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(probe);try{await waitDecoded(probe,()=>{probe.src=url;probe.load();});const length=await globalThis.MangoMediaDurationV0739.resolve(probe,expected,()=>!cancelExport);const tolerance=Math.min(.75,Math.max(.25,expected*.01));if(probe.videoWidth!==width||probe.videoHeight!==height||Math.abs(length-expected)>tolerance)throw Error('Encoded media dimensions or duration do not match the sequence (expected '+expected.toFixed(2)+'s; decoded '+length.toFixed(2)+'s).');if(audioCount&&(probe.audioTracks&&probe.audioTracks.length===0||probe.mozHasAudio===false))throw Error('Encoded audio track is missing.');}finally{probe.pause();probe.removeAttribute('src');probe.load();probe.remove();URL.revokeObjectURL(url);}}
+async function verifyEncoded(blob,width,height,expected,audioCount,witness=null){const probe=document.createElement('video'),url=URL.createObjectURL(blob);probe.muted=true;probe.preload='auto';probe.playsInline=true;probe.style.cssText='position:fixed;left:-9999px;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(probe);try{await waitDecoded(probe,()=>{probe.src=url;probe.load();});const length=await globalThis.MangoMediaDurationV0739.resolve(probe,expected,()=>!cancelExport);const tolerance=Math.min(.75,Math.max(.25,expected*.01));if(probe.videoWidth!==width||probe.videoHeight!==height||Math.abs(length-expected)>tolerance)throw Error('Encoded media dimensions or duration do not match the sequence (expected '+expected.toFixed(2)+'s; decoded '+length.toFixed(2)+'s).');if(audioCount&&(probe.audioTracks&&probe.audioTracks.length===0||probe.mozHasAudio===false))throw Error('Encoded audio track is missing.');if(witness){if(Math.abs(length-expected)>1/witness.q.fps+.025)throw Error('Timestamped output duration exceeds one-frame tolerance.');await Render0800.verifyWitnesses(probe,seek,witness.frames,witness.q,witness.guard);}}finally{probe.pause();probe.removeAttribute('src');probe.load();probe.remove();URL.revokeObjectURL(url);}}
 async function exportClip(format){if(!original||!segments.length||exporting||multiPreparing)return;if(globalThis.MangoCreativeUI?.voice?.state?.().recording){label('Stop narration recording before export.');return;}
  sequencePreview?.stop();stopMultiPreview();
  const types=format==='mp4'?mp4Types:webmTypes;
@@ -360,10 +363,14 @@ async function exportClip(format){if(!original||!segments.length||exporting||mul
    // No editing or transcoding. The exact uploaded/recorded bytes are downloaded unchanged.
    download(original,format,true);label('Saved unchanged '+format.toUpperCase()+' instantly · no committed effects or edits.');return;
  }
- if(!supported(types)){label(format.toUpperCase()+' export cannot run because this browser lacks the encoder.');return;}
+ let q;try{q=renderSettings();}catch(e){label(e.message);return;}
+ const offline=format==='mp4'&&q.backend==='timestamped';
+ if(offline&&!timestampedEligible()){label('Timestamped MP4 unavailable for this project/browser. Select compatibility explicitly.');return;}
+ if(!offline&&!supported(types)){label(format.toUpperCase()+' export cannot run because this browser lacks the compatibility encoder.');return;}
  exporting=true;cancelExport=false;sequencePlaying=false;render();byId('progress').hidden=false;byId('progress').value=0;
  let ctx=null,rec=null,exportStream=null,recorded=[],tempTracks=[],exportVideo=null,voiceExport=null,multiExport=null;const renderStats=globalThis.MangoClipRenderV0755.stats();
- const hidden=()=>{if(document.hidden){cancelExport=true;label('Export canceled because Clip Studio was hidden; keep this tab visible during real-time rendering.');}};document.addEventListener('visibilitychange',hidden);
+ const revision=automationRevisionV075,source=original,voice=globalThis.MangoCreativeUI?.voice?.state?.().clip||null;const guard=()=>{if(cancelExport||source!==original||revision!==automationRevisionV075||voice!==(globalThis.MangoCreativeUI?.voice?.state?.().clip||null))throw Error('Render canceled: project or audio changed.');};
+ const hidden=()=>{if(!offline&&document.hidden){cancelExport=true;label('Export canceled because Clip Studio was hidden; keep this tab visible during real-time rendering.');}};document.addEventListener('visibilitychange',hidden);
  try{
   globalThis.MangoCreativeV079?.requireFonts(layers.map(l=>l.font));
   compositor?.requireProject(layers,sourceGrade,video.videoWidth,video.videoHeight);
@@ -376,21 +383,31 @@ async function exportClip(format){if(!original||!segments.length||exporting||mul
   if(cinematicActive()){label('Preparing decoded cinematic frames before export…');await prepareCinematic(transitions,(n,total)=>{byId('progress').value=n/total*100;});if(cancelExport){label('Export cancelled.');return;}byId('progress').value=0;}
   if(hasMulti()){label('Preparing secondary media before export…');await multiRuntime.prepare(secondary,MangoEditOps.length(segments),(n,total)=>{byId('progress').value=n/total*100;});if(cancelExport)return;byId('progress').value=0;}
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-  const paint=canvas.getContext('2d',{alpha:false});
+  const paint=canvas.getContext('2d',{alpha:false});const outputCanvas=document.createElement('canvas');outputCanvas.width=q.width;outputCanvas.height=q.height;const outputPaint=outputCanvas.getContext('2d',{alpha:false});if(!paint||!outputPaint)throw Error('Render canvas unavailable.');
   let exportSequenceTime=0;
   const streaming=hasStreams();
-  function renderAt(output,running=false){exportSequenceTime=output;
+  function renderAt(output,running=false){guard();exportSequenceTime=output;
    const painted=new Set();const result=composeCommitted(paint,exportVideo,output,width,height,{strict:true,running,onCursor:id=>painted.add(id)});
     const expected=director()?.expectedAt(cursorTrace,cursorRegions,segments,output,MangoCreativeZoom.at(zoomEvents,output))||[];
     if(!result.transition&&expected.some(id=>!painted.has(id)))throw Error('Cursor effect missing at '+output.toFixed(3)+'s: '+expected.filter(id=>!painted.has(id)).join(', '));
    globalThis.MangoClipRenderV0755.count(renderStats,result);
-   exportStream?.getVideoTracks()?.[0]?.requestFrame?.();
+   outputPaint.drawImage(canvas,0,0,q.width,q.height);
+   exportStream?.getVideoTracks()?.[0]?.requestFrame?.();return result;
   }
-  if(!canvas.captureStream)throw new Error('Canvas encoding unavailable.');
-  const profile=byId('performance-profile')?.value==='high'?'high':'balanced';
-  const fps=profile==='high'?60:30,bitrate=profile==='high'?10000000:4500000;
-  exportStream=canvas.captureStream(fps);tempTracks.push(...exportStream.getVideoTracks());
-  try{ctx=new AudioContext();const destination=ctx.createMediaStreamDestination();const source=ctx.createMediaElementSource(exportVideo);
+  if(offline){
+   label('Timestamped MP4: checking codec support and rendering explicit sequence frames…');
+   const result=await Render0800.render({blob:original,voice,parts:clone(segments),media:exportVideo,sourceCanvas:canvas,outputCanvas,q,seek,draw:renderAt,guard,progress:n=>{byId('progress').value=n*100;}});
+   guard();const coverage=globalThis.MangoClipRenderV0755.coverage(cursorTrace,cursorRegions,segments);
+   if(coverage.seconds>.12&&!renderStats.cursor)throw Error('Captured cursor effects expected but no composed frame contains them.');
+   label('Decoding timestamped MP4 and comparing composed-frame witnesses…');
+   await verifyEncoded(result.blob,q.width,q.height,result.duration,result.audio?1:0,{q,frames:result.witnesses,guard});guard();
+   download(result.blob,'mp4');byId('progress').value=100;
+   label('Timestamped MP4 exported · '+result.frames+' frames · '+q.width+'×'+q.height+' · '+(result.audio?'48 kHz AAC':'video only')+' · '+result.witnesses.length+' decoded frame witnesses · '+renderStats.cursor+' FX frames');return;
+  }
+  if(!outputCanvas.captureStream)throw new Error('Canvas encoding unavailable.');
+  const fps=q.fps,bitrate=q.videoBitrate;
+  exportStream=outputCanvas.captureStream(fps);tempTracks.push(...exportStream.getVideoTracks());
+  if(q.includeAudio)try{ctx=new AudioContext({sampleRate:48000});const destination=ctx.createMediaStreamDestination();const source=ctx.createMediaElementSource(exportVideo);
    source.connect(destination);
     if(globalThis.MangoCreativeUI?.hasVoice?.())voiceExport=globalThis.MangoCreativeUI.attachExport(ctx,destination);
     if(hasMulti()&&MT.hasAudio(secondary))multiExport=multiRuntime.mixer(ctx,destination,secondary);
@@ -398,7 +415,7 @@ async function exportClip(format){if(!original||!segments.length||exporting||mul
    tempTracks.push(...destination.stream.getAudioTracks());await ctx.resume();
   }catch(error){throw Error('Audio initialization failed. Export stopped rather than risk losing source audio: '+error.message);}
   for(const mime of types){if(!MediaRecorder.isTypeSupported(mime))continue;
-   try{rec=new MediaRecorder(exportStream,{mimeType:mime,videoBitsPerSecond:bitrate});break;}catch{}}
+   try{rec=new MediaRecorder(exportStream,{mimeType:mime,videoBitsPerSecond:bitrate,...(q.includeAudio?{audioBitsPerSecond:q.audioBitrate}:{})});break;}catch{}}
   if(!rec)throw new Error('Failed to initialize '+format.toUpperCase()+' encoder.');
   rec.ondataavailable=e=>{if(e.data.size)recorded.push(e.data);};
   const done=new Promise((resolve,reject)=>{rec.onstop=()=>resolve();rec.onerror=e=>{cancelExport=true;reject(e.error||new Error('Encoding failed.'));};});void done.catch(()=>{});
@@ -417,7 +434,7 @@ async function exportClip(format){if(!original||!segments.length||exporting||mul
   const mime=rec.mimeType||types[0];
   if(format==='mp4'&&!mime.includes('mp4'))throw new Error('Browser returned non-MP4 media. Export was rejected.');
   const blob=new Blob(recorded,{type:mime});if(!blob.size)throw new Error('No encoded data was produced.');
-  label('Verifying encoded video metadata and duration…');await verifyEncoded(blob,width,height,MangoEditOps.length(segments),exportStream.getAudioTracks().length);if(cancelExport)throw Error('Export canceled during verification.');
+  label('Verifying encoded video metadata and duration…');await verifyEncoded(blob,q.width,q.height,MangoEditOps.length(segments),exportStream.getAudioTracks().length);guard();if(cancelExport)throw Error('Export canceled during verification.');
    download(blob,format);label('Exported '+format.toUpperCase()+' · '+segments.length+' clip(s) · '+(blob.size/1048576).toFixed(1)+' MiB · composed '+renderStats.frames+' frames · cursor FX '+renderStats.cursor+' · camera zoom '+renderStats.zoom+(coverage.regions&&!renderStats.cursor?' · no visible tracked FX':'')+'.');
  }catch(error){label('Export failed: '+error.message);if(rec&&rec.state!=='inactive')rec.stop();}
  finally{document.removeEventListener('visibilitychange',hidden);multiRuntime?.pauseStreams?.();multiExport?.stop();voiceExport?.stop?.();for(const t of tempTracks)t.stop();exportVideo?.pause();exportVideo?.removeAttribute('src');exportVideo?.remove();
@@ -429,7 +446,8 @@ byId('save-original').onclick=()=>{if(!original||exporting)return;
 };
 byId('export-webm').onclick=()=>exportClip('webm');byId('export-mp4').onclick=()=>exportClip('mp4');
 byId('cancel-export').onclick=()=>{cancelExport=true;label('Stopping export…');};
-byId('performance-profile').addEventListener('change',()=>{setControls();globalThis.MangoClipTimeline?.setProfile?.(byId('performance-profile').value);});
+for(const name of renderFields)field(name).addEventListener('change',setControls);
+ byId('performance-profile').addEventListener('change',()=>{setControls();globalThis.MangoClipTimeline?.setProfile?.(byId('performance-profile').value);});
 window.addEventListener('beforeunload',event=>{if(exporting){event.preventDefault();event.returnValue='';}});
 setControls();
 // An editor opened by the recorder must load precisely that recording, never
