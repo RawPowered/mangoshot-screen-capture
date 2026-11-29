@@ -30,7 +30,7 @@
    }catch(e){if(!disposed){stop();fail(e);}}finally{inFlight=false;schedule();}
   }
   function start(){if(running||disposed)return;running=true;first=now();
-   try{worker=new root.Worker('recording-frame-clock-v0739.js');worker.onmessage=()=>{void tick();};worker.onerror=()=>{if(!disposed&&worker){worker.terminate();worker=null;warn('Worker clock unavailable; capture uses document timers.');if(!inFlight)schedule();}};void tick();}
+   try{worker=new root.Worker('recording-frame-clock-v0739.js');worker.onmessage=()=>{void tick();};worker.onerror=()=>{if(!disposed&&worker){worker.terminate();worker=null;warn('Worker clock unavailable; capture uses document timers.');if(!inFlight)schedule();}};worker.postMessage('start');}
    catch{worker=null;warn('Worker clock unavailable; capture uses document timers.');void tick();}
   }
   async function ready(){if(!generator)return;const until=now()+3000;while(!latest&&!disposed&&now()<until)await new Promise(r=>setTimeout(r,16));if(!latest||disposed)throw Error('No decoded capture frame available before starting audio/video recording.');}

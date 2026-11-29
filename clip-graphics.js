@@ -78,7 +78,7 @@
    output[maxRows-1]=text+'…';}
   return output.length?output:[''];
  }
- function paintOne(ctx,l,w,h,sec){if(l.kind==='shape'){const box=root.MangoClipShapesV0742.bounds(l,w,h),C=root.MangoCompositorV0714,m=root.MangoMotion?.textFrame?.(l,sec);ctx.save();try{ctx.globalAlpha*=clamp(l.opacity,0,1)*fade(l,sec);if(C&&l.keyframes?.length){const p=C.at(l,sec);ctx.globalAlpha*=p.opacity;C.transform(ctx,p,box,w,h);}if(m){ctx.globalAlpha*=m.alpha;const x=box.x+box.w/2,y=box.y+box.h/2;ctx.translate(x+(m.dx||0)*box.w,y+(m.dy||0)*box.h);ctx.rotate(m.angle||0);ctx.scale((m.scale||1)*(m.scaleX||1),m.scale||1);ctx.translate(-x,-y);}root.MangoClipShapesV0742.paint(ctx,l,box,h);}finally{ctx.restore();}return box;}const x=clamp(l.x*w,0,w-40),y=clamp(l.y*h,0,h-24),width=clamp(l.width*w,40,Math.max(40,w-x)),scale=h/1080;
+ function paintOne(ctx,l,w,h,sec){if(l.kind==='shape'){const box=root.MangoClipShapesV0742.bounds(l,w,h),C=root.MangoCompositorV0714,m=root.MangoMotion?.textFrame?.(l,sec);let reveal=1;ctx.save();try{ctx.globalAlpha*=clamp(l.opacity,0,1)*fade(l,sec);if(C&&l.keyframes?.length){const p=C.at(l,sec);reveal=p.reveal??1;ctx.globalAlpha*=p.opacity;C.transform(ctx,p,box,w,h);}if(m){ctx.globalAlpha*=m.alpha;const x=box.x+box.w/2,y=box.y+box.h/2;ctx.translate(x+(m.dx||0)*box.w,y+(m.dy||0)*box.h);ctx.rotate(m.angle||0);ctx.scale((m.scale||1)*(m.scaleX||1),m.scale||1);ctx.translate(-x,-y);}root.MangoClipShapesV0742.paint(ctx,l,box,h,reveal);}finally{ctx.restore();}return box;}const x=clamp(l.x*w,0,w-40),y=clamp(l.y*h,0,h-24),width=clamp(l.width*w,40,Math.max(40,w-x)),scale=h/1080;
   let fontsize=clamp(l.fontSize*scale,9,200),pad,lineH,boxH,rendered;
   ctx.save();ctx.globalAlpha=clamp(l.opacity,0,1)*fade(l,sec);
   for(let i=0;i<16;i++){

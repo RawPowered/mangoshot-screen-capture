@@ -38,14 +38,14 @@
  const easing=['linear','easeIn','easeOut','easeInOut','hold'];
  const neutral=()=>({t:0,x:0,y:0,scale:1,rotation:0,opacity:1,ease:'linear'});
  const poseFields=['x','y','scale','rotation','opacity'],EPS=1e-8;
- const poseValues=p=>Object.fromEntries(poseFields.map(k=>[k,p[k]]));
- const samePose=(a,b)=>poseFields.every(k=>Math.abs(a[k]-b[k])<EPS);
+ const poseValues=p=>({...Object.fromEntries(poseFields.map(k=>[k,p[k]])),...(p.reveal!=null?{reveal:p.reveal}:{})});
+ const samePose=(a,b)=>poseFields.every(k=>Math.abs(a[k]-b[k])<EPS)&&Math.abs((a.reveal??1)-(b.reveal??1))<EPS;
  function checkCurve(v){if(!Array.isArray(v)||v.length!==2||!finite(v[0],0,1)||!finite(v[1],0,1)||v[1]-v[0]<=EPS)throw Error('Invalid sliced easing interval');return [...v];}
- function checkPose(p){if(!p||!finite(p.x,-1,1)||!finite(p.y,-1,1)||!finite(p.scale,.1,4)||!finite(p.rotation,-720,720)||!finite(p.opacity,0,1))throw Error('Invalid boundary pose');return poseValues(p);}
+ function checkPose(p){if(!p||!finite(p.x,-1,1)||!finite(p.y,-1,1)||!finite(p.scale,.1,4)||!finite(p.rotation,-720,720)||!finite(p.opacity,0,1)||(p.reveal!=null&&!finite(p.reveal,0,1)))throw Error('Invalid boundary pose');return poseValues(p);}
  function checkKeys(keys){
   if(!Array.isArray(keys)||keys.length>MAX_KEYS)throw Error('Use at most '+MAX_KEYS+' keyframes.');
   const sorted=keys.map(k=>{
-   if(!k||!finite(k.t,0,1)||!finite(k.x,-1,1)||!finite(k.y,-1,1)||!finite(k.scale,.1,4)||!finite(k.rotation,-720,720)||!finite(k.opacity,0,1)||!easing.includes(k.ease))throw Error('Invalid keyframe: check time, position, scale, rotation and opacity.');
+   if(!k||!finite(k.t,0,1)||!finite(k.x,-1,1)||!finite(k.y,-1,1)||!finite(k.scale,.1,4)||!finite(k.rotation,-720,720)||!finite(k.opacity,0,1)||(k.reveal!=null&&!finite(k.reveal,0,1))||!easing.includes(k.ease))throw Error('Invalid keyframe: check time, position, scale, rotation and opacity.');
    return {t:k.t,...poseValues(k),ease:k.ease,...(k.curve!=null?{curve:checkCurve(k.curve)}:{}),...(k.out!=null?{out:checkPose(k.out)}:{})};
   }).sort((a,b)=>a.t-b.t);
   if(sorted.some((k,i)=>i&&k.t-sorted[i-1].t<.000001))throw Error('Keyframe positions must be unique.');
@@ -53,7 +53,7 @@
  }
  function ease(p,name){p=Math.max(0,Math.min(1,p));if(name==='hold')return p===1?1:0;if(name==='easeIn')return p*p;if(name==='easeOut')return 1-(1-p)**2;if(name==='easeInOut')return p*p*(3-2*p);return p;}
  function progress(u,name,curve){u=Math.max(0,Math.min(1,u));if(!curve||name==='hold'||name==='linear')return ease(u,name);const [a,b]=curve,lo=ease(a,name),hi=ease(b,name);return hi-lo>1e-14?(ease(a+(b-a)*u,name)-lo)/(hi-lo):u;}
- function sampleSegment(a,b,t){const p=progress((t-a.t)/(b.t-a.t),a.ease,a.curve),target=a.out||b,out={t,ease:a.ease};for(const k of poseFields)out[k]=a[k]+(target[k]-a[k])*p;return out;}
+ function sampleSegment(a,b,t){const p=progress((t-a.t)/(b.t-a.t),a.ease,a.curve),target=a.out||b,out={t,ease:a.ease};for(const k of poseFields)out[k]=a[k]+(target[k]-a[k])*p;if(a.reveal!=null||target.reveal!=null)out.reveal=(a.reveal??1)+((target.reveal??1)-(a.reveal??1))*p;return out;}
  function pose(keys,t){
   if(!keys?.length)return neutral();
   const a=keys[0],z=keys.at(-1);if(t<=a.t)return {...a};if(t>=z.t)return {...z};
@@ -126,6 +126,6 @@
   ctx.save();try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.filter=filter(stack,h/1080);ctx.drawImage(c,0,0);}finally{ctx.restore();}
  }
  function requireProject(layers,grade=[],width=0,height=0){root.MangoCreativeEffectsV0726?.requireBudget(layers,width,height);root.MangoTransformMaterialV0715?.requireBudget(layers,width,height);requireSupport(grade);for(const l of layers||[]){if(l.effectStack!=null)requireSupport(l.effectStack);if(l.keyframes!=null)checkKeys(l.keyframes);}if(width*height>MAX_PIXELS&&(active(grade)||(layers||[]).some(l=>active(l.effectStack))))throw Error('Compositor canvas exceeds the raster budget. Reduce source dimensions or remove active filters.');}
- const api=Object.freeze({MAX_STACK,MAX_KEYS,specs,effects,presets,copy,checkStack,active,filter,easing,neutral,checkKeys,pose,at,retimeKeys,insertKey,poseValues,transform,box,supports,requireSupport,paintStack,gradeFrame,requireProject});
+ const api=Object.freeze({MAX_STACK,MAX_KEYS,specs,effects,presets,copy,checkStack,active,filter,easing,neutral,checkKeys,pose,at,easingProgress:progress,retimeKeys,insertKey,poseValues,transform,box,supports,requireSupport,paintStack,gradeFrame,requireProject});
  root.MangoCompositorV0714=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

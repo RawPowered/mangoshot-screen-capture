@@ -38,7 +38,7 @@
  }
  function rebuild(trace,duration){if(!Number.isFinite(duration)||duration<=0||duration>86400)throw Error('Invalid clean master duration');
   const meta=trace?.capture;if(trace?.baked||meta?.master!=='clean')throw Error('A clean master with compatible capture telemetry is required.');
-  const partial=trace.truncated||meta.truncated,through=partial?Math.min(duration,Math.max(0,trace.samples.at(-1)?.[0]||0),Math.max(0,meta.cameraFrames.at(-1)?.[0]||0)):duration;
+  const partial=trace.truncated||meta.truncated,through=partial?Math.min(duration,Math.max(0,trace.samples.at(-1)?.[0]||0),meta.cameraFrames.length?Math.max(0,meta.cameraFrames.at(-1)[0]):duration):duration;
   const z=meta.states.at(-1)?.[1]==='off'?{items:[],notice:'Capture retention ended; camera history retained without extrapolating motion.'}:camera(meta.cameraFrames,duration),fx=effects(meta.states,through);
   return {zoomFrames:partial?[]:z.items,regions:fx.items,notices:[partial?'Partial telemetry: retained cursor effects reconstructed only through the last verified capture boundary.':z.notice,fx.notice].filter(Boolean)};
  }
