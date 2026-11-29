@@ -5,7 +5,7 @@ let previewSequenceTime=null,loadVersion=0,selectedClipIndex=null,rangeSelected=
 let sequencePreview=null,zoomEvents=[],transitions=[];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const hasGraphics=()=>layers.some(l=>l.visible&&l.end>l.start);
-const hasCreative=()=>zoomEvents.length>0||!!globalThis.MangoCreativeUI?.hasVoice?.();
+const hasCreative=()=>zoomEvents.length>0||transitions.length>0||!!globalThis.MangoCreativeUI?.hasVoice?.();
 const snapshot=()=>({segments:clone(segments),layers:clone(layers),markers:globalThis.MangoClipTimeline?.markers?.()||[],
  selectedLayerId,selectedClipIndex,rangeSelected,zoomFrames:clone(zoomEvents),transitions:clone(transitions),selection:{start:Number(byId('in').value),end:Number(byId('out').value)}});
 const remember=()=>{history.push(snapshot());if(history.length>80)history.shift();redoHistory=[];};
@@ -163,13 +163,19 @@ function setRange(a,b){if(!original||exporting)return;
  selectedClipIndex=null;rangeSelected=true;refreshed();
 }
 function clearSelection(){selectedClipIndex=null;rangeSelected=false;byId('in').value='0';byId('out').value=MangoEditOps.length(segments).toFixed(2);refreshed();}
+function paintComposition(ctx,source,at,w,h,preview=false){
+ if(preview)MangoCreativeZoom.preview(source,zoomEvents,at);
+ const transition=MangoMotion.paintTransition(ctx,source,zoomEvents,segments,transitions,at,w,h);
+ if(!preview&&!transition&&source.readyState>=2)MangoCreativeZoom.draw(ctx,source,zoomEvents,at,w,h);
+ MangoGraphics.render(ctx,layers,at,w,h);
+}
 function paintPreview(){
  const canvas=byId('graphics-preview');if(!canvas||!original)return;
  const w=video.videoWidth||1280,h=video.videoHeight||720;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,w,h);
  const mapped=previewSequenceTime===null?MangoSequenceMedia.atSource(segments,video.currentTime)?.output??null:previewSequenceTime;
- if(mapped!==null){MangoCreativeZoom.preview(video,zoomEvents,mapped);MangoMotion.paintTransition(ctx,video,zoomEvents,segments,transitions,mapped,w,h);MangoGraphics.render(ctx,layers,mapped,w,h);}
+ if(mapped!==null)paintComposition(ctx,video,mapped,w,h,true);
  globalThis.MangoLayerUI?.selectionOutline?.(ctx,mapped,w,h);
 }
 
@@ -190,7 +196,7 @@ byId('trim').onclick=()=>edit('trim');byId('cut').onclick=()=>{
 };
 byId('undo').onclick=()=>{if(!history.length)return;redoHistory.push(snapshot());restore(history.pop());label('Undo complete.');};
 byId('redo').onclick=()=>{if(!redoHistory.length)return;history.push(snapshot());restore(redoHistory.pop());label('Redo complete.');};
-byId('reset').onclick=()=>{if(!original)return;remember();segments=[{start:0,end:duration}];layers=[];zoomEvents=[];selectedLayerId=null;
+byId('reset').onclick=()=>{if(!original)return;remember();segments=[{start:0,end:duration}];layers=[];zoomEvents=[];transitions=[];selectedLayerId=null;
  selectedClipIndex=null;rangeSelected=false;byId('in').value='0';byId('out').value=duration.toFixed(2);
  globalThis.MangoClipTimeline?.loadMarkers?.([]);refreshed();label('Source, graphics and markers reset.');};
 byId('file').addEventListener('change',event=>{if(event.target.files?.[0])load(event.target.files[0]).catch(e=>label('Open failed: '+e.message));});
@@ -204,13 +210,16 @@ async function playRanges(ranges,shouldStop,onProgress,v=video){let used=0,total
  for(const clip of ranges){if(shouldStop())break;
   await seek(clip.start,v);onProgress?.(used/total*100,used);await v.play();
   while(v.currentTime < clip.end-.012 && !v.ended){
-   if(shouldStop() || (v.paused && !exporting))break;
+   if(shouldStop())break;
+    if(v.paused)throw Error('Playback stopped before the selected range completed.');
    const out=used+Math.max(0,v.currentTime-clip.start);onProgress?.(Math.min(100,out/total*100),out);
    await new Promise(resolve=>requestAnimationFrame(resolve));
   }
-  v.pause();used+=clip.end-clip.start;
+  if(shouldStop())break;
+   if(v.currentTime<clip.end-.05)throw Error('Source ended before the selected range completed.');
+   v.pause();used+=clip.end-clip.start;
  }
- v.pause();onProgress?.(100,total);
+ v.pause();if(!shouldStop())onProgress?.(100,total);
 }
 byId('play-edited').onclick=()=>{if(!original||exporting)return;void sequencePreview?.toggle();};
 
@@ -224,7 +233,7 @@ async function exportClip(format){if(!original||!segments.length||exporting)retu
    download(original,format,true);label('Saved unchanged '+format.toUpperCase()+' instantly; no encoding or quality loss.');return;
  }
  if(!supported(types)){label(format.toUpperCase()+' export cannot run because this browser lacks the encoder.');return;}
- exporting=true;cancelExport=false;sequencePlaying=false;render();byId('progress').hidden=false;byId('progress').value=0;
+ exporting=true;cancelExport=false;sequencePlaying=false;sequencePreview?.stop();render();byId('progress').hidden=false;byId('progress').value=0;
  let ctx=null,rec=null,exportStream=null,paintHandle=0,recorded=[],tempTracks=[],exportVideo=null,voiceExport=null;
  try{
   exportVideo=document.createElement('video');exportVideo.preload='auto';exportVideo.playsInline=true;exportVideo.src=originalUrl;
@@ -237,8 +246,7 @@ async function exportClip(format){if(!original||!segments.length||exporting)retu
   const paint=canvas.getContext('2d',{alpha:false});
   let exportSequenceTime=0;
   function draw(){paint.fillStyle='#000';paint.fillRect(0,0,width,height);
-   if(exportVideo.readyState>=2){if(!MangoMotion.paintTransition(paint,exportVideo,zoomEvents,segments,transitions,exportSequenceTime,width,height))MangoCreativeZoom.draw(paint,exportVideo,zoomEvents,exportSequenceTime,width,height);}
-   MangoGraphics.render(paint,layers,exportSequenceTime,width,height);
+   if(exportVideo.readyState>=2)paintComposition(paint,exportVideo,exportSequenceTime,width,height);
    paintHandle=requestAnimationFrame(draw);}draw();
   if(!canvas.captureStream)throw new Error('Canvas encoding unavailable.');
   const profile=byId('performance-profile')?.value==='high'?'high':'balanced';
@@ -249,13 +257,13 @@ async function exportClip(format){if(!original||!segments.length||exporting)retu
     if(globalThis.MangoCreativeUI?.hasVoice?.())voiceExport=globalThis.MangoCreativeUI.attachExport(ctx,destination);
     for(const track of destination.stream.getAudioTracks())exportStream.addTrack(track);
    tempTracks.push(...destination.stream.getAudioTracks());await ctx.resume();
-  }catch(error){if(globalThis.MangoCreativeUI?.hasVoice?.())throw Error('Voiceover mixing unavailable; export aborted rather than dropping narration: '+error.message);label('Audio track unavailable ('+error.name+'); exporting video only.');}
+  }catch(error){if(globalThis.MangoCreativeUI?.hasVoice?.())throw Error('Voiceover mixing unavailable; export aborted rather than dropping narration: '+error.message);throw Error('Audio initialization failed; export aborted rather than silently dropping source audio: '+error.message);}
   for(const mime of types){if(!MediaRecorder.isTypeSupported(mime))continue;
    try{rec=new MediaRecorder(exportStream,{mimeType:mime,videoBitsPerSecond:bitrate});break;}catch{}}
   if(!rec)throw new Error('Failed to initialize '+format.toUpperCase()+' encoder.');
   rec.ondataavailable=e=>{if(e.data.size)recorded.push(e.data);};
   const done=new Promise((resolve,reject)=>{rec.onstop=()=>resolve();rec.onerror=e=>reject(e.error||new Error('Encoding failed.'));});
-  await seek(segments[0].start,exportVideo);if(exportVideo.readyState>=2){if(!MangoMotion.paintTransition(paint,exportVideo,zoomEvents,segments,transitions,exportSequenceTime,width,height))MangoCreativeZoom.draw(paint,exportVideo,zoomEvents,exportSequenceTime,width,height);}
+  await seek(segments[0].start,exportVideo);if(exportVideo.readyState>=2)paintComposition(paint,exportVideo,0,width,height);
   rec.start(800);
   await playRanges(segments,()=>cancelExport,(value,output)=>{byId('progress').value=value;exportSequenceTime=output;voiceExport?.sync?.(output,true);},exportVideo);
   if(rec.state!=='inactive')rec.stop();await done;
@@ -304,7 +312,7 @@ globalThis.MangoClipView={
     remember();transitions=next;refreshed();label('Clip opening transition updated.');return true;
    }catch(error){label(error.message);return false;}
   },
-  zoomFrames:()=>clone(zoomEvents),setZoomFrames(items){zoomEvents=MangoCreativeZoom.check(items);refreshed();},
+  zoomFrames:()=>clone(zoomEvents),setZoomFrames(items){if(exporting)return;zoomEvents=MangoCreativeZoom.check(items);refreshed();},
   addZoomKeyframe(at,scale,x,y,ease){if(!original||exporting)throw Error('Load a video first');remember();zoomEvents=MangoCreativeZoom.add(zoomEvents,at,scale,x,y,ease);refreshed();},
   removeZoomKeyframe(id){if(exporting)return;remember();zoomEvents=MangoCreativeZoom.remove(zoomEvents,id);refreshed();},
   updateZoomKeyframe(id,patch){
@@ -398,13 +406,13 @@ globalThis.MangoClipView={
    remember();const dup={...clone(source),id:(globalThis.crypto?.randomUUID?.()||String(Date.now())),name:source.name+' copy'};
    layers.push(dup);selectedLayerId=dup.id;selectedClipIndex=null;rangeSelected=false;refreshed();},
  beginLayerMove(id){if(exporting)return;const l=layers.find(x=>x.id===id);if(l&&!l.locked)remember();},
- moveLayer(id,x,y){const l=layers.find(x=>x.id===id);if(!l||l.locked)return;l.x=x;l.y=y;paintPreview();},
- resizeLayer(id,width,fontSize){const l=layers.find(x=>x.id===id);if(!l||l.locked)return;
+ moveLayer(id,x,y){if(exporting)return;const l=layers.find(x=>x.id===id);if(!l||l.locked)return;l.x=x;l.y=y;paintPreview();},
+ resizeLayer(id,width,fontSize){if(exporting)return;const l=layers.find(x=>x.id===id);if(!l||l.locked)return;
   l.width=Math.max(.1,Math.min(1-l.x,width));l.fontSize=Math.max(12,Math.min(220,fontSize));paintPreview();},
  endLayerMove(){refreshed();},
- setLayerHidden(id,value){const l=layers.find(x=>x.id===id);if(!l)return;remember();l.visible=!value;refreshed();},
- setLayerLocked(id,value){const l=layers.find(x=>x.id===id);if(!l)return;remember();l.locked=!!value;refreshed();},
- styleLayer(id,preset){const index=layers.findIndex(l=>l.id===id);if(index<0||layers[index].locked)return;
+ setLayerHidden(id,value){if(exporting)return;const l=layers.find(x=>x.id===id);if(!l)return;remember();l.visible=!value;refreshed();},
+ setLayerLocked(id,value){if(exporting)return;const l=layers.find(x=>x.id===id);if(!l)return;remember();l.locked=!!value;refreshed();},
+ styleLayer(id,preset){if(exporting)return;const index=layers.findIndex(l=>l.id===id);if(index<0||layers[index].locked)return;
    remember();layers[index]=MangoGraphics.style(layers[index],preset);refreshed();},
  reorderLayer(id,direction){const source=layers.find(l=>l.id===id);
    if(!source||source.locked||exporting)return false;
@@ -455,7 +463,7 @@ byId('save-project').addEventListener('click',()=>{if(!original||exporting)retur
 byId('open-project').addEventListener('change',async event=>{if(!original||exporting)return;
  try{const file=event.target.files?.[0];if(!file||file.size>1000000)throw new Error('Select a project under 1 MB.');
   const data=JSON.parse(await file.text());const project=MangoProject.check(data,{size:original.size,format:originalFormat,duration});
-  remember();segments=project.segments;layers=project.layers;selectedLayerId=null;selectedClipIndex=null;rangeSelected=false;
+  remember();segments=project.segments;layers=project.layers;transitions=reconcileTransitions(project.transitions||[],segments);zoomEvents=[];selectedLayerId=null;selectedClipIndex=null;rangeSelected=false;
   byId('out').max=MangoEditOps.length(segments).toFixed(2);byId('in').max=byId('out').max;
   byId('in').value='0';byId('out').value=byId('out').max;refreshed();globalThis.MangoClipTimeline?.loadMarkers?.(project.markers);label('Project decisions restored. Original video unchanged.');
  }catch(error){label('Cannot open project: '+error.message);}finally{event.target.value='';}
