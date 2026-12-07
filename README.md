@@ -8,7 +8,7 @@
 
 **Local-first screenshot capture, screen recording, Photoshop-inspired image annotation and a browser video editor.**
 
-**Current release:** v0.6.18-layers-alpha.2 · **Free to use** · **Source available** · **Resale prohibited**
+**Windows: latest local build owner-tested** · **Published extension:** v0.6.18-layers-alpha.2 · **Free to use** · **Source available** · **Resale prohibited**
 
 [Download latest development release](https://github.com/RawPowered/mangoshot-screen-capture/releases/tag/v0.6.18-layers-alpha.2) ·
 [Browse source at release tag](https://github.com/RawPowered/mangoshot-screen-capture/tree/v0.6.18-layers-alpha.2) ·
@@ -18,12 +18,22 @@
 
 </div>
 
-> **Development alpha, not a browser-store release.** Automated regression and package checks are part of the release pipeline, but native Chrome/Edge/Firefox, Wacom, OS codec and accessibility compatibility are not universally certified. The `main` branch now includes the unreleased v0.7 editor development patches; use the tagged v0.6.18 release ZIP when evaluating the latest published extension, or use an explicitly labeled development preview for testing.
+> **Windows acceptance update — December 6, 2026:** The project owner reports that the latest local Windows update installed cleanly and passed functional testing, including screenshot capture and screen recording. This build is ready for Windows use on the tested configuration. Its exact version, source commit and distribution ZIP have not yet been reconciled with this repository. This is owner-reported acceptance, not independent certification.
 >
-> **Licensing clarity:** MangoShot is **free and source-available, not OSI-approved open source**. You may use it for free, inspect and modify its code, and share compliant copies for free, but you may not resell or charge for access to the software without a separate written license. See [LICENSE](LICENSE) for exact terms.
+> **Android:** Development target; no Android build or device test has been confirmed. No APK or Android release is being advertised. A complete Android source/build ZIP and device acceptance are required before release.
+>
+> **Public distribution:** The repository manifest and preview feed still identify v0.6.18 and v0.6.18-layers-alpha.2 respectively. The linked browser-extension artifacts below are the previously documented public baseline, not the newer owner-tested Windows build. Do not substitute the older extension for that Windows build.
+>
+> **License:** Free and source-available, not OSI-approved open source. Resale and paid access require written permission. See [LICENSE](LICENSE).
 
+## Platform status
 
-> **Source integration status (November 23, 2026):** `main` includes editor development work from [Patch A](https://github.com/RawPowered/mangoshot-screen-capture/pull/29), [Patch B](https://github.com/RawPowered/mangoshot-screen-capture/pull/30) and [Patch B.1](https://github.com/RawPowered/mangoshot-screen-capture/pull/31), but those changes are not yet published in a versioned extension release. Use the v0.6.18 alpha.2 release ZIP for the last released build. Dedicated caption tracks and transcription are not yet available.
+| Platform | Status | Distribution |
+| --- | --- | --- |
+| Windows | Latest local update owner-tested; screenshots and screen recording working | Exact build/version and release assets pending repository reconciliation |
+| Chrome / Edge / Firefox | Previously documented browser-extension alpha; compatibility varies | Historical tagged extension packages below |
+| Android | Not built or device-tested | Complete source/build ZIP pending |
+| iOS | Development target only; no release claimed | Not available |
 
 ## What is MangoShot?
 
@@ -31,7 +41,7 @@ MangoShot is a browser-based, local-first capture and creative workflow for **Go
 
 It does **not** require an account, a hosted project service or a cloud backend to perform its core editing operations. Browser capture, microphone, codec and clipboard abilities still depend on the user's browser, operating system and the permissions they approve.
 
-## Get MangoShot
+## Get MangoShot — published browser-extension baseline
 
 | Package | Best for | Link |
 | --- | --- | --- |
@@ -257,10 +267,10 @@ Logo and brand rights remain reserved. Third-party assets are subject to their o
 
 ## Project status and development
 
-- **Current channel:** development alpha. No claim of general production, browser-store or tablet certification.
-- **Source-of-truth:** the current GitHub release tag and its attached source bundle, not the older default-branch snapshot.
+- **Current channel:** Windows local build owner-tested; public browser-extension distribution remains development alpha. Android build and device testing pending.
+- **Source-of-truth:** the tagged source and checksums for published extension packages; the newer Windows build requires its own verified source commit and checksums before publication.
 - **Updates:** manual in the unpacked development builds; the [preview feed](updates/preview.json) is informational, not an auto-updater.
-- **Roadmap:** cross-browser/Wacom QA, signed distribution, better media composition, editing performance and broader accessibility testing.
+- **Roadmap:** reconcile and publish the tested Windows baseline; prepare a complete Android build ZIP with pinned tooling, Gradle wrapper, one build entry point and device-test instructions; then qualify Android screen capture, recording, audio, storage and lifecycle behavior. Continue cross-browser/Wacom QA and rendering performance work.
 - **Community:** bug reports and feature discussions are welcome; accepting external code contributions may require a separate contributor agreement to preserve the owner's future relicensing rights.
 
 ---
