@@ -1764,10 +1764,10 @@ window.addEventListener('keydown',event=>{
  if(event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}
  else if(event.key.toLowerCase()==='y'){event.preventDefault();redo();}
 },true);
-function flatten(includeInk=true){
+function flatten(includeInk=true,respectCrop=true){
  if(includeInk&&strokes.some(l=>l.visible!==false&&['spatial','scene'].includes(l.callout3d?.mode)))globalThis.MangoSpatialRendererV0730.requireRenderer();
  const sourceImage=includeInk?composedSource():base;
- if(includeInk&&cropFrame){const {x,y,width,height}=cropFrame,c=document.createElement('canvas');c.width=width;c.height=height;const g=c.getContext('2d');g.drawImage(sourceImage,x,y,width,height,0,0,width,height);g.drawImage(ink,x,y,width,height,0,0,width,height);return c;}
+ if(includeInk&&respectCrop&&cropFrame){const {x,y,width,height}=cropFrame,c=document.createElement('canvas');c.width=width;c.height=height;const g=c.getContext('2d');g.drawImage(sourceImage,x,y,width,height,0,0,width,height);g.drawImage(ink,x,y,width,height,0,0,width,height);return c;}
  if(editorCore?.merge)return editorCore.merge(sourceImage,ink,includeInk);
  const canvas=document.createElement('canvas');canvas.width=base.width;canvas.height=base.height;
  const merged=canvas.getContext('2d');merged.drawImage(sourceImage,0,0);
@@ -2048,7 +2048,7 @@ globalThis.MangoSelectionImageV0728=Object.freeze({
   const s=this.validate('composition',null,stamp);selectionCore.dimensions(s.width,s.height,selectionCore.MAX_EXPORT);
   const m=selectionCore.check(mask);if(!selectionCore.active(m))throw Error('Draw and enable a pixel selection first.');
   if(m.feather&&!MangoCompositorV0714.supports())throw Error('Feathering is unavailable.');
-  const c=flatten(true);selectionCore.apply(c.getContext('2d'),m,c.width,c.height);return c;
+  const c=flatten(true,false);selectionCore.apply(c.getContext('2d'),m,c.width,c.height);return c;
  }
 });
 globalThis.MangoRasterLayerImageV0727=Object.freeze({
@@ -2138,7 +2138,8 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
   if(source.naturalWidth!==p.width||source.naturalHeight!==p.height)throw Error('Base image decode dimensions differ.');
   for(const a of p.assets){const decoded=await image(a.png);if(decoded.naturalWidth!==a.width||decoded.naturalHeight!==a.height)throw Error('Asset decode dimensions differ.');nextAssets.set(a.id,{image:decoded,width:a.width,height:a.height,name:a.name,version:0});}
   for(const m of p.mattes)nextMattes.set(m.id,{width:m.width,height:m.height,data:D.decode(m.alpha)});
-  const fontIds=p.layers.filter(l=>l.type==='text').map(l=>l.fontFamily||'sans').filter(id=>globalThis.MangoCreativeV079?.font(id));
+  const fontIds=p.layers.filter(l=>l.type==='text').map(l=>l.fontFamily||'sans');
+  for(const id of new Set(fontIds.filter(id=>id.startsWith('sys_'))))await globalThis.MangoSystemFonts.ensure(id);
   await globalThis.MangoCreativeV079?.ready;globalThis.MangoCreativeV079?.requireFonts(fontIds);
   if(rasterLayers)for(const l of p.layers)if(l.rasterFx&&rasterLayers.active(l.rasterFx))await rasterLayers.prepare(nextAssets.get(l.assetId),l.rasterFx);
   const now=this.state();if(!now.canOpen||now.stamp!==stamp)throw Error('Image changed while opening the project.');
@@ -2174,7 +2175,7 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
  * registry/history as imported images. The composed reference is read-only. */
 globalThis.MangoPixelImageV0741=Object.freeze({
  state(){const s=globalThis.MangoLayerImageV0712.state();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height};},
- capture(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy.');globalThis.MangoPixelToolsV0741.dimensions(s.width,s.height);return flatten(true);},
+ capture(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy.');globalThis.MangoPixelToolsV0741.dimensions(s.width,s.height);return flatten(true,false);},
  async commit(canvas,x,y,name,stamp){
   const guard=()=>{const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed. Cancel the pixel draft and reopen.');return s;},s=guard(),D=globalThis.MangoImageDocumentCoreV0723;
   if(!canvas||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x+canvas.width>s.width||y+canvas.height>s.height)throw Error('Pixel layer is outside the document.');
@@ -2305,5 +2306,5 @@ globalThis.MangoImageAutomationV075=Object.freeze({
   throw Error('Unsupported Image Studio command');
  }
 });
-begin();
-globalThis.MangoCreativeV079?.ready.then(()=>{if(ready)redraw();});
+globalThis.MangoArtBoot.start(begin);
+

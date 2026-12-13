@@ -1,0 +1,12 @@
+# MangoShot Art Studio Pro 2027 — ASP-01 to ASP-03 initial development overlay
+
+Exact baseline: v0.9.0 feature commit 7089b8507a046e6a059a38ba3a8cbf2e094e2144. This is an initial foundation patch, not Photoshop/Illustrator parity, not a stable release and not a new native Windows executable.
+
+- Art Studio identity, real initialization gate, required modules and bundled font readiness, bounded optional restoration of recently used installed faces, local artwork handoff. The gate is not a GPU/worker warmup or all-resource preload.
+- System font picker uses permissioned Local Font Access when exposed by the host, or explicit named local face lookup. Select an exact face (including its own bold/italic style). Search, preview, apply and insert use existing editable text operations. System font IDs encode printable ASCII PostScript/face names up to 57 characters; longer and non-ASCII identifiers are excluded pending a document-format upgrade. Font binaries stay in browser memory; project stores only face ID. Reopen tries exact local lookup; if unavailable, refuses replacement until the font is restored via the picker. No font embedding, DirectWrite companion, variable axes or full cross-browser enumeration yet. Browser extension exposure and permission flow need Windows testing.
+- Crop fix: separate source-space pixel-tool and composition-selection rendering from cropped output. Ordinary PNG/PDF/clipboard retain existing crop behavior.
+- No new extension permissions, no native binary, existing project schemas preserved. Existing manifest numeric version intentionally retained; version_name identifies preview.
+- Back up the existing unpacked v0.9.0 installation and projects; extract overlay at extension root, reload in browser extensions page. Do not apply over the older main v0.6.18 public package.
+- Qualification: syntax and focused model checks where available; run existing browser regressions including precision canvas, pixel tools, image document, typography and actual font enumeration. Check denied permission, unsupported browser, actual Windows fonts, project reopen with missing font, crop offsets, and startup dependency failure. Full Windows qualification pending.
+
+Next: canonical document/render/history extraction, DirectWrite provider if browser access is insufficient, scalable font metadata schema and tiled renderer. This patch is additive and intentionally does not rename every existing module.
