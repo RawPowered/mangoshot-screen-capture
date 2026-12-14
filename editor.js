@@ -45,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -310,7 +310,7 @@ function redraw(){
   for(let i=0;i<strokes.length;i++){if(textDraft?.index===i){if(preview)drawStroke(preview);}else drawStroke(strokes[i]);}
  }
  if(textDraft?.index===-1&&preview)drawStroke(preview);
- drawStroke(active);updateSelectionBox();updateImageSelectionBox();updateVectorSelectionBox();updateInkRotationBox();paintBatchOverlay();
+ drawStroke(active);globalThis.MangoArtNavigatorUI?.refresh();updateSelectionBox();updateImageSelectionBox();updateVectorSelectionBox();updateInkRotationBox();paintBatchOverlay();
 }
 function cloneStrokes(value){return JSON.parse(JSON.stringify(value));}
 function historyImageState(){return artDoc.capture(strokes,composition,cropFrame,sourceMode,selectedAnyStroke()?.id);}
@@ -1045,10 +1045,11 @@ function renderStrokeList(){
    const n=document.createElement('span');n.className='ts-layer-name-v0711';n.textContent=name;title.replaceChildren(MangoIconsV079.svg(stroke.type==='image'?'image':stroke.type==='text'?'text':vectorCore?.isVector?.(stroke)?'rectangle':'pen',14),n);
   }
   if(stroke.artFill||stroke.artAdjustment||stroke.clipBase){const badge=document.createElement('span');badge.className='art-layer-badge';badge.textContent=stroke.artAdjustment?'FX':stroke.artFill?(stroke.clipBase?'FILL · CLIP':'FILL'):'CLIP';badge.title=stroke.clipBase?'Alpha clipping reference':'Editable professional layer';title.append(badge);}
+  if(stroke.visible!==false&&layerOps?.mayStyle?.(stroke)){const thumb=document.createElement('canvas');thumb.width=64;thumb.height=44;thumb.dataset.artThumb='layer';thumb.dataset.layerId=stroke.id;thumb.className='art-layer-thumb';thumb.setAttribute('aria-hidden','true');title.prepend(thumb);if(stroke.type==='image'&&(stroke.cutoutKey||stroke.mask?.paths?.length||stroke.selectionMask)){const m=thumb.cloneNode();m.dataset.artThumb='mask';m.classList.add('art-mask-thumb');title.prepend(m);}}
   row.append(grip,eye,title,lock,edit,remove);
   list.append(row);
  }
- syncLayerProperties();globalThis.MangoArtStackUI?.refresh();
+ syncLayerProperties();globalThis.MangoArtStackUI?.refresh();globalThis.MangoArtThumbnailUI?.refresh();
 }
 /* Shared tool / selection property authority. Canvas strokes remain serializable, and
  * selected vector properties are editable without changing other drawing defaults. */
@@ -2356,6 +2357,7 @@ globalThis.MangoArtStackHost=Object.freeze({
  clip(id,stamp){const s=this.guard(stamp),i=selectedAnyIndex(),l=strokes[i];if(!artStack.eligible(l)||l.locked)throw Error('Select an unlocked visual layer.');if(id!==null&&!artStack.validBase(artStackNodes(),l.id,id))throw Error('Choose a lower, unclipped layer in the same group.');const next=strokes.slice(),n={...l};if(id===null)delete n.clipBase;else n.clipBase=id;next[i]=n;this.commit(next,i,stamp);}
 });
 globalThis.MangoArtContextHost=Object.freeze({state(){const l=selectedAnyStroke(),s=globalThis.MangoImageActions.state();return {...s,tool:tool.value,layer:l?{id:l.id,name:l.name||l.type,type:l.type,locked:!!l.locked,vector:!!vectorCore?.isVector?.(l),artFill:!!l.artFill}:null};},show(tab){const ui=globalThis.MangoProfessionalUIV070;if(ui&&!ui.layout().properties)ui.setLayout({properties:true});switchInspectorTab(tab);}});
+globalThis.MangoArtNavigatorHost=Object.freeze({ready:()=>ready,size:()=>({width:base.width,height:base.height}),preview(q,r){if(!ready)return;q.drawImage(composedSource(),r.x,r.y,r.width,r.height);q.drawImage(ink,r.x,r.y,r.width,r.height);}});
 globalThis.MangoArtBoot.start(begin);
 
 

@@ -26,5 +26,5 @@ by('art-context-bg').onchange=e=>{secondary=e.target.value;persist();request();}
 by('art-context-swap').onclick=()=>command('swap');by('art-context-reset').onclick=()=>command('reset');
 by('art-context-more').onclick=()=>{const k=bar.dataset.context;H.show(k==='type'?'type':k==='drawing'||k==='shape'?'tools':k==='mask'?'mask':'layers');};
 for(const e of ['input','change','click','pointerup','keydown','focusout'])d.addEventListener(e,request,true);
-root.MangoArtContextUI=Object.freeze({refresh:request,command});request();
+root.MangoArtContextUI=Object.freeze({refresh:request,command,setPrimary:primary});request();
 })(globalThis);
