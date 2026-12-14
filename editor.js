@@ -45,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();globalThis.MangoArtDocumentUI?.refresh();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -394,7 +394,7 @@ function syncSelectedText(){
   button.setAttribute('aria-pressed',String(button.dataset.textPreset===textPreset));
  const out=document.getElementById('text-size-readout');
  if(out&&textFontSize)out.textContent=textFontSize.value+' px';
- syncTextEffects();updateEditorControls();updateSelectionBox();globalThis.MangoTextLayoutUIV0746?.refresh?.();
+ syncTextEffects();updateEditorControls();updateSelectionBox();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoArtContextUI?.refresh();
 }
 function syncTextEffects(){
  const layer=selectedStroke(),fx=typeEffects?.merged?.(layer?.effects);
@@ -711,6 +711,7 @@ function syncLayerProperties(){
  const lock=document.getElementById('image-keep-ratio');if(lock)lock.disabled=!l||l.locked||(!['image','text'].includes(l.type)&&!vectorCore?.isVector?.(l));
  const ratioHint=document.getElementById('image-transform-readout');
  if(ratioHint&&!resizeDrag)ratioHint.textContent='Drag corners to resize · hold Shift to stretch';
+ globalThis.MangoArtContextUI?.refresh();
 }
 async function importImages(files){
  if(!ready||!layerCore){label('Open a screenshot before importing an image.');return;}
@@ -1241,7 +1242,7 @@ function syncTool(){
   else if(selectedStroke())switchInspectorTab('type');
   else switchInspectorTab('layers');
  }else if(tool.value==='marquee')switchInspectorTab('layers');else switchInspectorTab('tools');
- globalThis.MangoToolGroupsV071?.sync?.();
+ globalThis.MangoToolGroupsV071?.sync?.();globalThis.MangoArtContextUI?.refresh();
 }
 function chooseImageTool(name){
  globalThis.MangoArtInteraction?.flush();globalThis.MangoCanvasViewportV071?.setHand(false);
@@ -1908,6 +1909,7 @@ function imageCommand(id){
  const click=id=>{const b=button(id);if(!b||b.disabled)return false;b.click();return true;};
  if(id==='showShortcuts')return globalThis.MangoShortcutsV0617?.open?.()===true;
  if(id==='commandPalette')return globalThis.MangoShortcutsV0617?.openPalette?.()===true;
+ if(id==='swapPaintColors'||id==='resetPaintColors')return globalThis.MangoArtContextUI?.command(id==='swapPaintColors'?'swap':'reset')===true;
  if(id==='hand'){if(!ready||globalThis.MangoPrecisionCanvasUIV0748?.editing?.())return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
  if(id==='zoomIn'||id==='zoomOut'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.zoomBy(id==='zoomIn'?1:-1)===true;}
  if(id==='canvasFocus'){const H=globalThis.MangoProfessionalUIV070;if(!H)return false;const l=H.layout();if(l.tools||l.properties){artFocusLayout=l;H.setLayout({tools:false,properties:false});}else H.setLayout(artFocusLayout||{tools:true,properties:true});return true;}
@@ -2353,6 +2355,7 @@ globalThis.MangoArtStackHost=Object.freeze({
  updateAdjustment(a,opacity,stamp){const s=this.guard(stamp),i=selectedAnyIndex();if(!s.selected?.artAdjustment||s.selected.locked)throw Error('Select an unlocked adjustment layer.');if(!Number.isFinite(opacity)||opacity<0||opacity>1)throw Error('Opacity must be 0–100%.');const next=strokes.slice();next[i]={...next[i],artAdjustment:artStack.checkAdjustment(a,globalThis.MangoCompositorV0714),opacity};this.commit(next,i,stamp);},
  clip(id,stamp){const s=this.guard(stamp),i=selectedAnyIndex(),l=strokes[i];if(!artStack.eligible(l)||l.locked)throw Error('Select an unlocked visual layer.');if(id!==null&&!artStack.validBase(artStackNodes(),l.id,id))throw Error('Choose a lower, unclipped layer in the same group.');const next=strokes.slice(),n={...l};if(id===null)delete n.clipBase;else n.clipBase=id;next[i]=n;this.commit(next,i,stamp);}
 });
+globalThis.MangoArtContextHost=Object.freeze({state(){const l=selectedAnyStroke(),s=globalThis.MangoImageActions.state();return {...s,tool:tool.value,layer:l?{id:l.id,name:l.name||l.type,type:l.type,locked:!!l.locked,vector:!!vectorCore?.isVector?.(l),artFill:!!l.artFill}:null};},show(tab){const ui=globalThis.MangoProfessionalUIV070;if(ui&&!ui.layout().properties)ui.setLayout({properties:true});switchInspectorTab(tab);}});
 globalThis.MangoArtBoot.start(begin);
 
 

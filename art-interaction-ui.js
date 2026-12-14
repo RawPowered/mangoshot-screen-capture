@@ -8,7 +8,7 @@ const selector='input[type="number"],input[type="range"]',ready=()=>d.getElement
 function usable(n){return ready()&&n?.matches?.(selector)&&!n.disabled&&!n.readOnly&&!n.closest('[hidden],[inert]')&&n.getClientRects().length>0;}
 function spec(n,e){const lo=n.getAttribute('min'),hi=n.getAttribute('max'),raw=n.getAttribute('step');return {min:lo!==null&&lo!==''?Number(lo):n.type==='range'?0:-Infinity,max:hi!==null&&hi!==''?Number(hi):n.type==='range'?100:Infinity,step:raw&&raw!=='any'&&Number(raw)>0?Number(raw):1,shift:!!e.shiftKey,alt:!!e.altKey&&n.type==='number'};}
 // Only controllers with established continuous input/change contracts group wheel bursts.
-const live=n=>n.type==='range'&&(n.id==='text-font-size'||n.id==='image-layer-opacity'||/^image-layer-fx-(blur|x|y)$/.test(n.id)||n.hasAttribute('data-fx-group'));
+const live=n=>n.dataset.artLive==='true'||n.type==='range'&&(['text-font-size','image-layer-opacity','size','image-tool-opacity','image-shape-radius','image-shape-points'].includes(n.id)||/^image-layer-fx-(blur|x|y)$/.test(n.id)||n.hasAttribute('data-fx-group'));
 let burst=null,drag=null,wheelTarget=null,wheelSum=0,wheelTime=0;
 function emit(n,type,e={}){n.dispatchEvent(new Event(type,{bubbles:true}));}
 function flush(){if(!burst)return;const b=burst;burst=null;clearTimeout(b.timer);if(b.node.isConnected)emit(b.node,'change');}

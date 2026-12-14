@@ -24,7 +24,7 @@
   ['arrow','Shapes','Arrow','A'],['rectangle','Shapes','Rectangle','R'],['ellipse','Shapes','Ellipse','O'],
   ['line','Shapes','Line','L'],['star','Shapes','Star','Shift+S'],['text','Tools','Text','T'],
   ['maskErase','Tools','Mask Erase','M'],['maskRestore','Tools','Mask Restore','Shift+M'],
-  ['brushSmaller','Tools','Decrease brush width','['],['brushLarger','Tools','Increase brush width',']'],
+  ['swapPaintColors','Tools','Swap primary and secondary paint colors','X'],['resetPaintColors','Tools','Reset paint colors to black and white','D'],['brushSmaller','Tools','Decrease brush width','['],['brushLarger','Tools','Increase brush width',']'],
   ['undo','Edit','Undo','Ctrl+Z'],['redo','Edit','Redo','Ctrl+Shift+Z'],
   ['redoAlternate','Edit','Redo (alternate)','Ctrl+Y'],['deleteLayer','Layer','Delete selected layer','Delete'],
   ['duplicateLayer','Layer','Duplicate selected layer','Shift+D'],
