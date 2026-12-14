@@ -14,7 +14,7 @@ const chrome={runtime:{lastError:null,onMessage:{addListener(fn){listener=fn}},s
  tabs:{getCurrent(cb){cb({id:42})},update(id,options,cb){cb({id:42})}}};
 class Image {naturalWidth=320;naturalHeight=240;get width(){return this.naturalWidth}get height(){return this.naturalHeight}
  set src(value){Promise.resolve().then(()=>this.onload?.())}};
-const vmctx={globalThis:{chrome},document,window:{addEventListener(){}},location:{search:'?mode=visible&source=23'},URLSearchParams,Number,crypto:{randomUUID:()=> 'test-capture'},Image,Promise,Math,Error,requestAnimationFrame:fn=>{fn();return 1},setTimeout(){}};
+const vmctx={globalThis:{chrome,MangoArtBoot:{start:begin=>begin()}},document,window:{addEventListener(){}},location:{search:'?mode=visible&source=23'},URLSearchParams,Number,crypto:{randomUUID:()=> 'test-capture'},Image,Promise,Math,Error,requestAnimationFrame:fn=>{fn();return 1},setTimeout(){}};
 vm.runInNewContext(read('editor.js'),vmctx);
 function send(type,payload={}){let result;listener({type,captureId:'test-capture',...payload},{id:'test-ext'},value=>result=value);return result;}
 (async()=>{

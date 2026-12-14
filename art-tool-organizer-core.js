@@ -39,5 +39,8 @@ const variants=Object.freeze({brush:['pen','highlighter'],erase:['erase-brush','
 function active(item,s){if(s.path)return item.id===(s.path==='edit'?'nodes':'bezier');if(s.pixel)return item.target==='ux41-tool-'+s.pixel;if(s.hand)return item.id==='hand';if(s.sampling)return item.id==='sample';if(s.crop)return item.id==='crop';return item.kind==='tool'&&(item.target===s.tool||variants[item.id]?.includes(s.tool)===true);}
 function current(s){if(!s.path&&!s.pixel&&!s.hand&&!s.sampling&&!s.crop){const exact=entries.find(x=>x.kind==='tool'&&x.target===s.tool);if(exact)return exact.title;}return entries.find(x=>active(x,s))?.title||'Artwork';}
 function allowed(item,s){if(!s.ready||s.modal)return false;if(s.path||s.crop)return false;if(s.pixel)return item.kind==='target'&&item.target==='ux41-tool-'+s.pixel;return true;}
-root.MangoArtToolOrganizerCore=Object.freeze({groups:Object.freeze(groups),entries,search,active,allowed,current,variants});
+function choices(id){return (variants[id]||[]).map(target=>entries.find(x=>x.kind==='tool'&&x.target===target)).filter(Boolean);}
+function preferred(id,remembered){return choices(id).find(x=>x.target===remembered)||choices(id)[0]||null;}
+function flyoutPosition(anchor,size,viewport){const gap=6,maxW=Math.max(1,viewport.width-2*gap),maxH=Math.max(1,viewport.height-2*gap),width=Math.min(size.width,maxW),height=Math.min(size.height,maxH);let x=anchor.right+gap;if(x+width>viewport.width-gap)x=anchor.left-width-gap;return {left:Math.max(gap,Math.min(x,viewport.width-width-gap)),top:Math.max(gap,Math.min(anchor.top,viewport.height-height-gap)),width,maxHeight:maxH};}
+root.MangoArtToolOrganizerCore=Object.freeze({groups:Object.freeze(groups),entries,search,active,allowed,current,variants,choices,preferred,flyoutPosition});
 })(globalThis);
