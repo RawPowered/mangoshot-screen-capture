@@ -72,7 +72,7 @@
  }
  function check(p,cores){
   keys(p,p?.version>=14?['format','version','name','width','height','base','layers','assets','mattes','composition','crop','sourceMode']:p?.version>=13?['format','version','name','width','height','base','layers','assets','mattes','composition','crop']:p?.version>=2?['format','version','name','width','height','base','layers','assets','mattes','composition']:['format','version','name','width','height','base','layers','assets','mattes']);
-  if(p.format!=='MangoShotImage'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(p.version)||!text(p.name,120)||!p.name.trim())fail('Unsupported image project format or version.');
+  if(p.format!=='MangoShotImage'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19].includes(p.version)||!text(p.name,120)||!p.name.trim())fail('Unsupported image project format or version.');
   dimensions(p.width,p.height);pngHeader(p.base,p.width,p.height);if(p.version===13||p.version>=14&&own(p,'crop')){const C=root.MangoPrecisionCanvasCoreV0748;if(!C)fail('Crop runtime unavailable.');C.checkCrop(p.crop,p.width,p.height);}
   if(!Array.isArray(p.layers)||p.layers.length>MAX_LAYERS||!Array.isArray(p.assets)||p.assets.length>128||!Array.isArray(p.mattes)||p.mattes.length>128)fail('Project layer or asset limit exceeded.');
   const budget={n:0},layers=p.layers.map(l=>layer(l,budget,cores)),ids=new Set(),assets=new Map(),mattes=new Map();let total=p.width*p.height,encoded=p.base.length;
@@ -84,6 +84,7 @@
   const used=new Set(),usedMattes=new Set();for(const l of layers)if(l.type==='image'){if(!assets.has(l.assetId))fail('Missing image asset.');used.add(l.assetId);if(l.cutoutKey){if(!mattes.has(l.cutoutKey))fail('Missing cutout matte.');usedMattes.add(l.cutoutKey);}}
   if(used.size!==assets.size||usedMattes.size!==mattes.size)fail('Unreferenced project assets are not permitted.');
   cores.compositor.requireProject(layers,[],p.width,p.height);
+  if(layers.some(l=>l.brush?.recipe?.version===3)&&p.version<19)fail('Brush materials require project version 19.');
   if(layers.some(l=>l.brush?.recipe?.version===2)&&p.version<18)fail('Stroke intelligence requires project version 18.');
   if(layers.some(l=>l.brush?.recipe)&&p.version<17)fail('Texture brush recipes require project version 17.');
   if(layers.some(l=>l.brush)&&p.version<3)fail('Advanced brush strokes require project version 3 or newer.');

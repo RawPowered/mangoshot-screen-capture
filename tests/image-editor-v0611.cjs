@@ -29,7 +29,7 @@ class FakeElement{
  setPointerCapture(){}
  contains(child){return child===this||this.children.includes(child);}
  querySelector(selector){return selector.startsWith('[data-image-action')?actionItems.find(x=>x.dataset.imageAction==='delete'):actionItems[0];}
- querySelectorAll(){return actionItems;}
+ querySelectorAll(selector){return selector==='[data-image-command]'?[]:actionItems;}
 }
 function makeContext(){return {
  save(){},restore(){},clearRect(){},fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},
