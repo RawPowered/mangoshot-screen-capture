@@ -19,6 +19,6 @@ assert.throws(()=>d.check({schema:d.SCHEMA,regions:r,trace:null},20));
 assert.equal(d.check({schema:d.SCHEMA,regions:r,trace},20).regions.length,2);
 assert.throws(()=>d.presetFile({schema:d.PRESET,name:'X',style:{unknown:true}}));
 assert.equal(d.presetFile({schema:d.PRESET,name:'My tutorial',style:d.preset('tutorial')}).name,'My tutorial');
-const source=fs.readFileSync('clip-studio.js','utf8');assert.ok(source.includes('director()?.paint(ctx,')&&source.includes('director()?.paint(paint,'));
+const source=fs.readFileSync('clip-studio.js','utf8');assert.ok(source.includes('director()?.paint(ctx,')&&source.includes('composeCommitted(ctx,video,')&&source.includes('composeCommitted(paint,exportVideo,')&&source.includes('MangoClipRenderV0755.compose({ctx,media,'),'Preview and export must share the cursor-aware composition path');
 assert.ok(source.includes('cursorRegions:clone(cursorRegions)'));
 console.log('Cursor Director source mapping, trace, recipes, presets, smart zoom and export hooks passed');
