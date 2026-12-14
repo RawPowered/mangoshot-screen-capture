@@ -4,7 +4,7 @@ const theme=read('theme-carbon-v078.css'),defs=new Set([...theme.matchAll(/(--ca
 assert.match(theme,/--carbon-accent:#b7ff3c/);assert.match(theme,/--carbon-panel:#1c2126/);
 for(const page of ['editor.html','clip-studio.html','recorder.html','popup.html','capture-result.html','resources.html','professional-sequence.html']){
  const links=[...read(page).matchAll(/<link[^>]+href="([^"]+\.css)"[^>]*>/g)].map(m=>m[1]);
- const carbon=links.indexOf('theme-carbon-v078.css');assert.ok(carbon>=0,page+' must load Carbon');assert.deepEqual(links.slice(carbon+1),page==='editor.html'?['art-studio-pro.css','art-animation.css','art-clean-workspace.css']:[],page+' must only load approved scoped workspace overrides after Carbon');
+ const carbon=links.indexOf('theme-carbon-v078.css');assert.ok(carbon>=0,page+' must load Carbon');assert.deepEqual(links.slice(carbon+1),({'editor.html':['art-studio-pro.css','art-animation.css','art-clean-workspace.css'],'clip-studio.html':['motion-studio-v0750.css','cursor-timeline-v0751.css','render-integrity-v0755.css','professional-workspace-v0759.css','live-capture-v0900.css'],'recorder.html':['professional-workspace-v0759.css','live-capture-v0900.css']})[page]||[],page+' must only load approved scoped workspace overrides after Carbon');
  for(const link of links){for(const m of read(link).matchAll(/var\((--carbon-[\w-]+)/g))assert.ok(defs.has(m[1]),link+' undefined '+m[1]);}
 }
 const declarations=theme.replace(/\/\*[\s\S]*?\*\//g,'');

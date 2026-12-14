@@ -12,7 +12,7 @@ const origins=new Map();
 for(const node of [settings,copy,status,meta]){const mark=d.createComment('original '+(node.id||'workspace settings'));node.before(mark);origins.set(node,mark);}
 const section=d.createElement('section');section.className='art-clean-collections';section.setAttribute('aria-label','Creative collections');
 const label=d.createElement('h3');label.textContent='Collections';section.append(label);
-const launchers=[['Brushes','art-brush-library-open'],['Shapes','art-shape-library-open'],['Color','art-color-hub-open'],['Fonts','ux40-creative-open-v079'],['All tools','art-all-tools-open']];
+const launchers=[['Brushes','art-brush-library-open'],['Shapes','art-shape-library-open'],['Color','art-color-hub-open'],['Resources','art-resources-open'],['All tools','art-all-tools-open']];
 function target(id){return by(id);}
 function execute(id){
  if(id==='@rail'){density=density==='single'?'double':'single';applyDensity();return;}
@@ -20,7 +20,7 @@ function execute(id){
  if(id==='@tools'||id==='@properties'){const u=root.MangoProfessionalUIV070,k=id.slice(1);if(u)u.setLayout({[k]:!u.layout()[k]});return;}
  const node=target(id);if(node&&!node.disabled){root.MangoArtInteraction?.flush();node.click();}
 }
-for(const [name,id] of launchers){const btn=d.createElement('button');btn.type='button';const key={Brushes:'pen',Shapes:'rectangle',Color:'palette',Fonts:'text','All tools':'library'}[name];if(root.MangoIconsV079?.has(key))btn.append(root.MangoIconsV079.svg(key,15));const caption=d.createElement('span');caption.textContent=name;btn.append(caption);btn.dataset.artCleanTarget=id;btn.title='Open '+name.toLowerCase();btn.setAttribute('aria-label',btn.title);section.append(btn);}
+for(const [name,id] of launchers){const btn=d.createElement('button');btn.type='button';const key={Brushes:'pen',Shapes:'rectangle',Color:'palette',Resources:'library','All tools':'library'}[name];if(root.MangoIconsV079?.has(key))btn.append(root.MangoIconsV079.svg(key,15));const caption=d.createElement('span');caption.textContent=name;btn.append(caption);btn.dataset.artCleanTarget=id;btn.title='Open '+name.toLowerCase();btn.setAttribute('aria-label',btn.title);section.append(btn);}
 rail.append(section);
 function applyDensity(){b.classList.toggle('art-single-rail',density==='single');const n=menu.querySelector('[data-art-clean-target="@rail"]');if(n)n.textContent=density==='single'?'Two-column toolbar':'Single-column toolbar';try{root.localStorage.setItem(densityKey,density);}catch{}root.requestAnimationFrame(()=>root.dispatchEvent(new Event('resize')));}
 applyDensity();

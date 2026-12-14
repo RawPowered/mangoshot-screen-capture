@@ -109,5 +109,5 @@
  function queue(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh();});}
  for(const e of ['click','input','change','pointerup'])d.addEventListener(e,queue,true);const listNode=d.getElementById('stroke-list'),statusNode=d.getElementById('status');if(listNode)new MutationObserver(queue).observe(listNode,{childList:true});if(statusNode)new MutationObserver(queue).observe(statusNode,{childList:true});
  d.getElementById('art-layer-styles-open')?.addEventListener('click',()=>open('saved'));
- root.MangoCreativeEffectsUIV0726=Object.freeze({open,refresh});refresh();
+ root.MangoCreativeEffectsUIV0726=Object.freeze({open,refresh,available:()=>!!selected(),catalog:()=>[...styleLooks.map(([name,id,shadows])=>({...E.checkPreset({name,appearance:{gradient:E.copy(E.presets.find(p=>p.id===id).gradient),shadows},material:R.defaults()},R),personal:false})),...readLibrary().map(p=>({...p,personal:true}))],previewRecipe:paintRecipe,openPreset(p){const checked=E.checkPreset({name:p.name,appearance:p.appearance,material:p.material},R);if(!open('saved'))return false;edit(()=>{draft=E.copy(checked.appearance);material=E.copy(checked.material);stopIndex=shadowIndex=0;});showTab('shadow');return true;}});refresh();
 })(typeof globalThis!=='undefined'?globalThis:this);
