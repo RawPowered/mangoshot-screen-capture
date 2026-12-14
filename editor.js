@@ -45,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();globalThis.MangoArtToolOrganizerUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -129,7 +129,7 @@ async function begin(){
     // Do not leave sensitive screenshot copies in the transfer database after
     // they have been successfully assembled in Image Studio.
     await globalThis.MangoCaptureStore.remove(stored).catch(()=>{});
-  }catch(error){label('Capture failed: '+error.message);}finally{documentLoadPending=false;globalThis.MangoImageDocumentUIV0723?.refresh();globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtStackUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();}
+  }catch(error){label('Capture failed: '+error.message);}finally{documentLoadPending=false;globalThis.MangoImageDocumentUIV0723?.refresh();globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtStackUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();globalThis.MangoArtToolOrganizerUI?.refresh();}
 }
 
 /* Explicit clipboard import: never read in the background or on page load.
@@ -1243,7 +1243,7 @@ function syncTool(){
   else if(selectedStroke())switchInspectorTab('type');
   else switchInspectorTab('layers');
  }else if(tool.value==='marquee')switchInspectorTab('layers');else switchInspectorTab('tools');
- globalThis.MangoToolGroupsV071?.sync?.();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();
+ globalThis.MangoToolGroupsV071?.sync?.();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();globalThis.MangoArtToolOrganizerUI?.refresh();
 }
 function chooseImageTool(name){
  globalThis.MangoArtInteraction?.flush();globalThis.MangoCanvasViewportV071?.setHand(false);

@@ -26,7 +26,7 @@
    stage.releasePointerCapture?.(event.pointerId);
  }
  let pointerFocus=null;
- doc.addEventListener('pointerdown',e=>{pointerFocus=e.button===0?e.target.closest?.('button[data-studio-tool],button[data-ux40-tool],.image-object-select,#art-hand-toggle')||null:null;},true);
+ doc.addEventListener('pointerdown',e=>{pointerFocus=e.button===0?e.target.closest?.('button[data-studio-tool],button[data-ux40-tool],button[data-art-tool],.image-object-select,#art-hand-toggle')||null:null;},true);
  doc.addEventListener('focusin',e=>{if(e.target!==pointerFocus)pointerFocus=null;},true);
  doc.addEventListener('keydown',event=>{
   if(event.key==='Tab')pointerFocus=null;
