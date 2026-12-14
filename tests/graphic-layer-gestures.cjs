@@ -51,7 +51,7 @@ class FakeElement {
 const els=new Map(),el=id=>{if(!els.has(id))els.set(id,new FakeElement(id));return els.get(id);};
 for(const id of ['graphic-track-2','graphic-track-3'])el(id).parentElement=new FakeElement('parent-'+id);
 let layers=[first,second],selected=null,commits=[],stackChanges=0;
-const st={outputDuration:()=>100,exporting:()=>false,layers:()=>layers,selectedLayer:()=>selected,video:()=>({currentTime:25}),outputAt:x=>x,
+const st={automationCapture:()=>({ready:true,stamp:1}),motionPosition:()=>25,outputDuration:()=>100,exporting:()=>false,layers:()=>layers,selectedLayer:()=>selected,video:()=>({currentTime:25}),outputAt:x=>x,
  selectLayer:(id)=>{selected=id;},commitLayerTimeline:(id,draft)=>{commits.push({...draft});layers=layers.map(x=>x.id===id?draft:x);ctx.MangoLayerUI.render();},
  reorderLayer:(id,dir)=>{stackChanges++;layers=Ops.reorder(layers,id,dir);ctx.MangoLayerUI.render();},
  placeLayerAbove:(id,target)=>{stackChanges++;layers=Ops.placeAbove(layers,id,target);ctx.MangoLayerUI.render();},
@@ -60,7 +60,7 @@ const st={outputDuration:()=>100,exporting:()=>false,layers:()=>layers,selectedL
 ctx.document={getElementById:el,createElement:()=>new FakeElement()};ctx.MangoGraphics={at:()=>[],bounds:()=>({})};ctx.MangoClipView=st;
 vm.runInNewContext(source('clip-graphics-ui.js'),ctx);
 let chip=el('graphic-track-2').children.find(x=>x.dataset.layerId==='A');
-const evt=(x,y,target=chip)=>({button:0,clientX:x,clientY:y,pointerId:1,target,preventDefault(){},stopPropagation(){}});
+const evt=(x,y,target=chip,type='pointerup')=>({type,button:0,clientX:x,clientY:y,pointerId:1,target,preventDefault(){},stopPropagation(){}});
 chip.listeners.pointerdown(evt(100,90));chip.listeners.pointermove(evt(200,90));chip.listeners.pointerup(evt(200,90));
 assert.equal(commits.length,1);assert.equal(layers[0].start,20);assert.equal(layers[0].end,30);
 chip=el('graphic-track-2').children.find(x=>x.dataset.layerId==='A');
@@ -87,7 +87,7 @@ const preview=el('graphics-preview');preview.width=1000;preview.height=500;
 let positionEdits=0,widthEdits=0;
 st.beginLayerMove=()=>{};st.moveLayer=(id,x,y)=>{const l=layers.find(l=>l.id===id);l.x=x;l.y=y;positionEdits++;};
 st.resizeLayer=(id,width,size)=>{const l=layers.find(l=>l.id===id);l.width=width;l.fontSize=size;widthEdits++;};
-st.endLayerMove=()=>{};
+st.endLayerMove=()=>{};let draft=null;st.previewGraphicTransform=(id,patch,expected)=>{assert.equal(expected.stamp,1);draft={id,patch};};st.cancelGraphicMotion=()=>{draft=null;};st.commitGraphicTransform=(id,patch,expected)=>{assert.equal(expected.stamp,1);assert.equal(draft.id,id);if('x' in patch)st.moveLayer(id,patch.x,patch.y);if('width' in patch)st.resizeLayer(id,patch.width,patch.fontSize);draft=null;};
 // Move selected graphic: canvas click in its box, then drag 10% of preview width.
 preview.listeners.pointerdown(evt(300,130,preview));
 preview.listeners.pointermove(evt(400,180,preview));preview.listeners.pointerup(evt(400,180,preview));
@@ -97,4 +97,4 @@ const bx=(activeGraphic.x+activeGraphic.width)*1000,by=activeGraphic.y*500+120;
 preview.listeners.pointerdown(evt(bx,by,preview));
 preview.listeners.pointermove(evt(bx+55,by+35,preview));preview.listeners.pointerup(evt(bx+55,by+35,preview));
 assert.ok(widthEdits>0,'Program monitor resize handle must resize title with pointer');
-console.log('PASS: timing/clamp/snap/reorder, same-track draw order, pointer move/trim/cross-track/list and monitor resize');
+const previous=positionEdits;preview.listeners.pointerdown(evt(400,180,preview));preview.listeners.pointermove(evt(420,200,preview));preview.listeners.pointercancel(evt(420,200,preview,'pointercancel'));assert.equal(positionEdits,previous,'Cancelled transform must not commit');console.log('PASS: timing/clamp/snap/reorder, same-track draw order, pointer move/trim/cross-track/list and monitor resize');

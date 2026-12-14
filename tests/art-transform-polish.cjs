@@ -1,0 +1,3 @@
+const assert=require('node:assert/strict'),{anchored,refs}=require('../art-transform-polish.js');
+let count=0;for(const x of [-20,0,300])for(const y of [-10,0,200])for(const w of [1,23,600])for(const h of [1,50,400])for(const nw of [1,14,800])for(const nh of [1,20,900])for(const [i,k] of refs.entries()){const b={x,y,width:w,height:h},a=anchored(b,nw,nh,k),u=i%3/2,v=Math.floor(i/3)/2;assert.ok(Math.abs(a.x+a.width*u-(x+w*u))<1e-9);assert.ok(Math.abs(a.y+a.height*v-(y+h*v))<1e-9);assert.equal(a.width,nw);assert.equal(a.height,nh);count++;}
+assert.throws(()=>anchored({x:0,y:0,width:0,height:1},2,2,'mc'));assert.throws(()=>anchored({x:0,y:0,width:1,height:1},2,2,'bad'));console.log('PASS: '+count+' anchored transform cases, exact reference invariants');

@@ -796,12 +796,25 @@ for(const [id,prop] of [['image-layer-x','x'],['image-layer-y','y'],['image-laye
   if(!layer||!Number.isFinite(v)||layer.locked)return;
   if(['width','height'].includes(prop)&&(['image','text'].includes(layer.type)||vectorCore?.isVector?.(layer))&&typeEffects?.applyResize){
    const b=layer.type==='image'?layerCore.bounds(layer):vectorCore?.isVector?.(layer)?vectorCore.bounds(layer):typeEffects.bounds(pen,layer);
-   const target={...b},k=Math.max(.05,v)/b[prop],ratioLocked=
+   const target={...b},k=Math.max(1,v)/b[prop],ratioLocked=
      document.getElementById('image-keep-ratio')?.checked!==false&&!event.shiftKey;
    target[prop]=Math.max(1,v);
    if(ratioLocked)target[prop==='width'?'height':'width']=
      b[prop==='width'?'height':'width']*k;
-   replaceLayer(index,vectorCore?.isVector?.(layer)?vectorCore.resized(layer,b,target):typeEffects.applyResize(layer,b,target));
+   const isVector=vectorCore?.isVector?.(layer),resize=(box)=>isVector?vectorCore.resized(layer,b,box):typeEffects.applyResize(layer,b,box);
+   let next=resize(target);
+   // Preserve the chosen document-space reference on actual resized bounds,
+   // including the existing text scale limits. Rotated layers retain legacy behavior.
+   const ref=globalThis.MangoArtTransformPolish;
+   if(ref&&document.body?.classList?.contains('art-clean-shell')&&!rotationCore?.rotation(layer)&&!layer.artFill){
+    const actual=isVector?vectorCore.bounds(next):next.type==='image'?layerCore.bounds(next):typeEffects.bounds(pen,next);
+    if(actual&&[actual.x,actual.y,actual.width,actual.height].every(Number.isFinite)&&b.width>0&&b.height>0){
+     const pos=ref.anchored(b,actual.width,actual.height,ref.reference());
+     const dx=pos.x-actual.x,dy=pos.y-actual.y;
+     next=isVector?vectorCore.translate(next,dx,dy):{...next,points:next.points.map((p,i)=>i===0?{...p,x:p.x+dx,y:p.y+dy}:p)};
+    }
+   }
+   replaceLayer(index,next);
   }
   else if(['width','height'].includes(prop)&&layer.type==='image')replaceLayer(index,{[prop]:Math.max(1,Math.round(v))});
   else if(['x','y'].includes(prop)){
