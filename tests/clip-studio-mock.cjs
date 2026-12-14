@@ -23,13 +23,16 @@ const ctx={document:doc,window:{addEventListener(){}},Blob,URL:{createObjectURL:
 ctx.globalThis=ctx;const run=filename=>vm.runInNewContext(fs.readFileSync(path.join(root,filename),'utf8'),ctx);
 run('clip-timeline.js');run('sequence-media.js');run('sequence-preview.js');run('clip-edit-ops.js');run('motion-core-v067.js');run('clip-graphics.js');run('creative-zoom.js');run('sequence-operations.js');run('auto-cut.js');run('layer-timeline-ops.js');run('media-format.js');ctx.MangoClips={load:async()=>null,clear:async()=>null};
 let markerCache=[];ctx.MangoClipTimeline={markers:()=>markerCache.map(x=>({...x})),loadMarkers:next=>{markerCache=next.map(x=>({...x}));},render(){},reset(){markerCache=[];}};
-run('cursor-effects-v073.js');run('cursor-director-core-v074.js');run('clip-studio.js');run('automation-core-v075.js');run('automation-adapters-v075.js');run('clip-project.js');run('sequence-engine-v076.js');
+run('cursor-effects-v073.js');run('cursor-director-core-v074.js');run('render-handoff-v0760.js');run('media-duration-v0739.js');run('clip-render-v0755.js');run('captured-camera-v0800.js');run('live-annotations-v0900.js');run('render-coordinator-v0800.js');
+for(const [id,value] of Object.entries({backend:'compatibility',resolution:'source',fps:'30',bitrate:'12',audio:'192'}))get('render-'+id+'-v0800').value=value;
+get('render-include-audio-v0800').checked=true;get('render-force-v0800').checked=false; // explicit opt-in to unchanged-source copy for this regression
+run('clip-studio.js');run('automation-core-v075.js');run('automation-adapters-v075.js');run('clip-project.js');run('sequence-engine-v076.js');
 (async()=>{
  await get('file').listeners.change[0]({target:{files:[new Blob([Uint8Array.from([0x1a,0x45,0xdf,0xa3,0,0,0,0])],{type:'video/webm'})]}});
  await new Promise(resolve=>setTimeout(resolve,15));
  assert.match(get('duration').textContent,/0:24/);
  assert.equal(get('ripple-delete').disabled,false,'Ripple Delete enabled after video load');
- assert.equal(get('export-webm').textContent,'Save WebM (instant)');
+ assert.equal(get('export-webm').textContent,'Copy unchanged WebM (instant)');
  get('export-webm').onclick();assert.equal(downloads.length,1,'Unedited WebM must copy immediately');
  assert.equal(get('export-mp4').disabled,true,'MP4 must not be presented when encoder absent');
  get('in').value='5';get('out').value='10';get('cut').onclick();
@@ -41,10 +44,10 @@ run('cursor-effects-v073.js');run('cursor-director-core-v074.js');run('clip-stud
  await get('file').listeners.change[0]({target:{files:[new Blob([Uint8Array.from([0,0,0,24,102,116,121,112,109,112,52,50])],{type:'video/webm'})]}});
  await new Promise(resolve=>setTimeout(resolve,15));
  assert.equal(get('source-format').textContent.includes('MP4'),true,'Source header overrides misleading MIME');
- assert.equal(get('export-mp4').textContent,'Save MP4 (instant)');
+ assert.equal(get('export-mp4').textContent,'Copy unchanged MP4 (instant)');
  get('export-mp4').onclick();assert.equal(downloads.length,2,'Unedited MP4 should immediately copy bytes');
  assert.match(downloads.at(-1),/\.mp4$/);
- assert.match(get('export-webm').textContent,/Convert/,'MP4 to WebM must be labeled as a conversion');
+ assert.match(get('export-webm').textContent,/Render & export/,'MP4 to WebM must require rendering');
  // Timeline gestures must persist through the actual Clip Studio state/history, not just pure math.
  ctx.MangoGraphics.render=()=>{};
  const st=ctx.MangoClipView;

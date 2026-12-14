@@ -99,3 +99,33 @@ body.studio-image.art-clean-shell .image-inspector #art-library-dock:not([hidden
  body.studio-image.art-clean-shell .image-inspector{position:absolute;right:3px;top:3px;bottom:3px;width:min(310px,calc(100% - var(--art-rail-width) - 10px));grid-column:auto;grid-row:auto}
 }
 @media(max-width:760px){body.studio-image.art-clean-shell .art-clean-document-status{display:flex!important}.art-clean-document-status #image-meta{display:none!important}body.studio-image.art-clean-shell .monitor-tools{flex:0 1 auto;min-width:0}.art-clean-document-status #status{font-size:10px}}
+
+/* v0.9.16 — dock sizing, compact layer stack, context actions. */
+body.studio-image:not(.art-clean-shell) :is(.art-inspector-resize,.art-layer-resize,.art-layer-clipboard,.art-color-preview,.art-context-menu-caption,.art-context-extra){display:none!important}
+body.studio-image.art-clean-shell .art-context-extra[hidden]{display:none!important}
+body.studio-image.art-clean-shell .image-inspector{position:relative}
+body.studio-image.art-clean-shell .art-inspector-resize{position:absolute;inset:0 auto 0 0;width:7px;z-index:20;cursor:ew-resize;touch-action:none;background:transparent;outline:none}
+body.studio-image.art-clean-shell .art-inspector-resize:hover,body.studio-image.art-clean-shell .art-inspector-resize:focus-visible{background:var(--carbon-accent,#a4d85f)}
+body.studio-image.art-clean-shell .art-layer-resize{height:6px;min-height:6px;flex:none;cursor:ns-resize;touch-action:none;background:var(--carbon-line,#3a4248)}
+body.studio-image.art-clean-shell .art-layer-resize:hover,body.studio-image.art-clean-shell .art-layer-resize:focus-visible{background:var(--carbon-accent,#a4d85f);outline:0}
+body.studio-image.art-clean-shell .ci-layer-dock-v0720{flex:0 0 var(--art-layer-share,36%);min-height:116px;max-height:65%}
+body.studio-image.art-clean-shell .ci-layer-dock-v0720 .image-layer-toolbar{flex:none;display:flex;gap:4px;padding:4px 7px;margin:0;border-top:1px solid var(--carbon-line,#3a4248)}
+body.studio-image.art-clean-shell .ci-layer-dock-v0720 .image-layer-toolbar button{flex:1;min-width:0;padding:3px 4px;min-height:26px;font-size:10px}
+body.studio-image.art-clean-shell .art-layer-clipboard{border:1px solid var(--carbon-line,#3a4248);border-radius:3px;margin:3px 0;padding:0 5px}
+body.studio-image.art-clean-shell .art-layer-clipboard>summary{cursor:pointer;padding:5px 0;font-size:11px;color:var(--carbon-secondary,#a9b4bf)}
+body.studio-image.art-clean-shell .art-layer-clipboard .image-layer-clipboard-tools{margin:0 0 4px}
+body.studio-image.art-clean-shell .image-inspector #stroke-list .image-layer-row{min-height:34px;border-radius:2px}
+body.studio-image.art-clean-shell .image-inspector #stroke-list .image-layer-row.is-selected{box-shadow:inset 2px 0 var(--carbon-accent,#a4d85f)}
+body.studio-image.art-clean-shell .image-inspector #stroke-list .image-layer-row:hover{background-color:var(--carbon-hover,#273139)}
+body.studio-image.art-clean-shell #art-color-hub>summary{min-height:30px}
+.art-color-preview{position:relative;width:34px;height:22px;flex:none}
+.art-color-preview span{position:absolute;width:19px;height:19px;border:1px solid #929ba4;border-radius:2px;box-shadow:0 1px 2px #0008;box-sizing:border-box}
+.art-color-back{right:1px;bottom:0}.art-color-front{left:1px;top:0}
+body.studio-image.art-clean-shell #art-color-hub[open] .art-color-preview{display:none}
+body.studio-image.art-clean-shell .art-context-palette input[type=color]{width:34px;height:29px}
+body.studio-image.art-clean-shell #image-context-menu{max-height:calc(100dvh - 16px);max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;border-radius:5px;padding:5px;box-shadow:0 12px 32px #0009}
+body.studio-image.art-clean-shell #image-context-menu button{min-height:27px;font-size:11px}
+.art-context-menu-caption{padding:5px 8px;color:var(--carbon-secondary,#a9b4bf);font:600 10px system-ui;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+body.studio-image.art-clean-shell.art-panel-resizing{user-select:none}
+body.studio-image.art-clean-shell.v070-dock-bottom .art-inspector-resize{display:none!important}
+@media(max-width:850px){body.studio-image.art-clean-shell .image-inspector{position:absolute}body.studio-image.art-clean-shell .art-inspector-resize{display:none!important}}
