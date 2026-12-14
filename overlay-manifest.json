@@ -1,21 +1,19 @@
 {
-  "version": "0.9.12",
+  "version": "0.9.13",
   "baseline": "0.9.0",
-  "source": "da69b8f0c65ceb9c54b88764095cc8ad45f44c0a",
+  "source": "e0211bc8bdaa821858c178846c99f33026047ac8",
   "baselineCommit": "7089b8507a046e6a059a38ba3a8cbf2e094e2144",
   "type": "cumulative development overlay",
   "nativeBinaryIncluded": false,
   "windowsQualification": "pending",
   "checks": {
     "syntax": "passed changed scripts",
-    "editorScriptPaths": 91,
+    "editorScriptPaths": 92,
     "editorStylesheetPaths": 44,
-    "requiredModuleMappings": 32,
-    "exposureTiming": "passed",
-    "onionMath": "passed",
-    "playbackClockSamples": 6000,
-    "boundsRejections": 4,
-    "sceneRoundTrip": "passed core",
+    "requiredModuleMappings": 33,
+    "coreAssertions": 45,
+    "referenceCompositeFrameChecks": 3324,
+    "sceneMigration": "passed core",
     "uniqueAnimationMarkup": "passed static",
     "zipCRC": "passed",
     "browser": "not run"
@@ -28,16 +26,22 @@
       "crc32": "82576aac"
     },
     {
+      "path": "art-animation-tracks.js",
+      "gitBlob": "82c5839eb043af376fcb28000134e1a39cc4c2e5",
+      "bytes": 7164,
+      "crc32": "f6ce3916"
+    },
+    {
       "path": "art-animation-ui.js",
-      "gitBlob": "3561497afca438587903f3dc403f21d09da0ba4c",
-      "bytes": 15946,
-      "crc32": "708dd71b"
+      "gitBlob": "46ee047914aefb6d92dd121521114a12e95d4d11",
+      "bytes": 24119,
+      "crc32": "7eadbcdb"
     },
     {
       "path": "art-animation.css",
-      "gitBlob": "924f7e4a15dec429004523805256257d8b0f963d",
-      "bytes": 4400,
-      "crc32": "10cd7c81"
+      "gitBlob": "5ef3b6130a9c22311d2c1356817d8e5f26647fb5",
+      "bytes": 9816,
+      "crc32": "1c4dd124"
     },
     {
       "path": "art-context-core.js",
@@ -89,9 +93,9 @@
     },
     {
       "path": "art-loader.js",
-      "gitBlob": "94a45f377e707a73d10564b4771ce589631946fe",
-      "bytes": 4274,
-      "crc32": "e533f3b2"
+      "gitBlob": "d095983eba871a42fe406c36f0a87a3389a15aaf",
+      "bytes": 4329,
+      "crc32": "e1b6c97a"
     },
     {
       "path": "art-palette-core.js",
@@ -226,6 +230,12 @@
       "crc32": "d366e7bd"
     },
     {
+      "path": "docs/ART-STUDIO-PRO-2027-MULTITRACK.md",
+      "gitBlob": "4e49655fd6860129f6c1f8762534fcf3f26dc5e1",
+      "bytes": 1925,
+      "crc32": "a1c6a6ac"
+    },
+    {
       "path": "docs/ART-STUDIO-PRO-2027-ORGANIZED-WORKSPACE.md",
       "gitBlob": "9c151b50905e49eb8865d10d492ffd21be1c4cf7",
       "bytes": 1435,
@@ -257,15 +267,15 @@
     },
     {
       "path": "editor.html",
-      "gitBlob": "d693c8774d60e6274961125e7e9e7ed5f55b5f46",
-      "bytes": 73953,
-      "crc32": "2c3d1375"
+      "gitBlob": "e088642215dcf09dacb95f345718f8862763095b",
+      "bytes": 75261,
+      "crc32": "b76b2ae2"
     },
     {
       "path": "editor.js",
-      "gitBlob": "383c4e1ec6a172611ecea686d229bbd63a137275",
-      "bytes": 170864,
-      "crc32": "1e32117d"
+      "gitBlob": "7796e0398b0cfecbf021c922d185f10e0027a574",
+      "bytes": 170866,
+      "crc32": "ab0c942b"
     },
     {
       "path": "image-canvas-viewport-v071.js",
@@ -299,9 +309,9 @@
     },
     {
       "path": "manifest.json",
-      "gitBlob": "cdbc67d698bf2cc4c8211a532178f2a3d85b35cc",
-      "bytes": 1199,
-      "crc32": "695f43f3"
+      "gitBlob": "1eef89f8f62228f74299788c7c094215ccae9a86",
+      "bytes": 1205,
+      "crc32": "410d218a"
     },
     {
       "path": "shortcut-core-v0617.js",
@@ -320,6 +330,18 @@
       "gitBlob": "b8eece20790f27fb06a8889889216d8de4e89671",
       "bytes": 1777,
       "crc32": "0f09ff29"
+    },
+    {
+      "path": "tests/art-animation-tracks.browser.cjs",
+      "gitBlob": "7676c3d1eb08357233dd1c7d25d2e0ba14e1917c",
+      "bytes": 2345,
+      "crc32": "57c77687"
+    },
+    {
+      "path": "tests/art-animation-tracks.cjs",
+      "gitBlob": "b020f92ea7217e92aa8e31eeaf585fb8bc26a9da",
+      "bytes": 1721,
+      "crc32": "840b1ba7"
     },
     {
       "path": "tests/art-animation.browser.cjs",
