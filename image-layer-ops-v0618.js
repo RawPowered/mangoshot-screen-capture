@@ -14,7 +14,7 @@
  };
  const blends=['source-over','multiply','screen','overlay','darken','lighten'];
  const color=(value,fallback)=>typeof value==='string'&&/^#[0-9a-fA-F]{6}$/.test(value)?value:fallback;
- const mayStyle=s=>!!s&&s.type!=='redact'&&s.type!=='erase-brush'&&s.type!=='eraser'&&s.type!=='erase-stroke';
+ const mayStyle=s=>!!s&&s.type!=='redact'&&s.type!=='erase-brush'&&s.type!=='eraser'&&s.type!=='erase-stroke'&&s.type!=='adjustment';
  const mayCopy=s=>!!s&&s.type!=='erase-stroke'; // Keep editable eraser layers but never missing screenshot assets.
  function style(stroke){
   const src=stroke?.layerFx||{},base=presets.none;
@@ -43,7 +43,7 @@
   return s;
  }
  function bounds(stroke,layerCore,typeCore,pen){
-  if(!stroke)return null;
+  if(!stroke||stroke.type==='adjustment')return null;
   if(stroke.type==='image')return layerCore?.bounds?.(stroke)||null;
   if(stroke.type==='text')return typeCore?.bounds?.(pen,stroke)||null;
   const pts=stroke.points||[];if(!pts.length)return null;

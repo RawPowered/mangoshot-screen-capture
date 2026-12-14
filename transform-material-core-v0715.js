@@ -3,7 +3,7 @@
  const rad=a=>a*Math.PI/180;
  const angle=a=>{if(typeof a!=='number'||!Number.isFinite(a))throw Error('Rotation must be a finite angle.');return Math.round((((a%360)+540)%360-180)*1000)/1000;};
  const rotation=l=>Number.isFinite(l?.rotation)?angle(l.rotation):0;
- const eligible=l=>!!l&&!['redact','erase-brush','eraser','erase-stroke'].includes(l.type);
+ const eligible=l=>!!l&&!['redact','erase-brush','eraser','erase-stroke','adjustment'].includes(l.type);
  const center=b=>({x:b.x+b.width/2,y:b.y+b.height/2});
  function rotate(p,c,a){const t=rad(a),x=p.x-c.x,y=p.y-c.y;return {...p,x:c.x+x*Math.cos(t)-y*Math.sin(t),y:c.y+x*Math.sin(t)+y*Math.cos(t)};}
  function local(p,b,a){return b&&a?rotate(p,center(b),-a):p;}

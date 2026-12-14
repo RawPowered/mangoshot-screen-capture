@@ -7,7 +7,7 @@
  const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
  const copy=v=>JSON.parse(JSON.stringify(v));
  const empty=()=>({gradient:null,shadows:[]});
- const eligible=l=>!!l&&!['redact','eraser','erase-brush','erase-stroke'].includes(l.type);
+ const eligible=l=>!!l&&!['redact','eraser','erase-brush','erase-stroke','adjustment'].includes(l.type);
  function checkGradient(g){
   if(g===null)return null;
   if(!exact(g,['kind','angle','opacity','stops'])||!['linear','radial'].includes(g.kind)||!finite(g.angle,-180,180)||!finite(g.opacity,0,1)||!Array.isArray(g.stops)||g.stops.length<2||g.stops.length>MAX_STOPS)throw Error('Invalid gradient.');
