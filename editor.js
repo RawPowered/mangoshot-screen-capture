@@ -11,7 +11,7 @@ const call=(fn,...args)=>new Promise((resolve,reject)=>{
   try{fn(...args,value=>{const error=api.runtime.lastError;error?reject(new Error(error.message)):resolve(value);});}
   catch(error){reject(error);}
 });
-let documentLoadPending=true;
+let documentLoadPending=true,animationOpening=false;
 const advancedComp=globalThis.MangoAdvancedCompositorV0724;
 const artDoc=globalThis.MangoArtDocumentEngine,artStack=globalThis.MangoArtStack;
 let sourceMode='legacy';
@@ -45,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();globalThis.MangoArtToolOrganizerUI?.refresh();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();globalThis.MangoArtToolOrganizerUI?.refresh();globalThis.MangoArtAnimationUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -135,6 +135,7 @@ async function begin(){
 /* Explicit clipboard import: never read in the background or on page load.
  * User click and Ctrl+V event are both permitted; no blanket clipboardRead permission. */
 async function loadClipboardImage(blob){
+ if(params.get('animation')==='1')throw Error('Use Import image to add a layer to the animation drawing.');
  if(!captureOutput?.blobImage)throw Error('Image clipboard module is unavailable.');
  if(ready&&(strokes.length||sourceMode==='layers'||cropFrame||advancedComp?.active(composition)))throw Error('Finish or export the current edited image before replacing it.');
  const next=await captureOutput.blobImage(blob);
@@ -1917,7 +1918,7 @@ function imageCommand(id){
  if(id==='hand'){if(!ready||globalThis.MangoPrecisionCanvasUIV0748?.editing?.())return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
  if(id==='zoomIn'||id==='zoomOut'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.zoomBy(id==='zoomIn'?1:-1)===true;}
  if(id==='canvasFocus'){const H=globalThis.MangoProfessionalUIV070;if(!H)return false;const l=H.layout();if(l.tools||l.properties){artFocusLayout=l;H.setLayout({tools:false,properties:false});}else H.setLayout(artFocusLayout||{tools:true,properties:true});return true;}
- if(id==='crop')return click('pc48-crop');
+ if(id==='crop'){if(params.get('animation')==='1'){label('Animation scene dimensions are fixed. Use New scene to change resolution.');return false;}return click('pc48-crop');}
  if(id==='sampleColor')return click('ux40-sample');
  if(id==='deselect'){if(!ready)return false;setBatch([]);return true;}
  if(id==='selectAllLayers'){if(!ready||!strokes.length)return false;setBatch(strokes.map(l=>l.id));return true;}
@@ -2162,6 +2163,7 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
   return D.check({format:'MangoShotImage',version:bezier?16:pro?15:sourceMode==='layers'?14:cropFrame?13:v12?12:v11?11:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:v3?3:v2?2:1,name,width:base.width,height:base.height,base:base.toDataURL('image/png'),layers,assets,mattes,...(v2||v3||v4||v5||v6||v7||v12||cropFrame||sourceMode==='layers'||pro||bezier?{composition:comp}:{}),...(cropFrame?{crop:{...cropFrame}}:{}),...(sourceMode==='layers'||pro||bezier?{sourceMode}:{})},this.cores());
  },
  async open(raw,stamp){
+  if(params.get('animation')==='1'&&!animationOpening)throw Error('Open animation projects using the timeline. Open individual image projects in Art Studio.');
   const D=globalThis.MangoImageDocumentCoreV0723,initial=this.state();if(!initial.canOpen||initial.stamp!==stamp)throw Error('Image editor is busy.');
   const p=D.check(raw,this.cores());if(p.layers.some(l=>l.textLayout?.tracking)&&!('letterSpacing' in pen))throw Error('This project requires Canvas text spacing support.');if(p.layers.some(l=>['spatial','scene'].includes(l.callout3d?.mode)))globalThis.MangoSpatialRendererV0730.requireRenderer();const source=await image(p.base),nextAssets=new Map(),nextMattes=new Map();
   if(source.naturalWidth!==p.width||source.naturalHeight!==p.height)throw Error('Base image decode dimensions differ.');
@@ -2370,6 +2372,13 @@ globalThis.MangoArtLibraryHost=Object.freeze({
  guard(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Finish the current edit or reopen the library.');return s;},
  brush(item,selected,keep,stamp,expectedId=null){this.guard(stamp);const H=globalThis.MangoBrushImageV0725,p=H.validate(item.profile),old=precisionBrush.read(),oldWidth=Number(size.value);if(selected){const s=H.state();if(!s.selected||expectedId&&s.selected.id!==expectedId)throw Error('Select an unlocked brush stroke first.');H.applySelected(s.selected.id,p,s.stamp);}else{precisionBrush.save(p,old.custom);H.setPreference(p);chooseImageTool('pen');if(keep||item.size>0){size.value=String(Math.max(Number(size.min)||1,Math.min(Number(size.max)||240,keep?oldWidth:item.size)));size.dispatchEvent(new Event('input',{bubbles:true}));size.dispatchEvent(new Event('change',{bubbles:true}));}label('Brush ready: '+item.name);}globalThis.MangoArtLibraryUI?.refresh();},
  shape(id,draw,stamp){this.guard(stamp);const C=globalThis.MangoArtLibrary,s=C.shapes.find(x=>x.id===id);if(!s)throw Error('Unknown shape.');if(draw){if(!s.native)throw Error('This shape is inserted as editable path.');chooseImageTool(id);label('Drag on the canvas to draw '+s.name+'.');return;}if(strokes.length>=500)throw Error('Project layer limit reached.');const w=Math.max(1,Math.min(base.width,base.height)*.42),r={x:(base.width-w)/2,y:(base.height-w)/2,width:w,height:w},v={...vectorCore.defaults(),stroke:color.value,strokeWidth:Math.max(.5,Math.min(64,Number(size.value)||4)),fill:color.value,fillEnabled:!['line','arrow'].includes(id),opacity:1};const l={...C.shape(id,r,v),id:crypto.randomUUID(),name:s.name,locked:false};snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label(s.name+' inserted · editable vector · Ctrl+Z to undo.');return l.id;}
+});
+globalThis.MangoArtAnimationHost=Object.freeze({
+ state(){const s=globalThis.MangoImageDocumentV0723.state();const staged=globalThis.MangoArtVectorUI?.editing()||globalThis.MangoPrecisionCanvasUIV0748?.editing?.()||globalThis.MangoPixelUIV0741?.state().mode;return {...s,ready:s.ready&&!staged&&!cropFrame,reason:cropFrame?'Undo the output crop before switching animation drawings.':'Finish the active edit before switching drawings.'};},
+ capture(name){const s=this.state(),C=globalThis.MangoArtAnimationCore;if(!s.ready)throw Error(s.reason);C.dimensions(s.width,s.height);redraw();const art=globalThis.MangoImageDocumentV0723.save(s.stamp,name),ps=C.previewSize(s.width,s.height),c=document.createElement('canvas');c.width=ps.width;c.height=ps.height;const q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(composedSource(),0,0,c.width,c.height);q.drawImage(ink,0,0,c.width,c.height);const preview=c.toDataURL('image/png');c.width=c.height=1;return {art,preview};},
+ blank(w,h,name){const C=globalThis.MangoArtAnimationCore,ps=C.previewSize(w,h),c=document.createElement('canvas');c.width=w;c.height=h;const png=c.toDataURL('image/png');c.width=ps.width;c.height=ps.height;const preview=c.toDataURL('image/png');c.width=c.height=1;const raw={format:'MangoShotImage',version:14,name,width:w,height:h,base:png,layers:[],assets:[],mattes:[],composition:{groups:[],adjustments:[]},sourceMode:'layers'};return {art:globalThis.MangoImageDocumentCoreV0723.check(raw,globalThis.MangoImageDocumentV0723.cores()),preview};},
+ check(raw){const D=globalThis.MangoImageDocumentCoreV0723;return globalThis.MangoArtAnimationCore.check(raw,p=>D.check(p,globalThis.MangoImageDocumentV0723.cores()),(p,w,h)=>D.pngHeader(p,w,h));},
+ async open(art){const H=globalThis.MangoImageDocumentV0723,s=H.state(),previous=tool.value,z=document.getElementById('zoom').value;animationOpening=true;try{await H.open(art,s.stamp);chooseImageTool(previous);document.getElementById('zoom').value=z;zoom();}finally{animationOpening=false;}}
 });
 globalThis.MangoArtBoot.start(begin);
 

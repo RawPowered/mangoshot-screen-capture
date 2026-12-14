@@ -30,7 +30,9 @@ const required=Object.freeze({
  "MangoArtToolOrganizerCore": "art-tool-organizer-core.js",
  "MangoArtToolOrganizerUI": "art-tool-organizer-ui.js",
  "MangoArtPaletteCore": "art-palette-core.js",
- "MangoArtPaletteUI": "art-palette-ui.js"
+ "MangoArtPaletteUI": "art-palette-ui.js",
+ "MangoArtAnimationCore": "art-animation-core.js",
+ "MangoArtAnimationUI": "art-animation-ui.js"
 });
 function missing(scope){return Object.entries(required).filter(([id])=>!scope[id]).map(([id,file])=>({id,file}));}
 const d=root.document;
