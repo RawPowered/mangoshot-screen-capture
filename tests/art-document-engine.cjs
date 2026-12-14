@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),C=require('../art-document-engine.js');
+assert.deepEqual(C.checkNew(3840,2160,'transparent'),{width:3840,height:2160,background:'transparent'});
+for(const x of [[0,20,'white'],[8192,8192,'white'],[20,20,'bad'],[20.5,20,'white']])assert.throws(()=>C.checkNew(...x));
+const layers=[{id:'a',type:'image',assetId:'asset'},{id:'b',type:'text'}],comp={groups:[],adjustments:[]},assets=new Map([['asset',{width:20,height:20}]]),mattes=new Map();
+assert.equal(C.requirePromotion(100,100,layers,comp,assets,mattes,'legacy'),20400);
+assert.throws(()=>C.requirePromotion(100,100,[{type:'erase-brush'}],comp,assets,mattes,'legacy'));
+assert.throws(()=>C.requirePromotion(100,100,layers,{groups:[],adjustments:[{}]},assets,mattes,'legacy'));
+assert.throws(()=>C.requirePromotion(100,100,layers,comp,assets,mattes,'layers'));
+const s=C.capture(layers,comp,{x:2,y:3,width:10,height:10},'legacy','b');layers.reverse();assert.equal(C.selectedIndex(s.layers,s.selected),1);assert.equal(C.selectedIndex(layers,s.selected),0);
+const b=C.backgroundLayer('new',100,100);assert.equal(b.id,'layer-new');assert.equal(b.locked,false);
+const calls=[],ctx={canvas:{width:5,height:6},save(){calls.push('save')},restore(){calls.push('restore')},setTransform(){},clearRect(...a){calls.push(a)}};
+C.paintSource(ctx,{},comp,'layers',()=>{throw Error('Original must not be painted')});assert.deepEqual(calls,['save',[0,0,5,6],'restore']);C.paintSource(ctx,{},comp,'legacy',()=>calls.push('paint'));assert.equal(calls.at(-1),'paint');
+const out=C.outline(s.layers,comp,'legacy',(_g,l)=>l.map(layer=>({layer})));assert.deepEqual(out.nodes.map(n=>n.id),['a','b']);
+console.log('Art document model: dimensions, promotion guards, stable identity, source paint and outline passed');

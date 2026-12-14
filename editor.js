@@ -13,6 +13,8 @@ const call=(fn,...args)=>new Promise((resolve,reject)=>{
 });
 let documentLoadPending=true;
 const advancedComp=globalThis.MangoAdvancedCompositorV0724;
+const artDoc=globalThis.MangoArtDocumentEngine;
+let sourceMode='legacy';
 let composition={groups:[],adjustments:[]},adjustedSource=null,sourceGeneration=0,sourceKey='',cropFrame=null;
 let meta,frames=[],ready=false,drawing=false,active=null,strokes=[],renderPending=false,history=[],redoHistory=[];
 const editorCore=globalThis.MangoImageEditorCore;
@@ -43,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtDocumentUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -106,7 +108,10 @@ api.runtime.onMessage.addListener((message,sender,reply)=>{
 });
 async function begin(){
   try{
-    if(clipboardMode){
+    if(params.get('artnew')==='1'){
+      const spec=artDoc.checkNew(Number(params.get('w')),Number(params.get('h')),params.get('bg'));initializeArtwork(spec);return;
+    }
+    if(clipboardMode||(!stored&&!captureError)){
       const landing=document.getElementById('image-clipboard-landing');
       if(landing)landing.hidden=false;
       label('Open an image from your clipboard. Select Paste image or press Ctrl+V.');
@@ -124,21 +129,21 @@ async function begin(){
     // Do not leave sensitive screenshot copies in the transfer database after
     // they have been successfully assembled in Image Studio.
     await globalThis.MangoCaptureStore.remove(stored).catch(()=>{});
-  }catch(error){label('Capture failed: '+error.message);}finally{documentLoadPending=false;globalThis.MangoImageDocumentUIV0723?.refresh();globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();}
+  }catch(error){label('Capture failed: '+error.message);}finally{documentLoadPending=false;globalThis.MangoImageDocumentUIV0723?.refresh();globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();globalThis.MangoArtDocumentUI?.refresh();}
 }
 
 /* Explicit clipboard import: never read in the background or on page load.
  * User click and Ctrl+V event are both permitted; no blanket clipboardRead permission. */
 async function loadClipboardImage(blob){
  if(!captureOutput?.blobImage)throw Error('Image clipboard module is unavailable.');
- if(ready&&(strokes.length||cropFrame||advancedComp?.active(composition)))throw Error('Finish or export the current edited image before replacing it.');
+ if(ready&&(strokes.length||sourceMode==='layers'||cropFrame||advancedComp?.active(composition)))throw Error('Finish or export the current edited image before replacing it.');
  const next=await captureOutput.blobImage(blob);
  if(next.width*next.height>48000000)throw Error('The clipboard image is too large.');
  base.width=next.width;base.height=next.height;
  ink.width=next.width;ink.height=next.height;
  ctx.clearRect(0,0,next.width,next.height);ctx.drawImage(next,0,0);
  meta={width:next.width,height:next.height,pageHeight:next.height,dpr:1,frames:1,full:false};
- clearBatch();strokes=[];history=[];redoHistory=[];composition={groups:[],adjustments:[]};cropFrame=null;sourceGeneration++;selectedText=-1;selectedImage=-1;selectedObject=-1;
+ clearBatch();strokes=[];history=[];redoHistory=[];composition={groups:[],adjustments:[]};sourceMode='legacy';cropFrame=null;sourceGeneration++;selectedText=-1;selectedImage=-1;selectedObject=-1;
  const landing=document.getElementById('image-clipboard-landing');
  if(landing)landing.hidden=true;
  setReady(true);zoom();redraw();
@@ -276,10 +281,10 @@ function draftTextLayer(){
 }
 function effectiveLayerVisible(l){return advancedComp?advancedComp.visible(composition,l):l.visible!==false;}
 function composedSource(){
- if(!advancedComp||!composition.adjustments.length){if(adjustedSource){adjustedSource.hidden=true;adjustedSource.width=adjustedSource.height=1;base.style.visibility='';sourceKey='';}return base;}
- const key=sourceGeneration+':'+base.width+':'+base.height+':'+JSON.stringify(composition.adjustments);
+ if(sourceMode==='legacy'&&(!advancedComp||!composition.adjustments.length)){if(adjustedSource){adjustedSource.hidden=true;adjustedSource.width=adjustedSource.height=1;base.style.visibility='';sourceKey='';}return base;}
+ const key=sourceMode+':'+sourceGeneration+':'+base.width+':'+base.height+':'+JSON.stringify(composition.adjustments);
  if(!adjustedSource){adjustedSource=document.createElement('canvas');adjustedSource.id='adjusted-source-v0724';adjustedSource.setAttribute('aria-hidden','true');base.after(adjustedSource);}
- if(key!==sourceKey){adjustedSource.width=base.width;adjustedSource.height=base.height;advancedComp.paintSource(adjustedSource.getContext('2d'),base,composition,globalThis.MangoCompositorV0714);sourceKey=key;}
+ if(key!==sourceKey){adjustedSource.width=base.width;adjustedSource.height=base.height;artDoc.paintSource(adjustedSource.getContext('2d'),base,composition,sourceMode,(g,s,c)=>advancedComp.paintSource(g,s,c,globalThis.MangoCompositorV0714));sourceKey=key;}
  adjustedSource.hidden=false;base.style.visibility='hidden';return adjustedSource;
 }
 function paintComposedLayers(target,layers,comp=composition,scale=1){
@@ -304,8 +309,8 @@ function redraw(){
  drawStroke(active);updateSelectionBox();updateImageSelectionBox();updateVectorSelectionBox();updateInkRotationBox();paintBatchOverlay();
 }
 function cloneStrokes(value){return JSON.parse(JSON.stringify(value));}
-function historyImageState(){const value=cloneStrokes(strokes);value.composition=JSON.parse(JSON.stringify(composition));value.crop=cropFrame?{...cropFrame}:null;return value;}
-function restoreImageState(value){composition=value.composition||{groups:[],adjustments:[]};cropFrame=value.crop||null;delete value.composition;delete value.crop;strokes=value;}
+function historyImageState(){return artDoc.capture(strokes,composition,cropFrame,sourceMode,selectedAnyStroke()?.id);}
+function restoreImageState(value){composition=value.composition;cropFrame=value.crop;sourceMode=value.sourceMode;strokes=value.layers;const i=artDoc.selectedIndex(strokes,value.selected),l=strokes[i];selectedText=l?.type==='text'?i:-1;selectedImage=l?.type==='image'?i:-1;selectedObject=l&&selectedText<0&&selectedImage<0?i:-1;}
 function snapshot(){ensureLayerIds();automationRevisionV075++;history.push(historyImageState());if(history.length>80)history.shift();redoHistory=[];}
 function undo(){if(!history.length)return;clearBatch();automationRevisionV075++;redoHistory.push(historyImageState());restoreImageState(history.pop());
  selectedText=Math.min(selectedText,strokes.length-1);selectedImage=Math.min(selectedImage,strokes.length-1);
@@ -1735,7 +1740,7 @@ ink.addEventListener('dblclick',event=>{
   if(imageIndex>=0){selectImage(imageIndex);switchInspectorTab('mask');}}
 });
 document.querySelector('#undo').addEventListener('click',undo);document.getElementById('redo')?.addEventListener('click',redo);
-document.querySelector('#clear').addEventListener('click',()=>{if(strokes.length){snapshot();clearBatch();strokes=[];
+document.querySelector('#clear').addEventListener('click',()=>{if(strokes.length){if(sourceMode==='layers'&&!window.confirm('Clear all editable layers, including the converted background?'))return;snapshot();clearBatch();strokes=[];
  selectedText=-1;selectedImage=-1;selectedObject=-1;redraw();setReady(true);}});
 function isTyping(target){return !!target?.matches?.('input,textarea,select,[contenteditable],[role="textbox"],[role="slider"]');}
 window.addEventListener('keydown',event=>{
@@ -1958,7 +1963,7 @@ function imageCommand(id){
  if(id==='focusCanvas'){ink.tabIndex=0;ink.focus?.();return true;}
  if(id==='clearAnnotations'){
   if(!ready||!strokes.length)return false;
-  if(typeof window.confirm==='function'&&!window.confirm('Clear all annotation layers? The original screenshot will remain unchanged.'))return false;
+  if(typeof window.confirm==='function'&&!window.confirm(sourceMode==='layers'?'Clear all editable layers, including any converted background? The protected original remains available through Copy Original.':'Clear all annotation layers? The original screenshot will remain unchanged.'))return false;
   snapshot();clearBatch();strokes=[];selectedText=-1;selectedImage=-1;selectedObject=-1;
   redraw();setReady(true);return true;
  }
@@ -2097,6 +2102,7 @@ globalThis.MangoAdvancedImageV0724=Object.freeze({
  validate(c,order,stamp){
   const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy. Reopen Compositing Studio.');
   const layers=this.resolve(order),next=advancedComp.check(c,layers,base.width,base.height,globalThis.MangoCompositorV0714);
+  if(sourceMode==='layers'&&next.adjustments.length)throw Error('Source adjustments are unavailable after conversion. Use layer effects or editable raster filters.');
   const old=advancedComp.reconcile(composition,strokes),before=new Map(old.groups.map(g=>[g.id,g])),after=new Map(next.groups.map(g=>[g.id,g]));
   for(const id of new Set([...before.keys(),...after.keys()])){
    const a=before.get(id),b=after.get(id);if(JSON.stringify(a)===JSON.stringify(b))continue;
@@ -2107,7 +2113,7 @@ globalThis.MangoAdvancedImageV0724=Object.freeze({
  preview(canvas,c,order,stamp){
   const {layers,next}=this.validate(c,order,stamp),w=canvas.width,h=canvas.height,scale=Math.min(w/base.width,h/base.height),rw=Math.max(1,Math.round(base.width*scale)),rh=Math.max(1,Math.round(base.height*scale));
   const bg=document.createElement('canvas'),off=document.createElement('canvas');bg.width=off.width=rw;bg.height=off.height=rh;
-  advancedComp.paintSource(bg.getContext('2d'),base,next,globalThis.MangoCompositorV0714);
+  artDoc.paintSource(bg.getContext('2d'),base,next,sourceMode,(g,s,c)=>advancedComp.paintSource(g,s,c,globalThis.MangoCompositorV0714));
   const g=off.getContext('2d');g.scale(rw/base.width,rh/base.height);paintComposedLayers(g,layers,next,scale);
   const q=canvas.getContext('2d');q.clearRect(0,0,w,h);q.fillStyle='#111315';q.fillRect(0,0,w,h);q.drawImage(bg,(w-rw)/2,(h-rh)/2);q.drawImage(off,(w-rw)/2,(h-rh)/2);advancedComp.clearBuffers(g);
  },
@@ -2130,7 +2136,7 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
    if(l.cutoutKey&&!matteIds.has(l.cutoutKey)){const m=registry.get(l.cutoutKey);if(!m)throw Error('Missing image matte.');mattes.push({id:l.cutoutKey,width:m.width,height:m.height,alpha:D.encode(m.data)});matteIds.add(l.cutoutKey);}
   }
   const comp=advancedComp?.reconcile(composition,strokes),v2=advancedComp?.active(comp),v3=layers.some(l=>l.brush),v4=layers.some(l=>l.creativeFx),v5=layers.some(l=>Array.isArray(l.rasterFx)),v6=layers.some(l=>l.selectionMask),v7=layers.some(l=>l.callout3d),v8=layers.some(l=>l.callout3d?.mode==='spatial'),v9=layers.some(l=>l.callout3d?.occlusion?.length),v10=layers.some(l=>l.callout3d?.mode==='spatial'&&(l.callout3d.shape!=='arrow'||l.callout3d.camera?.roll)),v11=layers.some(l=>l.callout3d?.mode==='scene'),v12=layers.some(l=>Object.hasOwn(l,'textLayout'));
-  return D.check({format:'MangoShotImage',version:cropFrame?13:v12?12:v11?11:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:v3?3:v2?2:1,name,width:base.width,height:base.height,base:base.toDataURL('image/png'),layers,assets,mattes,...(v2||v3||v4||v5||v6||v7||v12||cropFrame?{composition:comp}:{}),...(cropFrame?{crop:{...cropFrame}}:{})},this.cores());
+  return D.check({format:'MangoShotImage',version:sourceMode==='layers'?14:cropFrame?13:v12?12:v11?11:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:v3?3:v2?2:1,name,width:base.width,height:base.height,base:base.toDataURL('image/png'),layers,assets,mattes,...(v2||v3||v4||v5||v6||v7||v12||cropFrame||sourceMode==='layers'?{composition:comp}:{}),...(cropFrame?{crop:{...cropFrame}}:{}),...(sourceMode==='layers'?{sourceMode}:{})},this.cores());
  },
  async open(raw,stamp){
   const D=globalThis.MangoImageDocumentCoreV0723,initial=this.state();if(!initial.canOpen||initial.stamp!==stamp)throw Error('Image editor is busy.');
@@ -2149,7 +2155,7 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
   const g=staged.getContext('2d');try{layerCore.replaceProjectRegistry(nextAssets,nextMattes);paintComposedLayers(g,p.layers,nextComp);}
   catch(e){layerCore.replaceProjectRegistry(oldAssets,oldMattes);throw e;}
   base.width=ink.width=p.width;base.height=ink.height=p.height;ctx.drawImage(source,0,0);pen.drawImage(staged,0,0);staged.width=staged.height=1;
-  rasterLayers?.retain(nextAssets.values());clearBatch();strokes=p.layers;composition=nextComp;cropFrame=p.crop||null;sourceGeneration++;history=[];redoHistory=[];selectedText=selectedImage=selectedObject=-1;layerClipboard=styleClipboard=null;composedSource();
+  rasterLayers?.retain(nextAssets.values());clearBatch();strokes=p.layers;composition=nextComp;sourceMode=p.sourceMode||'legacy';cropFrame=p.crop||null;sourceGeneration++;history=[];redoHistory=[];selectedText=selectedImage=selectedObject=-1;layerClipboard=styleClipboard=null;composedSource();
   meta={width:p.width,height:p.height,pageHeight:p.height,dpr:1,frames:1,full:false};frames=[];
   const landing=document.getElementById('image-clipboard-landing');if(landing)landing.hidden=true;
   tool.value='select';syncTool();switchInspectorTab('layers');document.getElementById('zoom').value='fit';
@@ -2306,5 +2312,19 @@ globalThis.MangoImageAutomationV075=Object.freeze({
   throw Error('Unsupported Image Studio command');
  }
 });
+function initializeArtwork(spec){
+ const {width:w,height:h,background:bg}=artDoc.checkNew(spec.width,spec.height,spec.background);
+ base.width=ink.width=w;base.height=ink.height=h;ctx.clearRect(0,0,w,h);if(bg==='white'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);}
+ layerCore.replaceProjectRegistry(new Map(),new Map());rasterLayers?.retain([]);clearBatch();strokes=[];history=[];redoHistory=[];composition={groups:[],adjustments:[]};sourceMode=bg==='transparent'?'layers':'legacy';cropFrame=null;sourceGeneration++;selectedText=selectedImage=selectedObject=-1;layerClipboard=styleClipboard=null;frames=[];
+ meta={width:w,height:h,pageHeight:h,dpr:1,frames:1,full:false};const landing=document.getElementById('image-clipboard-landing');if(landing)landing.hidden=true;
+ tool.value='select';syncTool();switchInspectorTab('layers');document.getElementById('zoom').value='fit';setReady(true);zoom();redraw();const info=document.getElementById('image-meta');if(info)info.textContent=w+' × '+h+' px · new artwork';label('New artwork ready · '+w+' × '+h+' px');
+}
+globalThis.MangoArtDocument=Object.freeze({
+ state(){const s=globalThis.MangoLayerImageV0712.state();return {ready:s.ready&&!documentLoadPending,hasDocument:ready,stamp:s.stamp,sourceMode,outline:artDoc.outline(strokes,advancedComp.reconcile(composition,strokes),sourceMode,advancedComp.tree)};},
+ async create(spec){const p=artDoc.checkNew(spec.width,spec.height,spec.background);if(documentLoadPending)throw Error('Wait for the current artwork to finish loading.');if(ready){if(!this.state().ready)throw Error('Finish the active edit first.');const url=api.runtime.getURL('editor.html')+'?'+new URLSearchParams({artnew:'1',w:String(p.width),h:String(p.height),bg:p.background});await call(api.tabs.create.bind(api.tabs),{url,active:true});return;}initializeArtwork(p);},
+ select(id){if(!this.state().ready)throw Error('Finish the active edit first.');const i=artDoc.selectedIndex(strokes,id);if(i<0)throw Error('Layer is no longer available.');selectLayerAt(i);},
+ promote(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy.');const w=base.width,h=base.height;artDoc.requirePromotion(w,h,strokes,composition,layerCore.assets,layerCore.projectMattes(),sourceMode);const id=crypto.randomUUID(),layer=artDoc.backgroundLayer(id,w,h),asset=document.createElement('canvas');asset.width=w;asset.height=h;asset.getContext('2d').drawImage(base,0,0);const next=[layer,...strokes];globalThis.MangoCompositorV0714?.requireProject(next,[],w,h);if(!advancedComp.canOrder(composition,next))throw Error('Existing groups cannot accept a background layer.');snapshot();layerCore.assets.set(id,{image:asset,width:w,height:h,name:'Background',version:0});strokes=next;sourceMode='layers';clearBatch();selectLayerAt(0);redraw();setReady(true);label('Original converted to an editable background layer · Ctrl+Z to restore protected source.');return layer.id;}
+});
 globalThis.MangoArtBoot.start(begin);
+
 
