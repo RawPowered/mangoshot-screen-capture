@@ -1,0 +1,11 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
+const html=read('editor.html'),js=read('art-clean-workspace.js'),css=read('art-clean-workspace.css'),org=read('art-tool-organizer-ui.js');
+new vm.Script(js);new vm.Script(org);
+for(const file of ['art-clean-workspace.js','art-clean-workspace.css'])assert.ok(html.includes(file));
+for(const id of ['art-brush-library-open','art-shape-library-open','art-color-hub-open','art-all-tools-open','copy-image','status','image-meta'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+for(const name of ['Image','Select','Filter','Window'])assert.ok(html.includes('<summary>'+name+'</summary>'),name);
+assert.ok(js.includes('art-animation-workspace'));assert.ok(js.includes('origins'));assert.ok(js.includes('root.MangoProfessionalUIV070'));assert.ok(js.includes('node.click()'));
+assert.ok(css.includes(':not(.ux41-editing)>.v070-options-bar'));assert.ok(css.includes('.ux41-editing.ux40-workspace>.v070-options-bar'));
+assert.ok(org.includes("more.setAttribute('aria-haspopup','dialog')"));assert.ok(org.includes("body.classList.contains('art-clean-shell')"));
+console.log('PASS: clean workspace static shell, original control identities, draft guard and variant access');

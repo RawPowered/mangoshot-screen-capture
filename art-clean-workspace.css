@@ -1,0 +1,62 @@
+/* v0.9.14 — image/art only, compact professional desktop chrome. */
+body.studio-image:not(.art-clean-shell) .art-clean-collections,
+body.studio-image:not(.art-clean-shell) .art-clean-document-status,
+body.studio-image.art-animation-workspace .art-clean-menu{display:none!important}
+body.studio-image.art-clean-shell{--art-rail-width:96px}
+body.studio-image.art-clean-shell>.studio-appbar{height:35px!important;min-height:35px!important;flex-basis:35px!important;padding:0 10px!important;gap:12px}
+body.studio-image.art-clean-shell .studio-identity{gap:6px;min-width:0}
+body.studio-image.art-clean-shell .studio-identity small{display:none}
+body.studio-image.art-clean-shell .studio-mark{width:25px;height:25px}
+body.studio-image.art-clean-shell .studio-mark img{width:23px;height:23px;object-fit:contain}
+body.studio-image.art-clean-shell .studio-tabs{min-width:0;gap:3px;overflow-x:auto;scrollbar-width:none}
+body.studio-image.art-clean-shell .studio-tab{font-size:11px;padding:5px 9px;min-height:27px;white-space:nowrap}
+body.studio-image.art-clean-shell #zs38-image-precision{display:none!important}
+body.studio-image.art-clean-shell>.v06-menu-bar{height:32px!important;min-height:32px!important;flex-basis:32px!important;gap:1px;padding:0 7px;overflow:visible!important;z-index:55}
+body.studio-image.art-clean-shell .v06-menu>summary{padding:6px 8px;font-size:11px;font-weight:550;white-space:nowrap}
+body.studio-image.art-clean-shell .v06-menu-pop{top:30px;max-width:min(330px,94vw);min-width:210px}
+body.studio-image.art-clean-shell .v0617-menu-quick{display:none!important}
+body.studio-image.art-clean-shell .v070-settings{position:relative;flex:none;align-self:center;z-index:110}
+body.studio-image.art-clean-shell .v070-settings-trigger{white-space:nowrap;padding:5px 8px;font-size:11px}
+body.studio-image.art-clean-shell .v070-settings-menu{position:absolute;top:100%;right:0;left:auto;max-height:min(70vh,550px);overflow:auto;z-index:120}
+body.studio-image.art-clean-shell .art-clean-copy{flex:none;align-self:center;min-height:26px;height:26px;padding:3px 9px;font-size:11px;white-space:nowrap}
+body.studio-image.art-clean-shell>.studio-transport{display:none!important}
+body.studio-image.art-clean-shell:not(.ux41-editing)>.v070-options-bar{display:none!important}
+body.studio-image.art-clean-shell.ux41-editing.ux40-workspace>.v070-options-bar{display:flex!important;min-height:0!important;max-height:none!important;height:auto!important;padding:3px 8px!important;overflow:visible!important}
+body.studio-image.art-clean-shell.ux41-editing>.v070-options-bar>.ux40-shelf,
+body.studio-image.art-clean-shell.ux41-editing>.v070-options-bar>.v070-quick-actions,
+body.studio-image.art-clean-shell.ux41-editing>.v070-options-bar>.v070-tool-identity,
+body.studio-image.art-clean-shell.ux41-editing>.v070-options-bar>.v070-fields,
+body.studio-image.art-clean-shell.ux41-editing>.v070-options-bar>.v070-divider{display:none!important}
+body.studio-image.art-clean-shell .image-monitor>.panel-heading{display:none!important}
+body.studio-image.art-clean-shell .art-context-bar{min-height:36px!important;padding:3px 7px;gap:6px;border-top:0;overflow:visible}
+body.studio-image.art-clean-shell .art-context-fields{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;gap:6px;padding:2px 0}
+body.studio-image.art-clean-shell .art-context-field{flex:none}
+body.studio-image.art-clean-shell .art-context-identity{min-width:72px;max-width:110px;flex:none}
+body.studio-image.art-clean-shell #art-context-more{min-height:28px;font-size:11px}
+body.studio-image.art-clean-shell.ux41-editing #art-context-bar,
+body.studio-image.art-clean-shell.art-path-editing #art-context-bar{display:none!important}
+body.studio-image.art-clean-shell .image-monitor .monitor-controls{min-height:30px;padding:3px 6px;gap:5px;overflow:hidden}
+body.studio-image.art-clean-shell .monitor-tools{flex:0 0 auto;gap:4px}
+body.studio-image.art-clean-shell .monitor-tools #art-hand-toggle{display:none!important}
+body.studio-image.art-clean-shell #image-hint{display:none}
+body.studio-image.art-clean-shell .art-clean-document-status{display:flex;align-items:center;gap:7px;min-width:0;flex:1;justify-content:flex-end}
+body.studio-image.art-clean-shell .art-clean-document-status>*{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.studio-image.art-clean-shell .art-clean-document-status #status{display:block!important;max-width:none;flex:0 1 auto}
+body.studio-image.art-clean-shell .art-clean-document-status #image-meta{flex:0 1 auto}
+body.studio-image.art-clean-shell .art-fixed-rail{gap:3px;padding:2px}
+body.studio-image.art-clean-shell .art-rail-section h3,.art-clean-collections h3{font:600 9px/1.2 system-ui;color:var(--carbon-secondary,#a9b4bf);margin:3px 0;text-transform:uppercase}
+body.studio-image.art-clean-shell .art-rail-grid{gap:2px}
+body.studio-image.art-clean-shell .art-rail-button{height:36px;min-height:36px!important}
+body.studio-image.art-clean-shell .art-rail-button span{font-size:9px}
+.art-rail-variant-slot{position:relative;min-width:0}
+.art-rail-variant-slot .art-rail-button:after{display:none!important}
+.art-rail-more{position:absolute;right:0;bottom:0;min-width:16px!important;width:16px;min-height:16px!important;height:16px;padding:0!important;border:0!important;border-radius:2px;background:var(--carbon-panel,#20262c)!important;color:var(--carbon-text,#edf1f3);font-size:11px;line-height:1;z-index:2}
+.art-rail-more:hover,.art-rail-more:focus-visible{background:var(--carbon-active,#29372a)!important;outline:1px solid var(--carbon-accent,#a4d85f)}
+.art-clean-collections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;flex:none;padding:1px 0 5px;border-bottom:1px solid var(--carbon-line,#3a4248)}
+.art-clean-collections h3,.art-clean-collections button:last-child{grid-column:1/-1}
+.art-clean-collections button{min-width:0!important;height:25px;min-height:25px!important;padding:2px 1px!important;font-size:10px;white-space:nowrap;border-radius:3px!important}
+body.studio-image.art-clean-shell .image-layout{gap:3px;padding:3px!important}
+body.studio-image.art-clean-shell .image-monitor,body.studio-image.art-clean-shell .image-inspector,body.studio-image.art-clean-shell .image-toolrail{border-radius:3px}
+body.studio-image.art-clean-shell button:focus-visible,body.studio-image.art-clean-shell summary:focus-visible{outline:2px solid var(--carbon-accent,#a4d85f);outline-offset:-2px}
+@media(max-width:1050px){body.studio-image.art-clean-shell .v06-menu>summary{padding:6px 5px;font-size:10px}body.studio-image.art-clean-shell .studio-local{display:none}body.studio-image.art-clean-shell .art-clean-document-status #image-meta{display:none}}
+@media(max-width:760px){body.studio-image.art-clean-shell>.v06-menu-bar{height:auto!important;min-height:32px!important;flex-basis:auto!important;flex-wrap:wrap}body.studio-image.art-clean-shell .v06-menu-pop{max-width:92vw}body.studio-image.art-clean-shell .v06-menu:nth-of-type(n+6) .v06-menu-pop{left:auto;right:0}body.studio-image.art-clean-shell .art-context-identity{max-width:84px}body.studio-image.art-clean-shell .art-clean-document-status{display:none}}
