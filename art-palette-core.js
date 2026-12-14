@@ -1,0 +1,22 @@
+/* Local palette boards. No document mutation or browser dependencies. */
+(function(root){'use strict';
+const MAX_BOARDS=16,MAX_COLORS=32,MAX_RECENT=20,hex=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
+function colors(a,limit=MAX_COLORS){return Array.isArray(a)?[...new Set(a.filter(hex).map(x=>x.toLowerCase()))].slice(0,limit):[];}
+const builtins=Object.freeze([
+ ['essentials','Essentials',['#000000','#ffffff','#808080','#d9d9d9','#ff0000','#ff9900','#ffff00','#00b050','#00aaff','#2454ff','#8539d9','#ec4899']],
+ ['neutral','Neutral & ink',['#121212','#262626','#404040','#606060','#808080','#a0a0a0','#c0c0c0','#e0e0e0','#f5f5f5','#ffffff']],
+ ['studio','Studio primaries',['#d62828','#f77f00','#fcbf49','#f2e85c','#5b9b43','#007f86','#2775c9','#3543a8','#8246af','#c53d87']],
+ ['earth','Earth & botanical',['#30291d','#634a36','#a56843','#d29d68','#e9d4ad','#b1b69a','#75885e','#3e654c','#244737','#172e27']],
+ ['coastal','Coastal',['#103d5d','#1b597a','#297f97','#57aeb5','#9bd4cb','#d5e9df','#f7edda','#e5c19c','#bc7959','#594c58']],
+ ['pastels','Pastels',['#f8dadf','#f6c8a8','#f8e7a8','#d5e7bb','#bce5de','#bfdbf4','#c8cbf1','#e1c8ed','#e8ccd9','#ece8e1']]
+].map(([id,name,a])=>Object.freeze({id,name,colors:Object.freeze(a)})));
+const name=x=>typeof x==='string'?x.trim().slice(0,48):'';
+function normalize(raw){const seen=new Set(),boards=[];if(Array.isArray(raw?.boards))for(const b of raw.boards){if(boards.length>=MAX_BOARDS)break;if(!b||typeof b.id!=='string'||!/^user-[a-z0-9-]{1,64}$/i.test(b.id)||seen.has(b.id)||!name(b.name))continue;seen.add(b.id);boards.push({id:b.id,name:name(b.name),colors:colors(b.colors)});}const active=typeof raw?.active==='string'&&([...builtins,...boards].some(b=>b.id===raw.active)||['saved','recent'].includes(raw.active))?raw.active:'essentials';return {version:1,active,boards,recent:colors(raw?.recent,MAX_RECENT)};}
+function list(state,saved=[]){const s=normalize(state);return [...builtins.map(b=>({...b,colors:[...b.colors],editable:false})),{id:'saved',name:'Saved from Color Lab',colors:colors(saved),editable:false},{id:'recent',name:'Recent colors',colors:s.recent,editable:false},...s.boards.map(b=>({...b,editable:true}))];}
+function change(state,op,args={}){const s=normalize(state),b=s.boards.find(b=>b.id===s.active);if(op==='select'){if(!list(s).some(x=>x.id===args.id))throw Error('Unknown palette board.');s.active=args.id;}
+else if(op==='create'||op==='duplicate'){if(s.boards.length>=MAX_BOARDS)throw Error('Palette board limit reached.');if(typeof args.id!=='string'||!/^user-[a-z0-9-]{1,64}$/i.test(args.id)||s.boards.some(b=>b.id===args.id)||!name(args.name))throw Error('Enter a unique board ID and name.');s.boards.push({id:args.id,name:name(args.name),colors:op==='duplicate'?colors(args.colors):[]});s.active=args.id;}
+else if(op==='record'){if(!hex(args.color))throw Error('Enter #RRGGBB.');s.recent=colors([args.color,...s.recent],MAX_RECENT);}
+else{if(!b)throw Error('Create or duplicate a personal board first.');if(op==='rename'){if(!name(args.name))throw Error('Enter a board name.');b.name=name(args.name);}else if(op==='delete'){s.boards=s.boards.filter(x=>x.id!==b.id);s.active='essentials';}else if(op==='add'){if(!hex(args.color))throw Error('Enter #RRGGBB.');const v=args.color.toLowerCase();if(!b.colors.includes(v)&&b.colors.length>=MAX_COLORS)throw Error('Board is full (32 colors).');b.colors=colors([...b.colors,v]);}else if(op==='remove'){if(!hex(args.color))throw Error('Invalid color.');b.colors=b.colors.filter(v=>v!==args.color.toLowerCase());}else throw Error('Unknown palette operation.');}return s;}
+function targets(s={}){const out=[{id:'primary',label:s.layer?.vector?'Stroke / primary':'Foreground / stroke'},{id:'secondary',label:'Secondary color'}];const vector=s.layer?.vector&&!s.layer?.artFill||['rectangle','rounded-rectangle','ellipse','line','arrow','triangle','diamond','pentagon','hexagon','star','speech-bubble'].includes(s.tool);if(vector)out.push({id:'fill',label:'Shape fill'});if(s.tool==='text'||s.layer?.type==='text')out.push({id:'text',label:'Text color'});return out;}
+root.MangoArtPaletteCore=Object.freeze({MAX_BOARDS,MAX_COLORS,MAX_RECENT,hex,colors,normalize,list,change,targets});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtPaletteCore;
+})(globalThis);

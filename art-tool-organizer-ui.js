@@ -11,7 +11,7 @@ const fixed=el('div','art-fixed-rail');fixed.setAttribute('role','group');fixed.
 for(const g of C.groups){if(g.name==='Libraries')continue;const section=el('section','art-rail-section'),h=el('h3','',g.name),grid=el('div','art-rail-grid');section.append(h,grid);for(const x of g.entries){const b=el('button','art-rail-button');b.type='button';b.dataset.artTool=x.id;b.title=x.title;b.setAttribute('aria-label',x.title);b.append(icon(x.icon),el('span','',x.label));b.onclick=()=>invoke(x);if(C.variants[x.id]){b.dataset.variants='true';b.title+=' · Right-click for variants';b.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();open(x.id);});}railButtons.set(x,b);grid.append(b);}fixed.append(section);}
 rail.append(fixed);
 const body=d.body,bar=d.querySelector('.v070-options-bar'),shelf=by('ux40-shelf'),strip=shelf?.querySelector('.ux40-shelf-strip'),launchers=shelf?.querySelector('.art-library-launchers'),allButton=by('art-all-tools-open'),list=by('art-all-tools-list'),find=by('art-all-tools-search'),count=by('art-all-tools-count');
-if(launchers){for(const id of ['ux40-creative-open-v079','art-color-open']){const n=by(id);if(n)launchers.append(n);}launchers.append(allButton);}
+if(launchers){for(const id of ['ux40-creative-open-v079','art-color-hub-open']){const n=by(id);if(n)launchers.append(n);}launchers.append(allButton);}
 const compact=by('art-compact-options');if(launchers&&compact)launchers.append(compact);
 for(const id of ['art-vector-new','art-vector-edit']){const n=by(id);if(n)n.classList.add('art-redundant-context-action');}
 const sourceButtons=strip?[...strip.querySelectorAll('button')]:[];

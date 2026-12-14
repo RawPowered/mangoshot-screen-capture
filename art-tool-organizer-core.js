@@ -27,7 +27,7 @@ const groups=[
  ['brushes','Brushes','Brush library','target','art-brush-library-open','pen','Shift+B'],
  ['shapes','Shapes','Shape library','target','art-shape-library-open','rectangle','Shift+R'],
  ['fonts','Fonts','Font library','target','ux40-creative-open-v079','text',''],
- ['colors','Color','Perceptual color lab','target','art-color-open','color','']]]
+ ['colors','Color','Color & swatches','target','art-color-hub-open','color','']]]
 ].map(([name,entries])=>Object.freeze({name,entries:Object.freeze(entries.map(([id,label,title,kind,target,icon,key])=>Object.freeze({id,label,title,kind,target,icon,key,group:name})))}));
 const extras=[
  ['Highlighter','Drawing','tool','highlighter'],['Whole-stroke eraser','Drawing','tool','erase-stroke'],['Restore mask','Retouch','tool','mask-restore'],
