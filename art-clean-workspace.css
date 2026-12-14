@@ -129,3 +129,30 @@ body.studio-image.art-clean-shell #image-context-menu button{min-height:27px;fon
 body.studio-image.art-clean-shell.art-panel-resizing{user-select:none}
 body.studio-image.art-clean-shell.v070-dock-bottom .art-inspector-resize{display:none!important}
 @media(max-width:850px){body.studio-image.art-clean-shell .image-inspector{position:absolute}body.studio-image.art-clean-shell .art-inspector-resize{display:none!important}}
+
+/* v0.9.17 — one brush preset entry and a compact docked tuning surface. */
+#art-brush-context-open[hidden],#art-brush-quick[hidden]{display:none!important}
+body.studio-image:not(.art-clean-shell) #art-brush-context-open,body.studio-image:not(.art-clean-shell) #art-brush-quick{display:none!important}
+body.studio-image.art-clean-shell #art-brush-context-open{display:flex;flex:none;align-items:center;gap:6px;min-width:0;max-width:160px;min-height:28px;height:28px;font-size:11px;padding:3px 7px;background:var(--carbon-panel-alt,#252d33);border:1px solid var(--carbon-line-strong,#46515b)}
+#art-brush-context-name{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art-brush-tip-icon{width:13px;height:13px;flex:none;border-radius:50%;background:radial-gradient(circle,#e4e9ee 45%,#e4e9ee33 65%,transparent 75%);border:1px solid #a9b4bf66}
+#art-brush-context-open[aria-expanded=true]{border-color:var(--carbon-accent,#a4d85f)!important}
+#art-brush-quick{display:flex;flex-direction:column;gap:3px;flex:none;padding:4px 5px;border-block:1px solid var(--carbon-line,#3a4248);background:var(--carbon-panel-alt,#252d33)}
+.art-brush-quick-title{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+.art-brush-quick-title button{font-size:10px;min-height:21px;padding:2px 5px}
+.art-brush-quick-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.art-brush-quick-fields label{display:flex;align-items:center;gap:3px;min-width:0;font-size:10px;margin:0}
+.art-brush-quick-fields label span{cursor:ew-resize}
+.art-brush-quick-fields label input{width:45px;min-width:0;flex:1;height:24px;font-size:11px;padding:2px 3px}
+.art-brush-quick-fields label small{font-size:9px;color:var(--carbon-secondary,#a9b4bf)}
+#art-brush-quick-status{margin:0;color:var(--carbon-secondary,#a9b4bf);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#art-brush-quick-status:empty{display:none}
+body.studio-image.art-clean-shell #art-library-dock #art-library-grid{min-height:48px}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-brush-list #art-library-grid{grid-template-columns:minmax(0,1fr)!important}
+body.studio-image.art-clean-shell .art-lib-brush-list .art-lib-card .art-lib-preview{display:grid!important;grid-template-columns:minmax(60px,42%) minmax(0,1fr);align-items:center;text-align:left;padding:3px 24px 3px 4px!important;gap:5px}
+body.studio-image.art-clean-shell .art-lib-brush-list .art-lib-preview canvas{width:100%;height:30px!important;grid-row:1}
+body.studio-image.art-clean-shell .art-lib-brush-list .art-lib-preview strong{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+body.studio-image.art-clean-shell .art-lib-brush-list .art-lib-preview small{display:none}
+body.studio-image.art-clean-shell #art-library-dock:has(#art-brush-quick:not([hidden])){min-height:min(224px,38dvh);max-height:47%;flex-basis:45%}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-toolbar #art-library-count{font-size:10px;color:var(--carbon-secondary,#a9b4bf)}
+@media(max-width:1050px){body.studio-image.art-clean-shell #art-brush-context-open{max-width:116px}#art-brush-context-name{max-width:76px}}

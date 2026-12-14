@@ -5,6 +5,13 @@ assert.equal(await p.locator('.studio-transport').isVisible(),false);assert.equa
 const old=await p.evaluate(()=>MangoProfessionalUIV070.layout().side);await p.locator('.art-inspector-resize').focus();await p.keyboard.press('ArrowLeft');await p.waitForFunction(v=>MangoProfessionalUIV070.layout().side===v,old+10);
 await p.locator('.art-layer-resize').focus();const before=Number(await p.locator('.art-layer-resize').getAttribute('aria-valuenow'));await p.keyboard.press('ArrowUp');assert.equal(Number(await p.locator('.art-layer-resize').getAttribute('aria-valuenow')),before+3);
 await p.locator('#ink').focus();await p.keyboard.press('Shift+F10');await p.locator('#image-context-menu').waitFor({state:'visible'});await p.keyboard.press('Escape');await p.locator('#image-context-menu').waitFor({state:'hidden'});
+await p.evaluate(()=>MangoImageActions.run('pen'));await p.locator('#art-brush-context-open').waitFor({state:'visible'});await p.locator('#art-brush-context-open').click();await p.locator('#art-brush-quick').waitFor({state:'visible'});
+await p.locator('[data-preset-id="soft"]').click();await p.waitForFunction(()=>MangoBrushImageV0725.state().preference?.hardness===.12);
+await p.locator('#art-brush-hardness').fill('65');await p.locator('#art-brush-hardness').press('Tab');await p.waitForFunction(()=>MangoBrushImageV0725.state().preference?.hardness===.65);
+await p.locator('#art-brush-flow').fill('45');await p.locator('#art-brush-flow').press('Tab');await p.waitForFunction(()=>MangoBrushImageV0725.state().preference?.flow===.45);
+assert.equal(await p.evaluate(()=>MangoBrushV0725.read().profile.flow),.45);
+await p.locator('#art-library-density').click();assert.equal(await p.locator('#art-library-content').evaluate(n=>n.classList.contains('art-lib-brush-list')),true);
+await p.screenshot({path:path.join(out,'04-brush-dock.png')});await p.locator('#art-brush-legacy').click();await p.waitForFunction(()=>MangoBrushImageV0725.state().preference===null);await p.locator('#art-brush-context-open').click();
 await p.screenshot({path:path.join(out,'01-desktop.png')});await p.setViewportSize({width:1024,height:600});await p.screenshot({path:path.join(out,'02-compact.png')});await p.setViewportSize({width:760,height:600});await p.screenshot({path:path.join(out,'03-narrow.png')});
 console.log('PASS: actual clean workspace startup, inspector keyboard resize, context menu keyboard, screenshots');
 }finally{await ctx.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

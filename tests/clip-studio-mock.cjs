@@ -7,7 +7,7 @@ class FakeElement{
  removeEventListener(type,fn){this.listeners[type]=(this.listeners[type]||[]).filter(x=>x!==fn);}
  replaceChildren(...children){this.children=children;}
  appendChild(node){this.children.push(node);}
- getContext(){return {clearRect(){},save(){},restore(){},setLineDash(){},fillRect(){},strokeRect(){}};}
+ getContext(){return {clearRect(){},save(){},restore(){},setLineDash(){},setTransform(){},translate(){},scale(){},rotate(){},drawImage(){},fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},fill(){},stroke(){},fillText(){},strokeText(){},measureText(text){return {width:String(text).length*8}}};}
  remove(){}
  click(){if(this.id==='a')downloads.push(this.download);}
  pause(){}

@@ -17,6 +17,7 @@ jobs:
           node tests/art-clean-workspace.cjs
           node tests/art-professional-tools.cjs
           node tests/art-inspector-refinement.cjs
+          node tests/art-brush-workflow.cjs
           for test in auto-cut auto-cut-ui sequence-media sequence-preview timeline-media-ui native-fast-render sequence-operations static routing editor-protocol timeline-camera sequence-operations recorder-controls stop-safety clip-studio-mock clip-timeline-ui clip-store-handoff repeat-recording ui-structure media-format layered-editing graphic-layer-gestures project-format studio-workspaces pdf; do
             node "tests/${test}.cjs"
           done
@@ -607,7 +608,7 @@ jobs:
           retention-days: 14
 
   art-workspace-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
