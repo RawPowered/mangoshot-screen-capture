@@ -1,9 +1,7 @@
-# MangoShot Art Studio Pro 2027 — Perceptual Workspace v0.9.6
+# MangoShot Art Studio Pro 2027 — Cumulative repair v0.9.6.1
 
-[Download MangoShot-v0.9.6-Art-Studio-Pro-2027-Perceptual-Workspace-Overlay.zip](./MangoShot-v0.9.6-Art-Studio-Pro-2027-Perceptual-Workspace-Overlay.zip)
+[Download MangoShot-v0.9.6.1-Art-Studio-Pro-2027-Cumulative-Repair.zip](./MangoShot-v0.9.6.1-Art-Studio-Pro-2027-Cumulative-Repair.zip)
 
-Development overlay for v0.9.5 only. Back up projects and the unpacked installation; extract at the extension root and reload. Not a standalone installer.
+**For existing v0.9.0 installations or later Art Studio overlays based on v0.9.0.** Back up projects and installation. Extract directly into the unpacked extension root containing manifest.json, replace files, reload the extension in Chrome/Edge, close the old studio tab and reopen. No sequential Art Studio patches needed. Includes art-stack-engine.js and art-stack-ui.js. If your underlying installation is older or incomplete, use the [complete source archive](https://github.com/RawPowered/mangoshot-screen-capture/archive/8f8c59db3d983bf4837f74e429d93ae03f657895.zip) as a separate unpacked installation.
 
-Includes OKLCH color lab, local swatches, color harmonies, contrast readout, navigator, and on-demand layer/mask thumbnails. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/4842e0dd92e67b6472ddd54c64477a6f744f5a75/docs/ART-STUDIO-PRO-2027-PERCEPTUAL-WORKSPACE.md).
-
-4096 sampled sRGB round trips exactly matched; 456 sampled gamut checks passed. Syntax, reference red, contrast, viewport mapping and ZIP CRC passed. Windows and browser visual tests pending. No claim of full color management or GPU acceleration.
+43 changed/added files, 81 editor script paths, 43 stylesheet paths and 22 required module mappings audited. Real stack core evaluated in JavaScript; missing-stack diagnostic and ZIP CRC passed. Browser and Windows runtime qualification pending. No new creative features, permissions, schema or native binary.
