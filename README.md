@@ -1,9 +1,9 @@
-# MangoShot Art Studio Pro 2027 — Contextual Workspace v0.9.5
+# MangoShot Art Studio Pro 2027 — Perceptual Workspace v0.9.6
 
-[Download MangoShot-v0.9.5-Art-Studio-Pro-2027-Contextual-Workspace-Overlay.zip](./MangoShot-v0.9.5-Art-Studio-Pro-2027-Contextual-Workspace-Overlay.zip)
+[Download MangoShot-v0.9.6-Art-Studio-Pro-2027-Perceptual-Workspace-Overlay.zip](./MangoShot-v0.9.6-Art-Studio-Pro-2027-Perceptual-Workspace-Overlay.zip)
 
-**Development preview; exact v0.9.4 baseline only.** Back up projects and the unpacked installation. Extract over the extension root and reload. Apply the v0.9.4 overlay first if needed. Not a standalone installer.
+Development overlay for v0.9.5 only. Back up projects and the unpacked installation; extract at the extension root and reload. Not a standalone installer.
 
-Contextual toolbar with real control forwarding, numerical wheel/scrub integration, primary/secondary color swatches, X swap and D reset, locked layer safeguards. See [implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/f679f6ea303b6beaa82e9f30dbcd5c91d23b603d/docs/ART-STUDIO-PRO-2027-CONTEXTUAL-WORKSPACE.md).
+Includes OKLCH color lab, local swatches, color harmonies, contrast readout, navigator, and on-demand layer/mask thumbnails. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/4842e0dd92e67b6472ddd54c64477a6f744f5a75/docs/ART-STUDIO-PRO-2027-PERCEPTUAL-WORKSPACE.md).
 
-Checks passed: syntax, context/palette model, profile migration and ZIP CRC. Browser and Windows visual qualification pending. No new permissions or document schema.
+4096 sampled sRGB round trips exactly matched; 456 sampled gamut checks passed. Syntax, reference red, contrast, viewport mapping and ZIP CRC passed. Windows and browser visual tests pending. No claim of full color management or GPU acceleration.
