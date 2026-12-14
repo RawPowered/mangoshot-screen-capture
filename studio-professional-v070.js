@@ -119,12 +119,12 @@
  menu.append(presetRow);
  section('SAVED WORKSPACES');
  const profileKey=storeKey+'.profiles';
- let profiles={};
+ let profiles=Object.create(null);
  try{
   const raw=JSON.parse(root.localStorage?.getItem(profileKey)||'{}');
   if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
    for(const [name,value] of Object.entries(raw).slice(0,12))
-    if(name.length<=36)profiles[name]=core.validateLayout(value);
+    if(name.length<=36&&value&&typeof value==='object')profiles[name]={...core.validateLayout(value),...(studio==='image'&&value.art&&typeof value.art==='object'?{art:value.art}:{})};
   }
  }catch{}
  const saveRow=create('div','v070-profile-save');
@@ -134,7 +134,7 @@
   const name=nameInput.value.trim();
   if(!name||name.length>36)return;
   if(!Object.hasOwn(profiles,name)&&Object.keys(profiles).length>=12)return;
-  profiles[name]=core.validateLayout(layout);
+  profiles[name]={...core.validateLayout(layout),...(studio==='image'&&root.MangoArtWorkspacePersonalization?{art:root.MangoArtWorkspacePersonalization.capture()}: {})};
   try{root.localStorage?.setItem(profileKey,JSON.stringify(profiles));}catch{}
   nameInput.value='';renderProfiles();
  },'v070-profile-add');
@@ -147,7 +147,7 @@
   for(const [name,value] of Object.entries(profiles).sort(([a],[b])=>a.localeCompare(b))){
    const row=create('div','v070-profile-row');
    const load=button(name,()=>{
-    layout=core.validateLayout(value);apply();settings.open=false;
+    layout=core.validateLayout(value);apply();if(studio==='image'&&value.art)root.MangoArtWorkspacePersonalization?.restore(value.art);settings.open=false;
    },'v070-profile-load');
    load.title='Load saved workspace '+name;
    const remove=button('×',()=>{
@@ -163,7 +163,7 @@
  }
  renderProfiles();
  menu.append(button('Restore default layout',()=>{
-  layout=core.defaultLayout();apply();settings.open=false;
+  layout=core.defaultLayout();apply();if(studio==='image')root.MangoArtWorkspacePersonalization?.reset();settings.open=false;
  },'v070-settings-reset'));
  const hint=create('p','v070-settings-hint',
   'Panel layout is stored in this browser. Project media and edits are unchanged.');

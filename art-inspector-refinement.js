@@ -45,5 +45,5 @@ let frame=0;function request(){if(!frame)frame=root.requestAnimationFrame(()=>{f
 new MutationObserver(request).observe(b,{attributes:true,attributeFilter:['class','style']});new MutationObserver(request).observe(dock,{attributes:true,attributeFilter:['hidden']});
 for(const ev of ['input','change','click','pointerup','keydown'])d.addEventListener(ev,request,true);
 root.addEventListener('resize',request);sync();
-root.MangoArtInspectorRefinement=Object.freeze({sideWidth,layerShare,refresh:request});
+root.MangoArtInspectorRefinement=Object.freeze({sideWidth,layerShare,refresh:request,share:()=>share,setShare:value=>{if(Number.isFinite(value))applyShare(value);}});
 })(globalThis);

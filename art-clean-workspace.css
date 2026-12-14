@@ -245,3 +245,20 @@ body.studio-image.art-clean-shell #image-layer-properties>label>output{font-size
 body.studio-image.art-clean-shell :is(.art-icon-command,.art-alignment-command,.art-rail-button,#art-transform-quick button){transition:background-color .10s ease,border-color .10s ease,color .10s ease}
 @media(prefers-reduced-motion:reduce){body.studio-image.art-clean-shell :is(.art-icon-command,.art-alignment-command,.art-rail-button,#art-transform-quick button){transition:none}}
 @media(max-width:900px){#art-align-quick{max-width:132px;overflow-x:auto;scrollbar-width:thin}}
+
+/* v0.9.22: optional compact layers, collapsible brush setup, larger real preset previews. */
+.art-personal-presets button{font-size:11px;min-height:28px;text-align:left}
+.art-personal-presets #art-layer-density{grid-column:1/-1}
+.art-personal-presets #art-layer-density[aria-pressed=true]{color:var(--carbon-accent,#a4d85f);border-color:var(--carbon-accent,#a4d85f)}
+.art-brush-detail-group{padding:3px 0;border-top:1px solid var(--carbon-line,#3a4248)}
+.art-brush-detail-group summary{font-size:10px;cursor:pointer;padding:4px 0;color:var(--carbon-secondary,#a9b4bf)}
+.art-brush-detail-group[open]>.art-brush-quick-fields{margin:3px 0 5px}
+body.studio-image.art-clean-shell.art-compact-layers #stroke-list .image-layer-row{min-height:28px;padding-block:2px;gap:3px}
+body.studio-image.art-clean-shell.art-compact-layers #stroke-list .image-object-select{min-height:24px;padding-block:2px;font-size:11px}
+body.studio-image.art-clean-shell.art-compact-layers #stroke-list .image-layer-row button{min-height:23px}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-preview canvas{height:48px}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-brush-list .art-lib-preview canvas{height:34px!important}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-preview strong{font-size:11px}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-card{border-radius:4px}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-preview:focus-visible{outline:2px solid var(--carbon-accent,#a4d85f);outline-offset:-2px}
+@media(max-height:730px){body.studio-image.art-clean-shell #art-library-dock .art-lib-preview canvas{height:36px}}

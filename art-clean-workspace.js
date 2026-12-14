@@ -63,5 +63,5 @@ for(const item of menu.querySelectorAll('.v06-menu'))item.addEventListener('togg
 d.addEventListener('pointerdown',e=>{if(settings.open&&!settings.contains(e.target))settings.open=false;},true);
 d.addEventListener('keydown',e=>{if(e.key==='Escape'&&settings.open){settings.open=false;settings.querySelector('summary')?.focus();}},true);
 set(enabled,false);
-root.MangoArtCleanWorkspace=Object.freeze({set,refresh,enabled:()=>b.classList.contains('art-clean-shell')});
+root.MangoArtCleanWorkspace=Object.freeze({set,refresh,enabled:()=>b.classList.contains('art-clean-shell'),density:()=>density,setDensity:value=>{if(!['single','double'].includes(value))return;density=value;applyDensity();}});
 })(globalThis);

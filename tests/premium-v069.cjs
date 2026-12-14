@@ -46,7 +46,7 @@ for(const v of ['premium-core-v069.js','premium-ui-v069.js','premium-v069.css','
  assert.ok(html.includes(v),'Missing premium dependency: '+v);
 assert.ok(html.indexOf('premium-core-v069.js')<html.indexOf('clip-graphics.js'),'Premium painter must initialize before graphics');
 assert.ok(html.indexOf('visual-inspector-v068.js')<html.indexOf('premium-ui-v069.js'),'Gallery must initialize after its tab');
-assert.ok(layout.includes("['premium','Premium']"),'Premium must be a first-class Callouts section');
+assert.ok(layout.includes("['premium','Presets']"),'Premium library must remain a first-class graphic Presets section');assert.ok(read('premium-ui-v069.js').includes('graphicTabs?.pages?.premium'),'Premium gallery must mount in its live inspector section');
 const ui=read('premium-ui-v069.js');
 new vm.Script(ui,{filename:'premium-ui-v069.js'});
 assert.ok(ui.includes('paintCard')&&ui.includes('G.render('),'Premium previews must use real local compositing');
