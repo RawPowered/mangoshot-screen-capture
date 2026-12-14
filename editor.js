@@ -1110,7 +1110,7 @@ function syncVectorControls(){
   button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
  }
  const styles=document.getElementById('image-shape-style');
- if(styles)styles.hidden=!isVector||!!vSelected?.callout3d;
+ if(styles){styles.hidden=!isVector||!!vSelected?.callout3d;if(styles.dataset)styles.dataset.shapeKind=currentTool;}
  const settings=vSelected?vectorCore.style(vSelected):{...vectorCore.defaults(),...(toolStyles.get(tool.value)||{}),
   stroke:color.value,strokeWidth:Number(size.value),opacity:Number(document.getElementById('image-tool-opacity')?.value||100)/100};
  for(const [id,key] of toolControlFields){

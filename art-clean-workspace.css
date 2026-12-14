@@ -273,3 +273,5 @@ body.studio-image.art-clean-shell #image-panel-tools:has(#image-shape-style:not(
 body.studio-image.art-clean-shell #draw-properties label:has(#size),body.studio-image.art-clean-shell #draw-properties label:has(#image-tool-opacity){display:grid!important;grid-template-columns:1fr 1.4fr 36px;align-items:center;gap:4px;min-height:0!important;padding:5px!important}
 body.studio-image.art-clean-shell #art-library-dock:has(#art-library-shape-tab[aria-pressed=true]){flex:0 1 42%;min-height:min(255px,43dvh);max-height:49%}
 body.studio-image.art-clean-shell #art-library-dock #art-library-grid{overflow:auto;min-height:45px}
+
+body.studio-image.art-clean-shell #image-shape-style:is([data-shape-kind=arrow],[data-shape-kind=line]) label:has(:is(#image-shape-fill,#image-shape-fill-enabled)){display:none!important}
