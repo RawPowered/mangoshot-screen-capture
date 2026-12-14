@@ -3,7 +3,7 @@
 (function(root){'use strict';
  const MAX_FILE=96*1024*1024,MAX_PIXELS=16000000,MAX_TOTAL_PIXELS=32000000,MAX_LAYERS=500,MAX_POINTS=250000;
  const types=new Set(['image','text','shape','rectangle','arrow','pen','highlighter','redact','erase-brush','eraser','adjustment']);
- const shapes=new Set(['rectangle','rounded-rectangle','ellipse','line','arrow','triangle','diamond','pentagon','hexagon','star','speech-bubble']);
+ const shapes=new Set(['rectangle','rounded-rectangle','ellipse','line','arrow','triangle','diamond','pentagon','hexagon','star','speech-bubble','bezier']);
  const own=(o,k)=>Object.hasOwn(o,k),obj=o=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype;
  const fail=m=>{throw Error(m);};
  const finite=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
@@ -22,7 +22,7 @@
  }
  function encode(bytes){let out='';for(let i=0;i<bytes.length;i+=32768)out+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(out);}
  function decode(s){const raw=atob(s),a=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a;}
- const common=['type','id','name','points','visible','locked','opacity','size','color','text','rotation','layerGroup','layerFx','effectStack','material','kind','vector','fontSize','fontFamily','fontWeight','textLayout','scaleX','scaleY','styleId','effects','assetId','width','height','mask','cutoutKey','hardness','usePressure','brush','creativeFx','rasterFx','selectionMask','callout3d','artFill','artAdjustment','clipBase'];
+ const common=['type','id','name','points','visible','locked','opacity','size','color','text','rotation','layerGroup','layerFx','effectStack','material','kind','vector','fontSize','fontFamily','fontWeight','textLayout','scaleX','scaleY','styleId','effects','assetId','width','height','mask','cutoutKey','hardness','usePressure','brush','creativeFx','rasterFx','selectionMask','callout3d','artFill','artAdjustment','clipBase','pathClosed'];
  function points(a,unit,budget){if(!Array.isArray(a)||!a.length||a.length>32000)fail('Invalid layer points.');budget.n+=a.length;if(budget.n>MAX_POINTS)fail('Project point budget exceeded.');return a.map(p=>{keys(p,['x','y','p']);if(!finite(p.x,unit?0:-1000000,unit?1:1000000)||!finite(p.y,unit?0:-1000000,unit?1:1000000)||own(p,'p')&&!finite(p.p,0,1))fail('Invalid point coordinate.');return {...p};});}
  const checkOptional=(l,k,fn)=>{if(own(l,k)&&!fn(l[k]))fail('Invalid layer '+k+'.');};
  function layer(l,budget,cores){
@@ -46,6 +46,7 @@
   if(l.material!=null)n.material=cores.material.checkMaterial(l.material);
   if(['redact','erase-brush','eraser'].includes(l.type)&&(n.material?.kind&&n.material.kind!=='none'||n.effectStack?.length||n.layerFx?.kind&&n.layerFx.kind!=='none'))fail('Protected layers cannot contain appearance effects.');
   if(l.type==='shape'&&!shapes.has(l.kind))fail('Unsupported shape.');
+  if(l.kind==='bezier'){if(l.type!=='shape'||!root.MangoArtVector||l.callout3d||l.artFill)fail('Invalid Bézier layer');n.points=root.MangoArtVector.check(n.points,l.pathClosed);}else if(own(l,'pathClosed'))fail('Path closure requires a Bézier layer.');
   if(l.vector!=null){keys(l.vector,['stroke','strokeWidth','fill','fillEnabled','lineStyle','opacity','cornerRadius','starPoints','starInner','arrowHead']);
    for(const k of ['stroke','fill'])checkOptional(l.vector,k,rgb);
    checkOptional(l.vector,'fillEnabled',v=>typeof v==='boolean');checkOptional(l.vector,'lineStyle',v=>['solid','dashed','dotted'].includes(v));
@@ -71,7 +72,7 @@
  }
  function check(p,cores){
   keys(p,p?.version>=14?['format','version','name','width','height','base','layers','assets','mattes','composition','crop','sourceMode']:p?.version>=13?['format','version','name','width','height','base','layers','assets','mattes','composition','crop']:p?.version>=2?['format','version','name','width','height','base','layers','assets','mattes','composition']:['format','version','name','width','height','base','layers','assets','mattes']);
-  if(p.format!=='MangoShotImage'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].includes(p.version)||!text(p.name,120)||!p.name.trim())fail('Unsupported image project format or version.');
+  if(p.format!=='MangoShotImage'||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].includes(p.version)||!text(p.name,120)||!p.name.trim())fail('Unsupported image project format or version.');
   dimensions(p.width,p.height);pngHeader(p.base,p.width,p.height);if(p.version===13||p.version>=14&&own(p,'crop')){const C=root.MangoPrecisionCanvasCoreV0748;if(!C)fail('Crop runtime unavailable.');C.checkCrop(p.crop,p.width,p.height);}
   if(!Array.isArray(p.layers)||p.layers.length>MAX_LAYERS||!Array.isArray(p.assets)||p.assets.length>128||!Array.isArray(p.mattes)||p.mattes.length>128)fail('Project layer or asset limit exceeded.');
   const budget={n:0},layers=p.layers.map(l=>layer(l,budget,cores)),ids=new Set(),assets=new Map(),mattes=new Map();let total=p.width*p.height,encoded=p.base.length;
@@ -98,7 +99,7 @@
   root.MangoCreativeEffectsV0726?.requireBudget(layers,p.width,p.height,cores.compositor);
   const composition=p.version>=2?root.MangoAdvancedCompositorV0724.check(p.composition,layers,p.width,p.height,cores.compositor):null;
   if(p.version===14&&(p.sourceMode!=='layers'||composition.adjustments.length))fail('Layered-source projects require a valid source mode and no source-only adjustments.');
-  const professional=layers.some(l=>l.type==='adjustment'||own(l,'artFill')||own(l,'artAdjustment')||own(l,'clipBase'));if(professional&&p.version<15)fail('Professional layer operators require version 15.');if(p.version===15){if(!['legacy','layers'].includes(p.sourceMode)||p.sourceMode==='layers'&&composition.adjustments.length)fail('Invalid professional source mode.');if(!root.MangoArtStack)fail('Professional layer runtime unavailable.');root.MangoArtStack.requireProject(layers,p.width,p.height,p.sourceMode,cores.compositor);}
+  const professional=layers.some(l=>l.type==='adjustment'||own(l,'artFill')||own(l,'artAdjustment')||own(l,'clipBase'));if(professional&&p.version<15)fail('Professional layer operators require version 15.');if(layers.some(l=>l.kind==='bezier')&&p.version<16)fail('Bézier layers require version 16.');if(p.version>=15){if(!['legacy','layers'].includes(p.sourceMode)||p.sourceMode==='layers'&&composition.adjustments.length)fail('Invalid professional source mode.');if(!root.MangoArtStack)fail('Professional layer runtime unavailable.');root.MangoArtStack.requireProject(layers,p.width,p.height,p.sourceMode,cores.compositor);}
   return {...p,layers,assets:[...assets.values()],mattes:[...mattes.values()],...(p.version>=2?{composition}:{})};
  }
  const api=Object.freeze({MAX_FILE,MAX_PIXELS,MAX_TOTAL_PIXELS,MAX_LAYERS,MAX_POINTS,dimensions,pngHeader,encode,decode,check});

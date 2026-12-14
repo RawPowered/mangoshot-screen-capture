@@ -7,18 +7,19 @@
   'triangle','diamond','pentagon','hexagon','star','speech-bubble']);
  const labels=Object.freeze({'rectangle':'Rectangle','rounded-rectangle':'Rounded rectangle',
   ellipse:'Ellipse',line:'Line',arrow:'Arrow',triangle:'Triangle',diamond:'Diamond',
-  pentagon:'Pentagon',hexagon:'Hexagon',star:'Star','speech-bubble':'Speech bubble'});
+  pentagon:'Pentagon',hexagon:'Hexagon',star:'Star','speech-bubble':'Speech bubble',bezier:'Bézier path'});
  const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):lo));
  const color=(v,def)=>typeof v==='string'&&/^#[0-9A-Fa-f]{6}$/.test(v)?v:def;
  const defaults=()=>({stroke:'#ffb100',strokeWidth:4,fill:'#ffb100',fillEnabled:false,
   lineStyle:'solid',opacity:1,cornerRadius:18,starPoints:5,starInner:.46,
   arrowHead:'end'});
  function kindOf(s){
-  if(s?.type==='shape'&&kinds.includes(s.kind))return s.kind;
+  if(s?.type==='shape'&&(s.kind==='bezier'||kinds.includes(s.kind)))return s.kind;
   return s&&['rectangle','arrow'].includes(s.type)?s.type:null;
  }
  function isVector(s){return !!kindOf(s);}
  function bounds(s){
+  if(s?.kind==='bezier')return root.MangoArtVector.bounds(s.points,s.pathClosed);
   const a=s?.points?.[0]||{x:0,y:0},b=s?.points?.at(-1)||a;
   return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),
    width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y)};
@@ -46,6 +47,7 @@
  function path(ctx,s){
   const k=kindOf(s),b=bounds(s),x=b.x,y=b.y,w=b.width,h=b.height,v=style(s);
   if(!k)return false;
+  if(k==='bezier')return root.MangoArtVector.trace(ctx,s.points,s.pathClosed);
   const px=x+w/2,py=y+h/2;
   const poly=(n,rInner)=>{
    const radius=Math.max(.01,Math.min(w,h)/2);
@@ -94,7 +96,7 @@
   ctx.strokeStyle=v.stroke;ctx.fillStyle=v.fill;
   if(typeof ctx.setLineDash==='function')ctx.setLineDash(v.lineStyle==='dashed'?[v.strokeWidth*3,v.strokeWidth*2]:v.lineStyle==='dotted'?[v.strokeWidth*.4,v.strokeWidth*2]:[]);
   if(!path(ctx,s)){ctx.restore();return false;}
-  if(v.fillEnabled&&!['line','arrow'].includes(k))ctx.fill();
+  if(v.fillEnabled&&!['line','arrow'].includes(k)&&(k!=='bezier'||s.pathClosed))ctx.fill();
   ctx.stroke();
   if(k==='arrow'&&v.arrowHead!=='none'){
    const a=s.points[0],z=s.points.at(-1),len=Math.max(10,v.strokeWidth*4);
@@ -109,6 +111,7 @@
  function hit(s,x,y,pad=10){
   if(!isVector(s)||s.visible===false)return false;
   const b=bounds(s),p=pad+style(s).strokeWidth/2;
+  if(s.kind==='bezier')return root.MangoArtVector.hit(s.points,s.pathClosed,x,y,p,style(s).fillEnabled);
   if(['spatial','scene'].includes(s.callout3d?.mode))return root.MangoSpatialRendererV0730.hit(s.callout3d,b,x,y,pad);
   if(kindOf(s)==='line'||kindOf(s)==='arrow'){
    const a=s.points[0],z=s.points.at(-1),dx=z.x-a.x,dy=z.y-a.y;

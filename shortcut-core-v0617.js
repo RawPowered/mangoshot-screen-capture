@@ -24,7 +24,7 @@
   ['arrow','Shapes','Arrow','A'],['rectangle','Shapes','Rectangle','R'],['ellipse','Shapes','Ellipse','O'],
   ['line','Shapes','Line','L'],['star','Shapes','Star','Shift+S'],['text','Tools','Text','T'],
   ['maskErase','Tools','Mask Erase','M'],['maskRestore','Tools','Mask Restore','Shift+M'],
-  ['swapPaintColors','Tools','Swap primary and secondary paint colors','X'],['resetPaintColors','Tools','Reset paint colors to black and white','D'],['brushSmaller','Tools','Decrease brush width','['],['brushLarger','Tools','Increase brush width',']'],
+  ['bezierPath','Tools','Draw Bézier path',''],['editPathNodes','Tools','Edit path anchors',''],['swapPaintColors','Tools','Swap primary and secondary paint colors','X'],['resetPaintColors','Tools','Reset paint colors to black and white','D'],['brushSmaller','Tools','Decrease brush width','['],['brushLarger','Tools','Increase brush width',']'],
   ['undo','Edit','Undo','Ctrl+Z'],['redo','Edit','Redo','Ctrl+Shift+Z'],
   ['redoAlternate','Edit','Redo (alternate)','Ctrl+Y'],['deleteLayer','Layer','Delete selected layer','Delete'],
   ['duplicateLayer','Layer','Duplicate selected layer','Shift+D'],
@@ -134,7 +134,7 @@
   return{ok:true,keys:result};
  }
  function migrate(bindings,studio,{platform=platformName()}={}){if(!bindings||typeof bindings!=='object'||Array.isArray(bindings))return check({},studio,{platform});const next={...bindings},used=new Set(Object.values(bindings).filter(Boolean).map(v=>effective(v,platform)));for(const d of definitions[studio]||[])if(!Object.hasOwn(next,d.id)){const p=effective(d.key,platform);next[d.id]=d.key&&!used.has(p)?d.key:'';if(next[d.id])used.add(p);}return check(next,studio,{platform});}
- function artProfile(){return {...defaults('image'),pen:'B',brushAlias:'',marquee:'M',maskErase:'Alt+M',maskRestore:'Alt+Shift+M',highlighter:'Shift+H',hand:'H',canvasFocus:'Shift+F2',deselect:'Alt+D',selectAllLayers:'Alt+A',newArtwork:'Alt+N',saveProject:'Alt+S',duplicateLayer:'Shift+D'};}
+ function artProfile(){return {...defaults('image'),pen:'B',brushAlias:'',bezierPath:'P',marquee:'M',maskErase:'Alt+M',maskRestore:'Alt+Shift+M',highlighter:'Shift+H',hand:'H',canvasFocus:'Shift+F2',deselect:'Alt+D',selectAllLayers:'Alt+A',newArtwork:'Alt+N',saveProject:'Alt+S',duplicateLayer:'Shift+D'};}
  function rebind(current,id,combo,studio){
   const def=(definitions[studio]||[]).find(d=>d.id===id);
   if(!def)return{ok:false,reason:'Unknown shortcut action'};

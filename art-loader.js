@@ -17,12 +17,14 @@ const required=Object.freeze({
  "MangoArtInteractionCore": "art-interaction-core.js",
  "MangoArtContextCore": "art-context-core.js",
  "MangoArtPerceptual": "art-perceptual-core.js",
+ "MangoArtVector": "art-vector-core.js",
  "MangoArtDocumentUI": "art-document-ui.js",
  "MangoArtStackUI": "art-stack-ui.js",
  "MangoArtInteraction": "art-interaction-ui.js",
  "MangoArtContextUI": "art-context-ui.js",
  "MangoArtNavigatorUI": "art-perceptual-ui.js",
- "MangoArtThumbnailUI": "art-perceptual-ui.js"
+ "MangoArtThumbnailUI": "art-perceptual-ui.js",
+ "MangoArtVectorUI": "art-vector-ui.js"
 });
 function missing(scope){return Object.entries(required).filter(([id])=>!scope[id]).map(([id,file])=>({id,file}));}
 const d=root.document;

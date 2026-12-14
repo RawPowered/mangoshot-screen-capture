@@ -45,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -711,7 +711,7 @@ function syncLayerProperties(){
  const lock=document.getElementById('image-keep-ratio');if(lock)lock.disabled=!l||l.locked||(!['image','text'].includes(l.type)&&!vectorCore?.isVector?.(l));
  const ratioHint=document.getElementById('image-transform-readout');
  if(ratioHint&&!resizeDrag)ratioHint.textContent='Drag corners to resize · hold Shift to stretch';
- globalThis.MangoArtContextUI?.refresh();
+ globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();
 }
 async function importImages(files){
  if(!ready||!layerCore){label('Open a screenshot before importing an image.');return;}
@@ -1904,12 +1904,14 @@ const imageToolActions={
 };
 let artFocusLayout=null;
 function imageCommand(id){
+ if(globalThis.MangoArtVectorUI?.editing())return false;
  globalThis.MangoArtInteraction?.flush();
  if(imageToolActions[id]){chooseImageTool(imageToolActions[id]);return true;}
  const button=id=>document.getElementById(id);
  const click=id=>{const b=button(id);if(!b||b.disabled)return false;b.click();return true;};
  if(id==='showShortcuts')return globalThis.MangoShortcutsV0617?.open?.()===true;
  if(id==='commandPalette')return globalThis.MangoShortcutsV0617?.openPalette?.()===true;
+ if(id==='bezierPath'||id==='editPathNodes')return globalThis.MangoArtVectorUI?.start(id==='editPathNodes')===true;
  if(id==='swapPaintColors'||id==='resetPaintColors')return globalThis.MangoArtContextUI?.command(id==='swapPaintColors'?'swap':'reset')===true;
  if(id==='hand'){if(!ready||globalThis.MangoPrecisionCanvasUIV0748?.editing?.())return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
  if(id==='zoomIn'||id==='zoomOut'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.zoomBy(id==='zoomIn'?1:-1)===true;}
@@ -2155,8 +2157,8 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
     const c=document.createElement('canvas');c.width=a.width;c.height=a.height;c.getContext('2d').drawImage(a.image,0,0);assets.push({id:l.assetId,name:a.name,width:a.width,height:a.height,png:c.toDataURL('image/png')});c.width=c.height=1;assetIds.add(l.assetId);}
    if(l.cutoutKey&&!matteIds.has(l.cutoutKey)){const m=registry.get(l.cutoutKey);if(!m)throw Error('Missing image matte.');mattes.push({id:l.cutoutKey,width:m.width,height:m.height,alpha:D.encode(m.data)});matteIds.add(l.cutoutKey);}
   }
-  const pro=artStack.active(layers),comp=advancedComp?.reconcile(composition,strokes),v2=advancedComp?.active(comp),v3=layers.some(l=>l.brush),v4=layers.some(l=>l.creativeFx),v5=layers.some(l=>Array.isArray(l.rasterFx)),v6=layers.some(l=>l.selectionMask),v7=layers.some(l=>l.callout3d),v8=layers.some(l=>l.callout3d?.mode==='spatial'),v9=layers.some(l=>l.callout3d?.occlusion?.length),v10=layers.some(l=>l.callout3d?.mode==='spatial'&&(l.callout3d.shape!=='arrow'||l.callout3d.camera?.roll)),v11=layers.some(l=>l.callout3d?.mode==='scene'),v12=layers.some(l=>Object.hasOwn(l,'textLayout'));
-  return D.check({format:'MangoShotImage',version:pro?15:sourceMode==='layers'?14:cropFrame?13:v12?12:v11?11:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:v3?3:v2?2:1,name,width:base.width,height:base.height,base:base.toDataURL('image/png'),layers,assets,mattes,...(v2||v3||v4||v5||v6||v7||v12||cropFrame||sourceMode==='layers'||pro?{composition:comp}:{}),...(cropFrame?{crop:{...cropFrame}}:{}),...(sourceMode==='layers'||pro?{sourceMode}:{})},this.cores());
+  const bezier=layers.some(l=>l.kind==='bezier'),pro=artStack.active(layers),comp=advancedComp?.reconcile(composition,strokes),v2=advancedComp?.active(comp),v3=layers.some(l=>l.brush),v4=layers.some(l=>l.creativeFx),v5=layers.some(l=>Array.isArray(l.rasterFx)),v6=layers.some(l=>l.selectionMask),v7=layers.some(l=>l.callout3d),v8=layers.some(l=>l.callout3d?.mode==='spatial'),v9=layers.some(l=>l.callout3d?.occlusion?.length),v10=layers.some(l=>l.callout3d?.mode==='spatial'&&(l.callout3d.shape!=='arrow'||l.callout3d.camera?.roll)),v11=layers.some(l=>l.callout3d?.mode==='scene'),v12=layers.some(l=>Object.hasOwn(l,'textLayout'));
+  return D.check({format:'MangoShotImage',version:bezier?16:pro?15:sourceMode==='layers'?14:cropFrame?13:v12?12:v11?11:v10?10:v9?9:v8?8:v7?7:v6?6:v5?5:v4?4:v3?3:v2?2:1,name,width:base.width,height:base.height,base:base.toDataURL('image/png'),layers,assets,mattes,...(v2||v3||v4||v5||v6||v7||v12||cropFrame||sourceMode==='layers'||pro||bezier?{composition:comp}:{}),...(cropFrame?{crop:{...cropFrame}}:{}),...(sourceMode==='layers'||pro||bezier?{sourceMode}:{})},this.cores());
  },
  async open(raw,stamp){
   const D=globalThis.MangoImageDocumentCoreV0723,initial=this.state();if(!initial.canOpen||initial.stamp!==stamp)throw Error('Image editor is busy.');
@@ -2358,6 +2360,10 @@ globalThis.MangoArtStackHost=Object.freeze({
 });
 globalThis.MangoArtContextHost=Object.freeze({state(){const l=selectedAnyStroke(),s=globalThis.MangoImageActions.state();return {...s,tool:tool.value,layer:l?{id:l.id,name:l.name||l.type,type:l.type,locked:!!l.locked,vector:!!vectorCore?.isVector?.(l),artFill:!!l.artFill}:null};},show(tab){const ui=globalThis.MangoProfessionalUIV070;if(ui&&!ui.layout().properties)ui.setLayout({properties:true});switchInspectorTab(tab);}});
 globalThis.MangoArtNavigatorHost=Object.freeze({ready:()=>ready,size:()=>({width:base.width,height:base.height}),preview(q,r){if(!ready)return;q.drawImage(composedSource(),r.x,r.y,r.width,r.height);q.drawImage(ink,r.x,r.y,r.width,r.height);}});
+globalThis.MangoArtVectorHost=Object.freeze({
+ state(){const s=globalThis.MangoLayerImageV0712.state(),l=selectedAnyStroke();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height,path:l?.kind==='bezier'&&effectiveLayerVisible(l)?cloneStrokes(l):null};},
+ commit(id,points,closed,stamp){const s=this.state(),V=globalThis.MangoArtVector;if(!s.ready||s.stamp!==stamp)throw Error('Artwork changed. Cancel and reopen path editing.');const q=V.check(points,closed);const i=id===null?-1:strokes.findIndex(l=>l.id===id);if(id!==null){const l=strokes[i];if(!l||l.locked||l.kind!=='bezier'||l.rotation)throw Error('Path is no longer editable.');if(JSON.stringify(l.points)===JSON.stringify(q)&&l.pathClosed===closed)return false;return replaceLayer(i,{points:q,pathClosed:closed});}if(strokes.length>=500)throw Error('Project layer limit reached.');const v=vectorCore.style({vector:{...vectorCore.defaults(),stroke:color.value,strokeWidth:Number(size.value),fill:document.getElementById('image-shape-fill').value,fillEnabled:document.getElementById('image-shape-fill-enabled').checked},opacity:Number(document.getElementById('image-tool-opacity').value)/100});const l=V.make(crypto.randomUUID(),q,closed,v);snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label('Editable Bézier path created · Ctrl+Z to undo.');return l.id;}
+});
 globalThis.MangoArtBoot.start(begin);
 
 
