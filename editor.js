@@ -45,7 +45,7 @@ function setReady(value){
  for(const id of ['png','pdf','clear','copy-image']){const button=document.getElementById(id);if(button)button.disabled=!value;}
  document.getElementById('undo').disabled=!value||!history.length;
  const redo=document.getElementById('redo');if(redo)redo.disabled=!value||!redoHistory.length;
- renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();
+ renderStrokeList();updateEditorControls();globalThis.MangoArtNavigatorUI?.refresh();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();
  globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();
 }
 function image(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Screenshot image failed to decode.'));img.src=dataUrl;});}
@@ -129,7 +129,7 @@ async function begin(){
     // Do not leave sensitive screenshot copies in the transfer database after
     // they have been successfully assembled in Image Studio.
     await globalThis.MangoCaptureStore.remove(stored).catch(()=>{});
-  }catch(error){label('Capture failed: '+error.message);}finally{documentLoadPending=false;globalThis.MangoImageDocumentUIV0723?.refresh();globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtStackUI?.refresh();globalThis.MangoArtVectorUI?.refresh();}
+  }catch(error){label('Capture failed: '+error.message);}finally{documentLoadPending=false;globalThis.MangoImageDocumentUIV0723?.refresh();globalThis.MangoPixelUIV0741?.refresh?.();globalThis.MangoTextLayoutUIV0746?.refresh?.();globalThis.MangoPrecisionCanvasUIV0748?.refresh?.();globalThis.MangoArtDocumentUI?.refresh();globalThis.MangoArtStackUI?.refresh();globalThis.MangoArtVectorUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();}
 }
 
 /* Explicit clipboard import: never read in the background or on page load.
@@ -1243,7 +1243,7 @@ function syncTool(){
   else if(selectedStroke())switchInspectorTab('type');
   else switchInspectorTab('layers');
  }else if(tool.value==='marquee')switchInspectorTab('layers');else switchInspectorTab('tools');
- globalThis.MangoToolGroupsV071?.sync?.();globalThis.MangoArtContextUI?.refresh();
+ globalThis.MangoToolGroupsV071?.sync?.();globalThis.MangoArtContextUI?.refresh();globalThis.MangoArtLibraryUI?.refresh();
 }
 function chooseImageTool(name){
  globalThis.MangoArtInteraction?.flush();globalThis.MangoCanvasViewportV071?.setHand(false);
@@ -1911,6 +1911,7 @@ function imageCommand(id){
  const click=id=>{const b=button(id);if(!b||b.disabled)return false;b.click();return true;};
  if(id==='showShortcuts')return globalThis.MangoShortcutsV0617?.open?.()===true;
  if(id==='commandPalette')return globalThis.MangoShortcutsV0617?.openPalette?.()===true;
+ if(id==='brushLibrary'||id==='shapeLibrary')return globalThis.MangoArtLibraryUI?.open(id==='brushLibrary'?'brushes':'shapes')===true;
  if(id==='bezierPath'||id==='editPathNodes')return globalThis.MangoArtVectorUI?.start(id==='editPathNodes')===true;
  if(id==='swapPaintColors'||id==='resetPaintColors')return globalThis.MangoArtContextUI?.command(id==='swapPaintColors'?'swap':'reset')===true;
  if(id==='hand'){if(!ready||globalThis.MangoPrecisionCanvasUIV0748?.editing?.())return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
@@ -2363,6 +2364,12 @@ globalThis.MangoArtNavigatorHost=Object.freeze({ready:()=>ready,size:()=>({width
 globalThis.MangoArtVectorHost=Object.freeze({
  state(){const s=globalThis.MangoLayerImageV0712.state(),l=selectedAnyStroke();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height,path:l?.kind==='bezier'&&effectiveLayerVisible(l)?cloneStrokes(l):null};},
  commit(id,points,closed,stamp){const s=this.state(),V=globalThis.MangoArtVector;if(!s.ready||s.stamp!==stamp)throw Error('Artwork changed. Cancel and reopen path editing.');const q=V.check(points,closed);const i=id===null?-1:strokes.findIndex(l=>l.id===id);if(id!==null){const l=strokes[i];if(!l||l.locked||l.kind!=='bezier'||l.rotation)throw Error('Path is no longer editable.');if(JSON.stringify(l.points)===JSON.stringify(q)&&l.pathClosed===closed)return false;return replaceLayer(i,{points:q,pathClosed:closed});}if(strokes.length>=500)throw Error('Project layer limit reached.');const v=vectorCore.style({vector:{...vectorCore.defaults(),stroke:color.value,strokeWidth:Number(size.value),fill:document.getElementById('image-shape-fill').value,fillEnabled:document.getElementById('image-shape-fill-enabled').checked},opacity:Number(document.getElementById('image-tool-opacity').value)/100});const l=V.make(crypto.randomUUID(),q,closed,v);snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label('Editable Bézier path created · Ctrl+Z to undo.');return l.id;}
+});
+globalThis.MangoArtLibraryHost=Object.freeze({
+ state(){const s=globalThis.MangoLayerImageV0712.state(),b=globalThis.MangoBrushImageV0725.state();return {ready:s.ready&&!documentLoadPending&&!globalThis.MangoPrecisionCanvasUIV0748?.editing?.()&&!globalThis.MangoArtVectorUI?.editing(),stamp:s.stamp,selectedBrush:!!b.selected};},
+ guard(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Finish the current edit or reopen the library.');return s;},
+ brush(item,selected,keep,stamp){this.guard(stamp);const H=globalThis.MangoBrushImageV0725,p=H.validate(item.profile),old=precisionBrush.read();if(selected){const s=H.state();if(!s.selected)throw Error('Select an unlocked brush stroke first.');H.applySelected(s.selected.id,p,s.stamp);}else{precisionBrush.save(p,old.custom);H.setPreference(p);chooseImageTool('pen');if(!keep&&item.size>0){size.value=String(Math.max(Number(size.min)||1,Math.min(Number(size.max)||240,item.size)));size.dispatchEvent(new Event('input',{bubbles:true}));size.dispatchEvent(new Event('change',{bubbles:true}));}label('Brush ready: '+item.name);}globalThis.MangoArtLibraryUI?.refresh();},
+ shape(id,draw,stamp){this.guard(stamp);const C=globalThis.MangoArtLibrary,s=C.shapes.find(x=>x.id===id);if(!s)throw Error('Unknown shape.');if(draw){if(!s.native)throw Error('This shape is inserted as editable path.');chooseImageTool(id);label('Drag on the canvas to draw '+s.name+'.');return;}if(strokes.length>=500)throw Error('Project layer limit reached.');const w=Math.max(1,Math.min(base.width,base.height)*.42),r={x:(base.width-w)/2,y:(base.height-w)/2,width:w,height:w},v={...vectorCore.defaults(),stroke:color.value,strokeWidth:Math.max(.5,Math.min(64,Number(size.value)||4)),fill:color.value,fillEnabled:!['line','arrow'].includes(id),opacity:1};const l={...C.shape(id,r,v),id:crypto.randomUUID(),name:s.name,locked:false};snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label(s.name+' inserted · editable vector · Ctrl+Z to undo.');return l.id;}
 });
 globalThis.MangoArtBoot.start(begin);
 

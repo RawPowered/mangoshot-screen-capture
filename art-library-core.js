@@ -1,0 +1,60 @@
+/* Curated local presets, backed by the real brush and editable vector engines. */
+(function(root){'use strict';
+const B=root.MangoBrushV0725,V=root.MangoArtVector,Q=root.MangoImageVectorV0615;
+if(!B||!V||!Q)throw Error('Creative library engines unavailable.');
+const clone=x=>JSON.parse(JSON.stringify(x));
+const extra=[
+ ['technical','Technical pen','Ink',3,{minWidth:.85,pressureWidth:false,spacing:.07}],
+ ['fine-liner','Fine liner','Ink',6,{minWidth:.55,spacing:.08}],
+ ['flex-nib','Flexible nib','Ink',16,{minWidth:.05,curve:[0,.1,.32,.67,1],spacing:.06}],
+ ['comic-ink','Comic ink','Ink',24,{minWidth:.07,curve:[0,.18,.43,.78,1],spacing:.08}],
+ ['dry-ink','Dry-style nib','Ink',20,{tip:'chisel',aspect:.35,angle:-28,flow:.7,spacing:.32}],
+ ['broad-nib','Broad nib','Calligraphy',36,{tip:'chisel',aspect:.22,angle:-45,spacing:.06,minWidth:.7}],
+ ['italic','Italic nib','Calligraphy',28,{tip:'square',aspect:.24,angle:-32,spacing:.06,minWidth:.65}],
+ ['flat-letter','Flat lettering','Calligraphy',44,{tip:'square',aspect:.28,angle:0,spacing:.08,pressureWidth:false}],
+ ['round-letter','Round lettering','Calligraphy',26,{minWidth:.42,spacing:.06,curve:[0,.3,.55,.82,1]}],
+ ['soft-pencil','Soft pencil-style','Sketch',9,{hardness:.65,flow:.33,spacing:.17,pressureFlow:true,minWidth:.2}],
+ ['hard-pencil','Hard pencil-style','Sketch',4,{hardness:.86,flow:.56,spacing:.12,pressureFlow:true,minWidth:.35}],
+ ['loose-sketch','Loose sketch','Sketch',18,{hardness:.45,flow:.2,spacing:.27,pressureFlow:true,minWidth:.16}],
+ ['soft-shade','Soft shading','Paint',64,{hardness:.06,flow:.11,spacing:.1,pressureFlow:true,minWidth:.4}],
+ ['glaze','Glaze','Paint',50,{hardness:.28,flow:.12,spacing:.07,pressureFlow:true,minWidth:.55}],
+ ['round-paint','Round paint','Paint',32,{hardness:.78,flow:.68,spacing:.08,minWidth:.28}],
+ ['flat-paint','Flat paint','Paint',42,{tip:'square',aspect:.42,angle:20,hardness:.9,flow:.8,spacing:.09}],
+ ['soft-wash','Soft wash-style','Paint',70,{hardness:.02,flow:.08,spacing:.12,pressureFlow:true,minWidth:.5}],
+ ['dot-stamp','Dot stamp','Specialty',26,{hardness:1,spacing:.95,pressureWidth:false}],
+ ['square-stamp','Square stamp','Specialty',24,{tip:'square',spacing:.95,pressureWidth:false}],
+ ['ribbon','Ribbon','Specialty',38,{tip:'chisel',aspect:.2,angle:45,spacing:.22,minWidth:.5}],
+ ['soft-stamp','Soft stamp','Specialty',38,{hardness:.3,spacing:.85,flow:.5,pressureWidth:false}],
+ ['block','Block marker','Specialty',48,{tip:'square',aspect:.7,hardness:1,flow:.8,spacing:.1,pressureWidth:false}]
+];
+const meta={precision:['Ink',12],soft:['Paint',56],ink:['Ink',18],calligraphy:['Calligraphy',32],marker:['Specialty',35],chalk:['Paint',32]};
+const brushes=Object.freeze([...B.presets.map(x=>({id:x.id,name:x.name,category:meta[x.id][0],size:meta[x.id][1],profile:B.check(x.profile)})),...extra.map(([id,name,category,size,patch])=>({id,name,category,size,profile:B.check({...B.defaults(),...patch})}))].map(x=>Object.freeze(x)));
+const nativeCats={rectangle:'Basic','rounded-rectangle':'Basic',ellipse:'Basic',triangle:'Basic',diamond:'Basic',pentagon:'Polygons',hexagon:'Polygons',star:'Decorative',line:'Lines & arrows',arrow:'Lines & arrows','speech-bubble':'Callouts'};
+const radial=(n,r=.45,inner=null,offset=-Math.PI/2)=>Array.from({length:inner?n*2:n},(_,i)=>{const a=offset+i*Math.PI*2/(inner?n*2:n),rr=inner&&i%2?inner:r;return [.5+rr*Math.cos(a),.5+rr*Math.sin(a)];});
+const polygon=a=>a.flatMap(([x,y])=>V.node({x,y}));
+const custom=[
+ ['octagon','Octagon','Polygons',()=>polygon(radial(8,.46,null,Math.PI/8))],
+ ['heptagon','Heptagon','Polygons',()=>polygon(radial(7))],
+ ['decagon','Decagon','Polygons',()=>polygon(radial(10))],
+ ['burst-12','12-point burst','Decorative',()=>polygon(radial(12,.47,.30))],
+ ['burst-16','16-point seal','Decorative',()=>polygon(radial(16,.47,.38))],
+ ['star-8','8-point star','Decorative',()=>polygon(radial(8,.47,.21))],
+ ['sparkle','Four-point sparkle','Decorative',()=>polygon(radial(4,.48,.13))],
+ ['cross','Cross','Basic',()=>polygon([[.36,.05],[.64,.05],[.64,.36],[.95,.36],[.95,.64],[.64,.64],[.64,.95],[.36,.95],[.36,.64],[.05,.64],[.05,.36],[.36,.36]])],
+ ['chevron','Chevron','Lines & arrows',()=>polygon([[.1,.1],[.5,.45],[.9,.1],[.9,.45],[.5,.85],[.1,.45]])],
+ ['block-arrow','Block arrow','Lines & arrows',()=>polygon([[.05,.32],[.58,.32],[.58,.09],[.95,.5],[.58,.91],[.58,.68],[.05,.68]])],
+ ['double-arrow','Double arrow','Lines & arrows',()=>polygon([[.04,.5],[.32,.16],[.32,.34],[.68,.34],[.68,.16],[.96,.5],[.68,.84],[.68,.66],[.32,.66],[.32,.84]])],
+ ['shield','Shield','Callouts',()=>polygon([[.1,.1],[.9,.1],[.85,.57],[.7,.78],[.5,.95],[.3,.78],[.15,.57]])],
+ ['tag','Label tag','Callouts',()=>polygon([[.04,.22],[.72,.22],[.96,.5],[.72,.78],[.04,.78]])],
+ ['trapezoid','Trapezoid','Basic',()=>polygon([[.25,.12],[.75,.12],[.95,.88],[.05,.88]])],
+ ['parallelogram','Parallelogram','Basic',()=>polygon([[.3,.13],[.95,.13],[.7,.87],[.05,.87]])],
+ ['heart','Heart','Decorative',()=>[...V.node({x:.5,y:.28},{x:.4,y:.02},{x:.6,y:.02}),...V.node({x:.94,y:.36},{x:.94,y:.04},{x:.94,y:.62}),...V.node({x:.5,y:.94},{x:.7,y:.76},{x:.3,y:.76}),...V.node({x:.06,y:.36},{x:.06,y:.62},{x:.06,y:.04})]]
+];
+const shapes=Object.freeze([...Q.kinds.map(id=>({id,name:Q.labels[id],category:nativeCats[id],native:true})),...custom.map(([id,name,category])=>({id,name,category,native:false}))].map(Object.freeze));
+const getShape=id=>shapes.find(x=>x.id===id);
+function shape(id,rect,style){const s=getShape(id);if(!s||![rect.x,rect.y,rect.width,rect.height].every(Number.isFinite)||rect.width<=0||rect.height<=0)throw Error('Invalid library shape.');const {x,y,width:w,height:h}=rect;if(s.native)return Q.make(id,{x,y},{x:x+w,y:y+h},style);const points=custom.find(a=>a[0]===id)[3]().map(p=>({...p,x:x+p.x*w,y:y+p.y*h}));return {...V.make('preview',points,true,style),name:s.name};}
+function catalog(mode,customs=[]){if(mode==='shapes')return shapes.slice();if(mode!=='brushes')throw Error('Unknown library');return [...brushes,...customs.slice(0,12).map(x=>({id:'custom:'+x.name,name:x.name,category:'My brushes',size:0,profile:B.check(x.profile)}))];}
+function preferences(raw){const ids=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.length<=90))].slice(0,80):[];return {favorites:ids(raw?.favorites),recent:ids(raw?.recent).slice(0,16)};}
+function filter(items,{query='',category='all',view='all',prefs={}}={}){const p=preferences(prefs),q=query.trim().toLowerCase();let out=items.filter(x=>(category==='all'||x.category===category)&&(!q||(x.name+' '+x.category).toLowerCase().includes(q))&&(view!=='favorites'||p.favorites.includes(x.id))&&(view!=='recent'||p.recent.includes(x.id)));if(view==='recent')out.sort((a,b)=>p.recent.indexOf(a.id)-p.recent.indexOf(b.id));return out;}
+root.MangoArtLibrary=Object.freeze({brushes,shapes,catalog,shape,preferences,filter,clone});
+})(globalThis);

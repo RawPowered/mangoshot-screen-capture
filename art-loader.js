@@ -24,7 +24,9 @@ const required=Object.freeze({
  "MangoArtContextUI": "art-context-ui.js",
  "MangoArtNavigatorUI": "art-perceptual-ui.js",
  "MangoArtThumbnailUI": "art-perceptual-ui.js",
- "MangoArtVectorUI": "art-vector-ui.js"
+ "MangoArtVectorUI": "art-vector-ui.js",
+ "MangoArtLibrary": "art-library-core.js",
+ "MangoArtLibraryUI": "art-library-ui.js"
 });
 function missing(scope){return Object.entries(required).filter(([id])=>!scope[id]).map(([id,file])=>({id,file}));}
 const d=root.document;
