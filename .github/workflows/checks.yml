@@ -25,6 +25,7 @@ jobs:
           node tests/art-tool-math.cjs
           node tests/art-geometry-gestures.cjs
           node tests/art-brush-packs.cjs
+          node tests/art-texture-brush.cjs
           for test in auto-cut auto-cut-ui sequence-media sequence-preview timeline-media-ui native-fast-render sequence-operations static routing editor-protocol timeline-camera sequence-operations recorder-controls stop-safety clip-studio-mock clip-timeline-ui clip-store-handoff repeat-recording ui-structure media-format layered-editing graphic-layer-gestures project-format studio-workspaces pdf; do
             node "tests/${test}.cjs"
           done
@@ -615,7 +616,7 @@ jobs:
           retention-days: 14
 
   art-workspace-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-') || startsWith(github.ref, 'refs/heads/feature/v0.9.18-') || startsWith(github.ref, 'refs/heads/feature/v0.9.19-') || startsWith(github.ref, 'refs/heads/feature/v0.9.20-') || startsWith(github.ref, 'refs/heads/feature/v0.9.21-') || startsWith(github.ref, 'refs/heads/feature/v0.9.22-') || startsWith(github.ref, 'refs/heads/feature/v0.9.23-') || startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-') || startsWith(github.ref, 'refs/heads/feature/v0.9.18-') || startsWith(github.ref, 'refs/heads/feature/v0.9.19-') || startsWith(github.ref, 'refs/heads/feature/v0.9.20-') || startsWith(github.ref, 'refs/heads/feature/v0.9.21-') || startsWith(github.ref, 'refs/heads/feature/v0.9.22-') || startsWith(github.ref, 'refs/heads/feature/v0.9.23-') || startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-') || startsWith(github.ref, 'refs/heads/feature/v0.9.26-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -635,7 +636,7 @@ jobs:
           retention-days: 14
 
   art-geometry-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-') || startsWith(github.ref, 'refs/heads/feature/v0.9.26-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -652,4 +653,24 @@ jobs:
         with:
           name: MangoShot-Geometry-Screenshots
           path: art-geometry-screenshots/
+          retention-days: 14
+
+  art-texture-browser-preview:
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.26-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node tests/art-texture-brush.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MangoShot-Texture-Brush-Screenshots
+          path: art-texture-screenshots/
           retention-days: 14

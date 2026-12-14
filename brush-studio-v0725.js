@@ -22,6 +22,21 @@
   n.addEventListener('input',()=>edit(()=>{profile[key]=Number(n.value)/scale;}));
  }
  range('hardness','Hardness',0,100,1,'%',100);range('flow','Flow',5,100,1,'%',100);range('spacing','Spacing',5,100,1,'%',100);range('aspect','Tip aspect',15,100,1,'%',100);range('angle','Tip angle',-180,180,1,'°');range('minWidth','Minimum width',5,100,1,'%',100);
+ const dynamics=el('fieldset','bs-dynamics-v0725');dynamics.append(el('legend','','TEXTURE & DYNAMICS'));
+ const enableRecipe=input('bs-recipe-v0725','checkbox'),texture=select('bs-texture-v0725',B.TEXTURES.map(v=>[v,v==='custom'?'Custom stamp':v[0].toUpperCase()+v.slice(1)])),recipeFields=new Map();
+ dynamics.append(field('Texture dynamics',enableRecipe),field('Texture',texture));
+ for(const [key,label,max,scale] of [['strength','Texture strength',100,100],['scatter','Scatter (% diameter)',200,100],['sizeJitter','Size variation',95,100],['angleJitter','Rotation variation (°)',180,1],['flowJitter','Flow variation',100,100],['seed','Repeatable seed',4294967295,1]]){
+  const n=input('bs-recipe-'+key,'number');n.min=0;n.max=max;n.step=1;n.setAttribute('aria-label',label);recipeFields.set(key,{n,scale});dynamics.append(field(label,n));n.addEventListener('change',()=>edit(()=>{if(!profile.recipe||!n.checkValidity()||!Number.isFinite(n.valueAsNumber))throw Error('Invalid dynamics value.');profile.recipe[key]=n.valueAsNumber/scale;}));
+ }
+ const maskFile=input('bs-stamp-file','file');maskFile.accept='image/png,.png';maskFile.hidden=true;
+ const importStamp=button('bs-stamp-import','Create stamp from PNG…',()=>maskFile.click());dynamics.append(importStamp,maskFile,el('p','bs-note-v0725','Transparent PNG: uses alpha. Opaque PNG: dark marks become the stamp. A 32 × 32 mask is embedded in the editable brush. Texture follows the dab, not the paper.'));
+ left.append(dynamics);
+ enableRecipe.onchange=()=>edit(()=>{if(enableRecipe.checked)profile.recipe=B.recipeDefaults();else delete profile.recipe;});
+ texture.onchange=()=>edit(()=>{if(!profile.recipe)return;if(texture.value==='custom'&&!profile.recipe.mask)throw Error('Import a PNG stamp first.');profile.recipe.texture=texture.value;if(texture.value!=='custom')profile.recipe.mask='';});
+ maskFile.onchange=async()=>{const file=maskFile.files?.[0];maskFile.value='';if(!file||!session||!isEnabled)return;const captured=session;let image;
+  try{if(file.size>4194304)throw Error('PNG must be 4 MiB or smaller.');const head=new Uint8Array(await file.slice(0,24).arrayBuffer()),view=new DataView(head.buffer);if(head.length!==24||![137,80,78,71,13,10,26,10].every((v,i)=>head[i]===v)||String.fromCharCode(...head.slice(12,16))!=='IHDR')throw Error('Select a valid PNG.');const w=view.getUint32(16),h=view.getUint32(20);if(!w||!h||w>1024||h>1024)throw Error('PNG dimensions must not exceed 1024 × 1024.');image=await createImageBitmap(file);if(image.width!==w||image.height!==h)throw Error('PNG dimensions differ.');const c=el('canvas');c.width=c.height=32;const q=c.getContext('2d');const fit=Math.min(32/w,32/h),dw=Math.max(1,Math.round(w*fit)),dh=Math.max(1,Math.round(h*fit)),ox=Math.floor((32-dw)/2),oy=Math.floor((32-dh)/2);q.drawImage(image,ox,oy,dw,dh);const inner=q.getImageData(ox,oy,dw,dh).data,opaque=!inner.some((v,i)=>i%4===3&&v<255);if(opaque){const pixels=q.getImageData(0,0,32,32),data=pixels.data;for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(x<ox||x>=ox+dw||y<oy||y>=oy+dh)data[i]=data[i+1]=data[i+2]=data[i+3]=255;}q.putImageData(pixels,0,0);}const mask=B.maskFromRGBA(q.getImageData(0,0,32,32).data);if(session!==captured||!modal.open)return;edit(()=>{profile.recipe={...(profile.recipe||B.recipeDefaults()),texture:'custom',mask};});
+  }catch(e){if(session===captured)status.textContent=e.message;}finally{image?.close();}
+ };
  const pressureWidth=input('bs-pressure-width-v0725','checkbox'),pressureFlow=input('bs-pressure-flow-v0725','checkbox');
  left.append(field('Pressure → width',pressureWidth),field('Pressure → flow',pressureFlow),el('p','bs-note-v0725','Flow builds up at each dab; overall layer opacity is applied once. Physical eraser and legacy strokes retain their existing renderer.'));
  const graph=el('canvas','bs-curve-v0725');graph.id='bs-curve-v0725';graph.width=340;graph.height=180;graph.setAttribute('aria-label','Pressure curve. Drag the three inner control points or edit their numeric values below.');
@@ -43,14 +58,14 @@
   B.paint(q,{type:'pen',points,color:'#d5dce3',size:12,opacity:1,brush:p.profile});}}
  function options(){custom.replaceChildren();const o=el('option','','Local presets…');o.value='';custom.append(o);customs.forEach((p,i)=>{const n=el('option','',p.name);n.value=String(i);custom.append(n);});}
  function sync(){
-  enable.checked=isEnabled;tip.value=profile.tip;tip.disabled=!isEnabled;
+  enable.checked=isEnabled;tip.value=profile.tip;tip.disabled=!isEnabled;enableRecipe.checked=!!profile.recipe;enableRecipe.disabled=!isEnabled;texture.value=profile.recipe?.texture||'grain';texture.disabled=!isEnabled||!profile.recipe;texture.querySelector('[value=custom]').disabled=!profile.recipe?.mask;importStamp.disabled=!isEnabled;for(const [k,{n,scale}] of recipeFields){n.value=String(Math.round((profile.recipe||B.recipeDefaults())[k]*scale));n.disabled=!isEnabled||!profile.recipe;}
   for(const [key,c] of controls){c.n.value=String(Math.round(profile[key]*c.scale));c.out.textContent=c.n.value+c.unit;c.n.disabled=!isEnabled||key==='aspect'&&profile.tip==='round';}
   pressureWidth.checked=profile.pressureWidth;pressureFlow.checked=profile.pressureFlow;pressureWidth.disabled=pressureFlow.disabled=!isEnabled;
   for(let i=0;i<knots.length;i++){knots[i].value=String(Math.round(profile.curve[i+1]*100));knots[i].disabled=!isEnabled;}
   reset.disabled=!isEnabled;apply.textContent=mode.value==='selected'?'Apply to stroke':'Use brush';remove.disabled=custom.value==='';store.disabled=!isEnabled;
   for(const p of B.presets)tileMap.get(p.id).b.setAttribute('aria-pressed',String(isEnabled&&JSON.stringify(profile)===JSON.stringify(p.profile)));
  }
- function edit(fn){if(!session||!isEnabled)return;try{fn();profile=B.check(profile);sync();schedule();}catch(e){status.textContent=e.message;apply.disabled=true;}}
+ function edit(fn){if(!session||!isEnabled)return;const before=B.copy(profile);try{fn();profile=B.check(profile);sync();schedule();}catch(e){profile=before;sync();status.textContent=e.message;}}
  function drawCurve(){
   const q=graph.getContext('2d'),w=graph.width,h=graph.height,pad=20,X=t=>pad+t*(w-2*pad),Y=t=>h-pad-t*(h-2*pad);
   q.clearRect(0,0,w,h);q.fillStyle='#15181c';q.fillRect(0,0,w,h);q.strokeStyle='#414950';q.lineWidth=1;
