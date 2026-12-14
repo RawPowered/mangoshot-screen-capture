@@ -18,5 +18,5 @@ root.addEventListener('keydown',e=>{if(!session||d.querySelector('dialog[open]')
 if(root.ResizeObserver)new ResizeObserver(()=>{if(session)render();}).observe(wrap);
 function refresh(){const s=H.state();by('art-vector-new').disabled=!!session||!s.ready;by('art-vector-edit').disabled=!!session||!s.ready||!s.path||!!s.path.locked||!!s.path.rotation;}
 const compact=by('art-compact-options');let compactMode=true;try{compactMode=root.localStorage.getItem('MangoShot.ArtCompact.v2')!=='0';}catch{}function setCompact(v){compactMode=!!v;d.body.classList.toggle('art-compact-options',compactMode);compact.setAttribute('aria-pressed',String(compactMode));compact.textContent=compactMode?'Full options':'Compact';try{root.localStorage.setItem('MangoShot.ArtCompact.v2',compactMode?'1':'0');}catch{}root.dispatchEvent(new Event('resize'));}compact.onclick=()=>setCompact(!compactMode);setCompact(compactMode);
-root.MangoArtVectorUI=Object.freeze({start,editing:()=>!!session,refresh,cancel:finish});refresh();
+root.MangoArtVectorUI=Object.freeze({start,editing:()=>!!session,mode:()=>session?(session.id?'edit':'new'):null,refresh,cancel:finish});refresh();
 })(globalThis);
