@@ -1,9 +1,9 @@
-# MangoShot Art Studio Pro 2027 — Docked collections v0.9.10
+# MangoShot Art Studio Pro 2027 — Color workspace v0.9.11
 
-[Download MangoShot-v0.9.10-Art-Studio-Pro-2027-Docked-Collections-Cumulative.zip](./MangoShot-v0.9.10-Art-Studio-Pro-2027-Docked-Collections-Cumulative.zip)
+[Download MangoShot-v0.9.11-Art-Studio-Pro-2027-Color-Workspace-Cumulative.zip](./MangoShot-v0.9.11-Art-Studio-Pro-2027-Color-Workspace-Cumulative.zip)
 
-Cumulative development overlay for v0.9.0 and later Art Studio previews. Back up projects and existing unpacked extension; extract at the root containing manifest.json, replace files, reload and reopen. Includes both MangoArtStack files and all prior Art Studio changes. [Complete source archive](https://github.com/RawPowered/mangoshot-screen-capture/archive/3e1add9a78bb333444f6ae7ec69bf653c00c4cc8.zip).
+Cumulative development overlay for v0.9.0 and later Art Studio previews. Back up projects and existing unpacked extension; extract at the root containing manifest.json, replace files, reload and reopen. Includes both MangoArtStack files and all prior Art Studio changes. [Complete source archive](https://github.com/RawPowered/mangoshot-screen-capture/archive/a29ee82d91d9162cb4c8623e0f7e0986dc93bd52.zip).
 
-Brushes and Shapes now open a nonmodal right-side dock. Select repeatedly without closing it; Expand opens the same collection in a modal, Dock returns it. Quick favorites/recent filters, active brush highlight, compact tiles, collapsed brush options, visible-row previews and bounded cache. No new permissions, schema or brush material engine. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/3e1add9a78bb333444f6ae7ec69bf653c00c4cc8/docs/ART-STUDIO-PRO-2027-DOCKED-COLLECTIONS.md).
+One collapsible Color & swatches inspector panel, foreground/secondary, explicit shape/text color targets, HEX, perceptual picker, six preset boards, recent and saved swatches, 16 personal boards with 32 colors each. Create/duplicate/rename/delete/add/remove. Main duplicate color controls hidden in organized mode; dedicated gradient/effect controls preserved. Layout tightened, brush and shape docks retained. No new permissions, schema or native binary. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/a29ee82d91d9162cb4c8623e0f7e0986dc93bd52/docs/ART-STUDIO-PRO-2027-COLOR-WORKSPACE.md).
 
-61 cumulative files, 87 script references, 28 required module mappings. Syntax, brush/shape catalog validation, search, static dock and preview checks, ZIP CRC passed. Browser/Windows runtime and visual testing pending.
+66 cumulative files, 89 script references, 30 module mappings. Syntax, palette operations, limits, storage round trip, target logic, static markup and ZIP CRC passed. Actual browser/Windows interaction and visual testing pending.

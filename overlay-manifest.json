@@ -1,20 +1,21 @@
 {
-  "version": "0.9.10",
+  "version": "0.9.11",
   "baseline": "0.9.0",
-  "source": "3e1add9a78bb333444f6ae7ec69bf653c00c4cc8",
+  "source": "a29ee82d91d9162cb4c8623e0f7e0986dc93bd52",
   "baselineCommit": "7089b8507a046e6a059a38ba3a8cbf2e094e2144",
   "type": "cumulative development overlay",
   "nativeBinaryIncluded": false,
   "windowsQualification": "pending",
   "checks": {
     "syntax": "passed changed scripts",
-    "editorScriptPaths": 87,
+    "editorScriptPaths": 89,
     "editorStylesheetPaths": 43,
-    "requiredModuleMappings": 28,
-    "brushProfiles": 28,
-    "shapeRecipes": 27,
-    "sharedDockMarkup": "static passed",
-    "previewScheduling": "static passed",
+    "requiredModuleMappings": 30,
+    "boardOperations": "passed",
+    "boardLimits": "passed",
+    "stateRoundTrip": "passed",
+    "targetRouting": "passed core",
+    "uniqueColorMarkup": "passed static",
     "zipCRC": "passed",
     "browser": "not run"
   },
@@ -27,9 +28,9 @@
     },
     {
       "path": "art-context-ui.js",
-      "gitBlob": "69cc0eb88f7004c0458f0cbdc0236d1493ea03d9",
-      "bytes": 6109,
-      "crc32": "6412888a"
+      "gitBlob": "4b814f5d20041fa6d9e1f824bf90b9d7ef9384f4",
+      "bytes": 6769,
+      "crc32": "c840d8cf"
     },
     {
       "path": "art-document-engine.js",
@@ -69,9 +70,21 @@
     },
     {
       "path": "art-loader.js",
-      "gitBlob": "e6a9f198355cd7e9f5e7f33c32028a5f1ab51464",
-      "bytes": 4086,
-      "crc32": "941a8055"
+      "gitBlob": "af770d13dc1cc1ddc5b3c999704abc98cfa6fa1a",
+      "bytes": 4176,
+      "crc32": "63ce50ad"
+    },
+    {
+      "path": "art-palette-core.js",
+      "gitBlob": "f7d548e27566c17c4cc57b0778eb4db84876c32d",
+      "bytes": 4319,
+      "crc32": "0b9ae851"
+    },
+    {
+      "path": "art-palette-ui.js",
+      "gitBlob": "660553b0c8a4499eec93df292b0985254cf92424",
+      "bytes": 7757,
+      "crc32": "5f9dbc2e"
     },
     {
       "path": "art-perceptual-core.js",
@@ -81,9 +94,9 @@
     },
     {
       "path": "art-perceptual-ui.js",
-      "gitBlob": "93798052ef4d3df88fce6d371093d57705ee7f07",
-      "bytes": 7584,
-      "crc32": "b5d9a91d"
+      "gitBlob": "272b8dcc4e35cafa7b32afab178ae4979f223ff2",
+      "bytes": 7768,
+      "crc32": "4629f31a"
     },
     {
       "path": "art-stack-engine.js",
@@ -99,9 +112,9 @@
     },
     {
       "path": "art-studio-pro.css",
-      "gitBlob": "31db490eef037b7b435dd294f6637c06724dd19a",
-      "bytes": 26207,
-      "crc32": "15ce2ed3"
+      "gitBlob": "580a5d530a4d7c9975f19223cd19187a44456200",
+      "bytes": 31486,
+      "crc32": "a6ea0811"
     },
     {
       "path": "art-system-fonts.js",
@@ -111,15 +124,15 @@
     },
     {
       "path": "art-tool-organizer-core.js",
-      "gitBlob": "5a3c5cdceb9fd61f3bb73811a64fae5f2729f441",
+      "gitBlob": "ddd5db8d1408161ebfed4a004dbfadeb459b4d81",
       "bytes": 5030,
-      "crc32": "7935b3f1"
+      "crc32": "696a36b5"
     },
     {
       "path": "art-tool-organizer-ui.js",
-      "gitBlob": "911c24b239a6de88b6c57b9b5618249e6a5f9aba",
-      "bytes": 8178,
-      "crc32": "6343ec26"
+      "gitBlob": "ae30f08b6b60595657b46f650209616c20e39dff",
+      "bytes": 8182,
+      "crc32": "6ad95326"
     },
     {
       "path": "art-vector-core.js",
@@ -150,6 +163,12 @@
       "gitBlob": "28d5410ff5f9e6fbd74f098140fe8ad8dd7a09de",
       "bytes": 1369,
       "crc32": "5e1acc79"
+    },
+    {
+      "path": "docs/ART-STUDIO-PRO-2027-COLOR-WORKSPACE.md",
+      "gitBlob": "64a9f75799f9f5d281cf223bcf7bb67aac59b502",
+      "bytes": 1333,
+      "crc32": "11f230c0"
     },
     {
       "path": "docs/ART-STUDIO-PRO-2027-CONTEXTUAL-WORKSPACE.md",
@@ -213,9 +232,9 @@
     },
     {
       "path": "editor.html",
-      "gitBlob": "f28ead7c71d4efdf2ddb0781afb4f2aa0aa15943",
-      "bytes": 68791,
-      "crc32": "843d0161"
+      "gitBlob": "62d953da8fceb7588ffe97489aa073b3ff61844c",
+      "bytes": 70558,
+      "crc32": "52467607"
     },
     {
       "path": "editor.js",
@@ -255,9 +274,9 @@
     },
     {
       "path": "manifest.json",
-      "gitBlob": "7d608ec5634720a583c01b1d9c5dd61e7dd672b8",
-      "bytes": 1198,
-      "crc32": "7bd48a9f"
+      "gitBlob": "f2fc9b129a0a2af2fb5a251c0749f9ed2508608e",
+      "bytes": 1195,
+      "crc32": "28c360fd"
     },
     {
       "path": "shortcut-core-v0617.js",
@@ -324,6 +343,18 @@
       "gitBlob": "85c669d2090e973d623e8e76e274beea25cb58d7",
       "bytes": 1819,
       "crc32": "0977dbfe"
+    },
+    {
+      "path": "tests/art-palette-core.cjs",
+      "gitBlob": "49fff58e431755e4244cae5b346b420aa2e2d0c5",
+      "bytes": 1734,
+      "crc32": "16483825"
+    },
+    {
+      "path": "tests/art-palette.browser.cjs",
+      "gitBlob": "67dd37e7ee49b0d90e80c40258371b7615f23659",
+      "bytes": 2391,
+      "crc32": "6fec4c21"
     },
     {
       "path": "tests/art-perceptual-core.cjs",
