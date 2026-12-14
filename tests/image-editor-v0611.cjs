@@ -75,6 +75,7 @@ assert.equal(core.hitText(ctx,stroke,10,10),false);
 assert.doesNotThrow(()=>core.drawText(ctx,stroke));
 vm.runInNewContext(read('pen-input-v0616.js'),context,{filename:'pen-input-v0616.js'});
 vm.runInNewContext(read('image-layer-ops-v0618.js'),context,{filename:'image-layer-ops-v0618.js'});
+for(const name of ['art-document-engine.js','art-stack-engine.js'])vm.runInNewContext(read(name),context,{filename:name});
 vm.runInNewContext(read('editor.js'),context,{filename:'editor.js'});
 const get=id=>document.getElementById(id),fire=(id,type,e)=>get(id).fire(type,e);
 async function settle(){await new Promise(resolve=>setTimeout(resolve,15));}

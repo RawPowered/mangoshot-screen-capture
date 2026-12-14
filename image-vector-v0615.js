@@ -87,6 +87,24 @@
   if(k==='star'){poly(v.starPoints,v.starInner);return true;}
   return false;
  }
+ // Coordinates are in document pixels. Constraint is computed from the immutable drag origin.
+ function constrain(kind,a,p,shift=false){
+  if(![a.x,a.y,p.x,p.y].every(Number.isFinite))throw Error('Invalid shape coordinates.');
+  if(!shift)return {...p};
+  const dx=p.x-a.x,dy=p.y-a.y;
+  if(kind==='line'||kind==='arrow'){
+   const length=Math.hypot(dx,dy),step=Math.PI/4,angle=Math.round(Math.atan2(dy,dx)/step)*step;
+   const zero=x=>Math.abs(x)<1e-12?0:x;
+   return {...p,x:a.x+zero(length*Math.cos(angle)),y:a.y+zero(length*Math.sin(angle))};
+  }
+  const side=Math.max(Math.abs(dx),Math.abs(dy));
+  return {...p,x:a.x+(dx<0?-side:side),y:a.y+(dy<0?-side:side)};
+ }
+ function validGesture(kind,a,z,min=2){
+  if(![a.x,a.y,z.x,z.y,min].every(Number.isFinite)||min<0)return false;
+  const dx=Math.abs(z.x-a.x),dy=Math.abs(z.y-a.y);
+  return kind==='line'||kind==='arrow'?Math.hypot(dx,dy)>=min:dx>=min&&dy>=min;
+ }
  function arrowSegments(s){
   const a=s.points[0],z=s.points.at(-1),v=style(s),distance=Math.hypot(z.x-a.x,z.y-a.y);
   if(distance<=1e-9||v.arrowHead==='none')return [];
@@ -131,5 +149,5 @@
    y:to.y+(p.y-from.y)*to.height/from.height}));
   return {...s,points};
  }
- root.MangoImageVectorV0615={kinds,labels,defaults,isVector,kindOf,bounds,style,make,path,paint,hit,translate,resized,arrowSegments,segmentDistance};
+ root.MangoImageVectorV0615={kinds,labels,defaults,isVector,kindOf,bounds,style,make,path,paint,hit,translate,resized,arrowSegments,segmentDistance,constrain,validGesture};
 })(typeof globalThis!=='undefined'?globalThis:this);
