@@ -19,7 +19,7 @@
   ['commandPalette','Help','Command search','Ctrl+Alt+K'],['showShortcuts','Help','Keyboard shortcut settings','Shift+/']
  ];
  const image=[
-  ['select','Tools','Select / Move','V'],['marquee','Tools','Marquee selection',''],['pen','Tools','Pen','P'],['highlighter','Tools','Highlighter','H'],
+  ['select','Tools','Select / Move','V'],['marquee','Tools','Marquee selection',''],['pen','Tools','Freehand brush','P'],['brushAlias','Tools','Freehand brush (alternate)','B'],['highlighter','Tools','Highlighter','H'],
   ['brushErase','Tools','Brush Erase','E'],['strokeErase','Tools','Whole Stroke Erase','Shift+E'],
   ['arrow','Shapes','Arrow','A'],['rectangle','Shapes','Rectangle','R'],['ellipse','Shapes','Ellipse','O'],
   ['line','Shapes','Line','L'],['star','Shapes','Star','Shift+S'],['text','Tools','Text','T'],
@@ -47,7 +47,7 @@
   ['importImage','File','Import image layer','Alt+I'],
   ['editClipboard','File','Edit clipboard image','Ctrl+Alt+V'],
   ['exportPng','File','Export PNG','Alt+P'],['exportPdf','File','Export PDF','Alt+Shift+P'],
-  ['zoomFit','View','Fit screenshot to canvas','Shift+0'],
+  ['zoomFit','View','Fit artwork to canvas','Shift+0'],['zoomIn','View','Zoom in','='],['zoomOut','View','Zoom out','-'],['hand','View','Toggle Hand tool',''],['canvasFocus','View','Toggle canvas focus',''],['crop','Tools','Output crop','C'],['sampleColor','Tools','Eyedropper','I'],['deselect','Layer','Deselect layers',''],['selectAllLayers','Layer','Select all editable layers',''],['newArtwork','File','New artwork',''],['saveProject','File','Save editable project',''],
   ['zoomActual','View','Show at 100%','Shift+9'],
   ['penDiagnostics','View','Open pen diagnostic','Alt+Shift+W'],
   ['commandPalette','Help','Command search','Ctrl+Alt+K'],
@@ -133,6 +133,8 @@
    return{ok:false,reason:'Unknown shortcut action in imported settings'};
   return{ok:true,keys:result};
  }
+ function migrate(bindings,studio,{platform=platformName()}={}){if(!bindings||typeof bindings!=='object'||Array.isArray(bindings))return check({},studio,{platform});const next={...bindings},used=new Set(Object.values(bindings).filter(Boolean).map(v=>effective(v,platform)));for(const d of definitions[studio]||[])if(!Object.hasOwn(next,d.id)){const p=effective(d.key,platform);next[d.id]=d.key&&!used.has(p)?d.key:'';if(next[d.id])used.add(p);}return check(next,studio,{platform});}
+ function artProfile(){return {...defaults('image'),pen:'B',brushAlias:'',marquee:'M',maskErase:'Alt+M',maskRestore:'Alt+Shift+M',highlighter:'Shift+H',hand:'H',canvasFocus:'Shift+F2',deselect:'Alt+D',selectAllLayers:'Alt+A',newArtwork:'Alt+N',saveProject:'Alt+S',duplicateLayer:'Shift+D'};}
  function rebind(current,id,combo,studio){
   const def=(definitions[studio]||[]).find(d=>d.id===id);
   if(!def)return{ok:false,reason:'Unknown shortcut action'};
@@ -155,6 +157,7 @@
   // Clip Studio mouse-selected controls yield to editor commands; Tab/keyboard
   // focus still owns native button activation. Enter is never intercepted.
   if(!image&&pointerOwned)return event.key!=='Enter';
+  if(image&&pointerOwned)return ![' ','Spacebar','Enter'].includes(event.key);
   if(!image||!selectedLayer)return false;
   return ![' ','Spacebar','Enter'].includes(event.key);
  }
@@ -169,5 +172,5 @@
   return physical?.startsWith('Meta+')?'Cmd+'+physical.slice(5):physical||'Unassigned';
  }
  root.MangoShortcutCoreV0617={definitions,reserved,canonical,normalize,defaults,check,rebind,editable,
-  eventEditable,focusedControlAllows,platformName,effective,resolve,display};
+  eventEditable,focusedControlAllows,platformName,effective,resolve,display,migrate,artProfile};
 })(typeof globalThis!=='undefined'?globalThis:this);

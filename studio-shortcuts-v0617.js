@@ -23,7 +23,7 @@
    if(saved&&saved.version===2&&saved.studio===studio)source=saved.bindings;
    else if(studio==='clip')source=legacy?.keys?.()||null;
   }catch{}
-  const checked=source?core.check(source,studio):null;
+  const checked=source?core.migrate(source,studio):null;
   keys=checked?.ok?checked.keys:{...defaults};
  }
  function persist(){
@@ -175,14 +175,14 @@
     const raw=JSON.parse(await file.text());
     if(raw?.version!==2||raw?.studio!==studio||raw?.format!=='MangoShot.Shortcuts')
       throw Error('Import a v2 shortcut profile for this editor.');
-    const result=core.check(raw.bindings,studio,{allowMissing:false});
+    const result=core.migrate(raw.bindings,studio);
     if(!result.ok)throw Error(result.reason);
     keys=result.keys;persist();refresh();paint();paintPalette();banner('Shortcut profile imported.');
    }catch(error){banner('Import rejected: '+error.message);}
   });
   importLabel.append(importer);
   footer.append(reset,exportButton,importLabel);
-  shell.append(top,hint,list,feedback,footer);modal.append(shell);
+  if(image){const profiles=create('','div','art-keys-profile');profiles.append(makeButton('Creative / Adobe-inspired',()=>{if(!root.confirm('Replace current Image Studio key bindings with the Creative profile? Export your current profile first if needed.'))return;const r=core.check(core.artProfile(),studio);if(!r.ok){banner(r.reason);return;}keys=r.keys;capturing=null;persist();refresh();paint();paintPalette();banner('Creative profile loaded. Browser-reserved commands use safe alternatives.');}));shell.append(top,profiles,hint,list,feedback,footer);}else shell.append(top,hint,list,feedback,footer);modal.append(shell);
   modal.querySelector?.('[data-shortcuts-close]')?.addEventListener?.('click',()=>{modal.close?.();capturing=null;});
   modal.addEventListener('close',()=>{capturing=null;paint();});
   paint();
@@ -284,6 +284,7 @@
  root.addEventListener?.('blur',()=>{pointerOwner=null;});
  function dispatch(event){
   if(!event||event.defaultPrevented||event.isComposing)return;
+  if(image&&document.getElementById('art-startup')?.hidden===false)return;
   if(event.key==='Tab')pointerOwner=null;
   if(capturing!==null){
    event.preventDefault?.();event.stopImmediatePropagation?.();
@@ -319,7 +320,7 @@
   if(!core.focusedControlAllows(event,{image,selectedLayer:selected,pointerOwned}))return;
   const id=core.resolve(keys,event);
   if(!id)return;
-  if(event.repeat&&!['jogBackward','jogForward','pause','brushSmaller','brushLarger'].includes(id)){
+  if(event.repeat&&!['jogBackward','jogForward','pause','brushSmaller','brushLarger','zoomIn','zoomOut'].includes(id)&&!(image&&id.startsWith('nudge'))){
    if(!image&&pointerOwned){event.preventDefault?.();event.stopImmediatePropagation?.();}
    return;
   }
@@ -330,7 +331,7 @@
   if(event.key!==storageKey)return;
   try{
    const saved=JSON.parse(event.newValue||'null');
-   const result=core.check(saved?.bindings,studio,{allowMissing:true});
+   const result=core.migrate(saved?.bindings,studio);
    keys=result.ok?result.keys:{...defaults};
   }catch{keys={...defaults};}
   refresh();paint();paintPalette();

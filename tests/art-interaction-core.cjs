@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),C=require('../art-interaction-core.js');require('../shortcut-core-v0617.js');const K=global.MangoShortcutCoreV0617;
+assert.equal(C.stepValue(50,1,{min:0,max:100,step:1}),51);
+assert.equal(C.stepValue(95,1,{min:0,max:100,step:1,shift:true}),100);
+assert.equal(C.stepValue(.5,-1,{min:0,max:1,step:.05}),.45);
+assert.equal(C.stepValue(.5,1,{min:0,max:1,step:.05,alt:true}),.505);
+assert.equal(C.stepValue(5,-2,{min:1,step:1}),3);
+assert.equal(C.nextZoom(.4,1,[.25,.5,.75,1]),.5);
+assert.equal(C.nextZoom(.4,-1,[.25,.5,.75,1]),.25);
+assert.deepEqual(C.anchorOffset({left:0,top:0,width:100,height:100},{left:0,top:0,width:200,height:200},{x:0,y:0},50,50),{x:-50,y:-50});
+assert(K.check(K.artProfile(),'image').ok);assert(K.check(K.defaults('image'),'image').ok);
+const old={...K.defaults('image')};delete old.crop;old.pen='C';const m=K.migrate(old,'image');assert(m.ok);assert.equal(m.keys.pen,'C');assert.equal(m.keys.crop,'');assert.equal(K.canonical('Ctrl+J'),null);
+console.log('Art precision controls, anchor zoom, profile and migration checks passed');

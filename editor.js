@@ -316,10 +316,10 @@ function cloneStrokes(value){return JSON.parse(JSON.stringify(value));}
 function historyImageState(){return artDoc.capture(strokes,composition,cropFrame,sourceMode,selectedAnyStroke()?.id);}
 function restoreImageState(value){composition=value.composition;cropFrame=value.crop;sourceMode=value.sourceMode;strokes=value.layers;const i=artDoc.selectedIndex(strokes,value.selected),l=strokes[i];selectedText=l?.type==='text'?i:-1;selectedImage=l?.type==='image'?i:-1;selectedObject=l&&selectedText<0&&selectedImage<0?i:-1;}
 function snapshot(){ensureLayerIds();automationRevisionV075++;history.push(historyImageState());if(history.length>80)history.shift();redoHistory=[];}
-function undo(){if(!history.length)return;clearBatch();automationRevisionV075++;redoHistory.push(historyImageState());restoreImageState(history.pop());
+function undo(){globalThis.MangoArtInteraction?.flush();if(!history.length)return;clearBatch();automationRevisionV075++;redoHistory.push(historyImageState());restoreImageState(history.pop());
  selectedText=Math.min(selectedText,strokes.length-1);selectedImage=Math.min(selectedImage,strokes.length-1);
  selectedObject=Math.min(selectedObject,strokes.length-1);redraw();setReady(ready);syncSelectedText();syncLayerProperties();}
-function redo(){if(!redoHistory.length)return;clearBatch();automationRevisionV075++;history.push(historyImageState());restoreImageState(redoHistory.pop());
+function redo(){globalThis.MangoArtInteraction?.flush();if(!redoHistory.length)return;clearBatch();automationRevisionV075++;history.push(historyImageState());restoreImageState(redoHistory.pop());
  selectedText=Math.min(selectedText,strokes.length-1);selectedImage=Math.min(selectedImage,strokes.length-1);
  selectedObject=Math.min(selectedObject,strokes.length-1);redraw();setReady(ready);syncSelectedText();syncLayerProperties();}
 function selectedStroke(){return selectedText>=0&&strokes[selectedText]?.type==='text'?strokes[selectedText]:null;}
@@ -917,7 +917,7 @@ function tsBounds(l){const b=rawLayerBounds(l);return rotationCore?.aabb(b,rotat
 function precisionSnap(box,dx,dy,excluded){const targets=strokes.filter(l=>!excluded.has(l.id)&&effectiveLayerVisible(l)&&!['eraser','erase-brush','erase-stroke'].includes(l.type)).map(tsBounds);if(cropFrame)targets.push(cropFrame);return ts.snap(box,dx,dy,targets,ink.width,ink.height,6*ink.width/Math.max(1,ink.getBoundingClientRect().width),globalThis.MangoPrecisionCanvasUIV0748?.guides?.());}
 function filteredLayers(){
  const query=(document.getElementById('ts-layer-search-v0711')?.value||'').trim().toLowerCase(),kind=document.getElementById('ts-layer-kind-v0711')?.value||'all';
- return strokes.filter(l=>(kind==='all'||kind==='vector'&&vectorCore?.isVector?.(l)||kind==='ink'&&!['image','text'].includes(l.type)&&!vectorCore?.isVector?.(l)||kind===l.type)&&(!query||[l.name,l.text,l.type,vectorCore?.kindOf?.(l)].some(x=>String(x||'').toLowerCase().includes(query))));
+ return strokes.filter(l=>(kind==='all'||kind==='vector'&&vectorCore?.isVector?.(l)||kind==='ink'&&!['image','text','adjustment'].includes(l.type)&&!vectorCore?.isVector?.(l)||kind==='fill'&&!!l.artFill||kind===l.type)&&(!query||[l.name,l.text,l.type,vectorCore?.kindOf?.(l)].some(x=>String(x||'').toLowerCase().includes(query))));
 }
 function setBatch(ids,anchor=null){
  ensureLayerIds();const selected=strokes.filter(l=>ids.includes(l.id));clearBatch();
@@ -1244,6 +1244,7 @@ function syncTool(){
  globalThis.MangoToolGroupsV071?.sync?.();
 }
 function chooseImageTool(name){
+ globalThis.MangoArtInteraction?.flush();globalThis.MangoCanvasViewportV071?.setHand(false);
  if(textDraft)commitInline();
  if(!tool.options?.length||Array.from(tool.options).some(option=>option.value===name)){
   if(name!==currentImageTool)imageToolSizes.set(currentImageTool,Number(size.value)||4);
@@ -1755,8 +1756,8 @@ window.addEventListener('keydown',event=>{
  if(event.key==='Escape'){
   if(marqueeDrag){marqueeDrag=null;paintBatchOverlay();event.preventDefault();return;}
   if(batchDrag){const d=batchDrag;batchDrag=null;snapGuides=null;if(d.moved){strokes=strokes.map(l=>d.originals.get(l.id)||l);history=d.oldHistory;redoHistory=d.oldRedo;}redraw();setReady(ready);event.preventDefault();return;}
-  if(batchIds.size){setBatch([]);event.preventDefault();return;}
   if(textDraft){event.preventDefault();cancelInline();return;}
+  if(batchIds.size||selectedAnyStroke()){setBatch([]);event.preventDefault();return;}
   if(contextMenu&&!contextMenu.hidden){event.preventDefault();closeContextMenu();}
   return;
  }
@@ -1894,17 +1895,28 @@ document.querySelector('#pdf').addEventListener('click',()=>exportFile('pdf'));
  * operations as toolbar and context menu: no duplicate drawing implementation.
  */
 const imageToolActions={
- marquee:'marquee',select:'select',pen:'pen',highlighter:'highlighter',
+ marquee:'marquee',select:'select',pen:'pen',brushAlias:'pen',highlighter:'highlighter',
  brushErase:'erase-brush',strokeErase:'erase-stroke',
  arrow:'arrow',rectangle:'rectangle',ellipse:'ellipse',line:'line',star:'star',
  text:'text',maskErase:'mask-erase',maskRestore:'mask-restore'
 };
+let artFocusLayout=null;
 function imageCommand(id){
+ globalThis.MangoArtInteraction?.flush();
  if(imageToolActions[id]){chooseImageTool(imageToolActions[id]);return true;}
  const button=id=>document.getElementById(id);
  const click=id=>{const b=button(id);if(!b||b.disabled)return false;b.click();return true;};
  if(id==='showShortcuts')return globalThis.MangoShortcutsV0617?.open?.()===true;
  if(id==='commandPalette')return globalThis.MangoShortcutsV0617?.openPalette?.()===true;
+ if(id==='hand'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
+ if(id==='zoomIn'||id==='zoomOut'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.zoomBy(id==='zoomIn'?1:-1)===true;}
+ if(id==='canvasFocus'){const H=globalThis.MangoProfessionalUIV070;if(!H)return false;const l=H.layout();if(l.tools||l.properties){artFocusLayout=l;H.setLayout({tools:false,properties:false});}else H.setLayout(artFocusLayout||{tools:true,properties:true});return true;}
+ if(id==='crop')return click('pc48-crop');
+ if(id==='sampleColor')return click('ux40-sample');
+ if(id==='deselect'){if(!ready)return false;setBatch([]);return true;}
+ if(id==='selectAllLayers'){if(!ready||!strokes.length)return false;setBatch(strokes.map(l=>l.id));return true;}
+ if(id==='newArtwork')return click('art-new-menu');
+ if(id==='saveProject')return click('md-save-v0723');
  if(id==='undo'){if(!history.length)return false;undo();return true;}
  if(id==='redo'||id==='redoAlternate'){if(!redoHistory.length)return false;redo();return true;}
  if(batchLayers().length>1){const actions={deleteLayer:'delete',duplicateLayer:'duplicate',layerVisibility:'visibility',layerLock:'lock'};if(actions[id])return batchCommit(actions[id]);if(['copyLayer','cutLayer','pasteLayer','copyLayerStyle','pasteLayerStyle','layerForward','layerBackward'].includes(id))return false;}
@@ -1921,7 +1933,7 @@ function imageCommand(id){
  if(Object.hasOwn(arrows,id)){
   if(batchLayers().length>1)return batchCommit('move',...arrows[id]);
   const index=selectedAnyIndex(),layer=strokes[index];
-  if(!layer||layer.locked||!ready)return false;
+  if(!layer||layer.locked||!ready||layer.type==='adjustment')return false;
   const [dx,dy]=arrows[id];snapshot();
   strokes[index]=layerOps.translate(layer,dx,dy);
   redraw();setReady(true);syncLayerProperties();return true;
@@ -1941,8 +1953,8 @@ function imageCommand(id){
  }
  if(id==='brushSmaller'||id==='brushLarger'){
   const input=button('size');if(!input)return false;
-  const next=Math.max(Number(input.min)||1,
-   Math.min(Number(input.max)||240,Number(input.value||4)+(id==='brushLarger'?3:-3)));
+  const current=Number(input.value)||4,delta=current<10?1:current<40?2:current<100?5:10;
+  const next=Math.max(Number(input.min)||1,Math.min(Number(input.max)||240,current+(id==='brushLarger'?delta:-delta)));
   input.value=String(next);
   input.dispatchEvent?.(new Event('input',{bubbles:true}));
   label('Brush width: '+next+' px');return true;
@@ -1978,7 +1990,7 @@ globalThis.MangoImageActions={
  run:imageCommand,
  available:id=>{
   const layer=selectedAnyStroke(),index=selectedAnyIndex();
-  if(['commandPalette','showShortcuts','editClipboard','penDiagnostics','focusCanvas'].includes(id))return true;
+  if(['commandPalette','showShortcuts','editClipboard','penDiagnostics','focusCanvas','newArtwork','canvasFocus'].includes(id))return true;
   if(imageToolActions[id])return true;
   if(id==='undo')return history.length>0;
   if(id==='redo'||id==='redoAlternate')return redoHistory.length>0;
@@ -1988,7 +2000,7 @@ globalThis.MangoImageActions={
   if(id==='pasteLayer')return !!ready&&!!layerClipboard;
   if(id==='copyLayerStyle')return !!layer&&!!layerOps?.mayStyle?.(layer);
   if(id==='pasteLayerStyle')return !!layer&&!layer.locked&&!!styleClipboard&&!!layerOps?.mayStyle?.(layer);
-  if(id.startsWith('nudge'))return !!ready&&!!layer&&!layer.locked;
+  if(id.startsWith('nudge'))return !!ready&&!!layer&&!layer.locked&&layer.type!=='adjustment';
   if(id==='deleteLayer'||id==='duplicateLayer')return !!layer&&!layer.locked;
   if(id==='layerForward')return !!layer&&!layer.locked&&index<strokes.length-1;
   if(id==='layerBackward')return !!layer&&!layer.locked&&index>0;
