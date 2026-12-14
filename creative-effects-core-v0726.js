@@ -7,6 +7,9 @@
  const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
  const copy=v=>JSON.parse(JSON.stringify(v));
  const empty=()=>({gradient:null,shadows:[]});
+ const inner=s=>s?.kind==='inner-shadow'||s?.kind==='inner-glow';
+ const centered=s=>s.kind==='glow'||s.kind==='inner-glow';
+ const extended=v=>!!v?.shadows?.some(inner);
  const eligible=l=>!!l&&!['redact','eraser','erase-brush','erase-stroke','adjustment'].includes(l.type);
  function checkGradient(g){
   if(g===null)return null;
@@ -16,8 +19,8 @@
   return {...g,stops};
  }
  function checkShadow(s){
-  if(!exact(s,['kind','enabled','color','opacity','blur','x','y'])||!['shadow','glow'].includes(s.kind)||typeof s.enabled!=='boolean'||!hex(s.color)||!finite(s.opacity,0,1)||!finite(s.blur,0,100)||!finite(s.x,-200,200)||!finite(s.y,-200,200))throw Error('Invalid shadow or glow.');
-  return {...s,color:s.color.toLowerCase(),x:s.kind==='glow'?0:s.x,y:s.kind==='glow'?0:s.y};
+  if(!exact(s,['kind','enabled','color','opacity','blur','x','y'])||!['shadow','glow','inner-shadow','inner-glow'].includes(s.kind)||typeof s.enabled!=='boolean'||!hex(s.color)||!finite(s.opacity,0,1)||!finite(s.blur,0,100)||!finite(s.x,-200,200)||!finite(s.y,-200,200))throw Error('Invalid shadow or glow.');
+  return {...s,color:s.color.toLowerCase(),x:centered(s)?0:s.x,y:centered(s)?0:s.y};
  }
  function check(v){
   if(!exact(v,['gradient','shadows'])||!Array.isArray(v.shadows)||v.shadows.length>MAX_SHADOWS)throw Error('Invalid creative appearance or too many outer effects.');
@@ -44,7 +47,7 @@
   ['polar','Polar glass',[stop(0,'#d6faff',.95),stop(.32,'#d1e0ff',.5),stop(.6,'#5e7dc4',.2),stop(1,'#e5f6ff',.8)]],
   ['mono','Monochrome',[stop(0,'#121418'),stop(.5,'#7c8790'),stop(1,'#f5f7fa')]]
  ].map(([id,name,stops])=>({id,name,gradient:{kind:'linear',angle:0,opacity:1,stops}}));
- const shadow=kind=>kind==='glow'?{kind:'glow',enabled:true,color:'#a7efce',opacity:.8,blur:15,x:0,y:0}:{kind:'shadow',enabled:true,color:'#000000',opacity:.7,blur:12,x:14,y:14};
+ const shadow=kind=>kind==='inner-shadow'?{kind,enabled:true,color:'#10121b',opacity:.65,blur:8,x:4,y:5}:kind==='inner-glow'?{kind,enabled:true,color:'#ffffff',opacity:.72,blur:8,x:0,y:0}:kind==='glow'?{kind:'glow',enabled:true,color:'#a7efce',opacity:.8,blur:15,x:0,y:0}:{kind:'shadow',enabled:true,color:'#000000',opacity:.7,blur:12,x:14,y:14};
  function requireBudget(layers,w,h,C=root.MangoCompositorV0714){
   let count=0;for(const l of layers||[]){if(l.creativeFx==null)continue;
    if(!eligible(l))throw Error('Protected redaction and eraser layers cannot receive creative effects.');
@@ -83,7 +86,12 @@
   }
   const entries=v.shadows.filter(s=>s.enabled&&s.opacity>0).map(s=>({...s,x:s.x*scale,y:s.y*scale,blur:s.blur*scale}));
   if(legacy&&legacy.kind!=='none')entries.unshift({kind:legacy.kind,color:legacy.color,opacity:1,blur:legacy.blur,x:legacy.kind==='glow'?0:legacy.offsetX,y:legacy.kind==='glow'?0:legacy.offsetY});
-  for(const s of entries){
+  // Inverse shifted alpha gives the inner-edge mask; source-atop preserves source alpha.
+  for(const s of entries.filter(inner)){
+   reset(q);q.fillStyle='#000000';q.fillRect(0,0,w,h);q.globalCompositeOperation='destination-out';if(s.blur>0)q.filter='blur('+s.blur+'px)';q.drawImage(source,s.x,s.y);q.filter='none';q.globalCompositeOperation='source-in';q.fillStyle=rgba(s.color,s.opacity);q.fillRect(0,0,w,h);
+   p.save();try{p.setTransform(1,0,0,1,0,0);p.globalCompositeOperation='source-atop';p.globalAlpha=1;p.drawImage(mask,0,0);}finally{p.restore();}
+  }
+  for(const s of entries.filter(s=>!inner(s))){
    reset(q);if(s.blur>0)q.filter='blur('+s.blur+'px)';q.drawImage(source,s.x,s.y);q.filter='none';q.globalCompositeOperation='source-in';q.fillStyle=rgba(s.color,s.opacity);q.fillRect(0,0,w,h);
    r.drawImage(mask,0,0);
   }
@@ -95,6 +103,11 @@
  function checkPreset(p,R=root.MangoTransformMaterialV0715){if(!exact(p,['name','appearance','material'])||typeof p.name!=='string'||p.name!==p.name.trim()||!p.name||p.name.length>60||/[\u0000-\u001f\u007f]/.test(p.name)||!R)throw Error('Invalid saved style name or recipe.');return {name:p.name,appearance:check(p.appearance),material:R.checkMaterial(p.material)};}
  function checkLibrary(v,R=root.MangoTransformMaterialV0715){if(!Array.isArray(v)||v.length>MAX_PRESETS)throw Error('Style library exceeds 24 presets.');const seen=new Set();return v.map(p=>{const n=checkPreset(p,R),key=n.name.toLowerCase();if(seen.has(key))throw Error('Style names must be unique.');seen.add(key);return n;});}
  function savePreset(library,p,R=root.MangoTransformMaterialV0715){const v=checkLibrary(library,R),n=checkPreset(p,R);if(v.some(x=>x.name.toLowerCase()===n.name.toLowerCase()))throw Error('A style with that name already exists. Choose a new name or remove the old style.');if(v.length>=MAX_PRESETS)throw Error('Style library is full (24 presets).');return [n,...v];}
- const api=Object.freeze({MAX_PRESETS,checkPreset,checkLibrary,savePreset,MAX_PIXELS,MAX_STOPS,MAX_SHADOWS,MAX_LAYERS,copy,empty,eligible,check,active,content,presets,shadow,requireBudget,gradientCSS,paint});
+ const PACK_BYTES=262144,PACK_FORMAT='MangoShotStylePack';
+ function encodePack(library,R=root.MangoTransformMaterialV0715){return JSON.stringify({format:PACK_FORMAT,version:1,styles:checkLibrary(library,R)},null,2);}
+ function byteLength(s){let n=0;for(const ch of s){const k=ch.codePointAt(0);n+=k<128?1:k<2048?2:k<65536?3:4;}return n;}
+ function decodePack(raw,R=root.MangoTransformMaterialV0715){if(typeof raw!=='string'||raw.length>PACK_BYTES||byteLength(raw)>PACK_BYTES)throw Error('Style pack exceeds 256 KiB.');let x;try{x=JSON.parse(raw);}catch{throw Error('Invalid style pack JSON.');}if(!exact(x,['format','version','styles'])||x.format!==PACK_FORMAT||x.version!==1)throw Error('Unsupported style pack.');return checkLibrary(x.styles,R);}
+ function mergePack(current,incoming,R=root.MangoTransformMaterialV0715){const out=checkLibrary(current,R),map=new Map(out.map(p=>[p.name.toLowerCase(),p]));let added=0,skipped=0;for(const p of checkLibrary(incoming,R)){const key=p.name.toLowerCase(),old=map.get(key);if(old){if(JSON.stringify(old.appearance)!==JSON.stringify(p.appearance)||JSON.stringify(old.material)!==JSON.stringify(p.material))throw Error('Style name conflict: '+p.name);skipped++;continue;}if(out.length>=MAX_PRESETS)throw Error('Style collection limit exceeded; nothing imported.');out.push(p);map.set(key,p);added++;}return {styles:out,added,skipped};}
+ const api=Object.freeze({inner,extended,PACK_BYTES,encodePack,decodePack,mergePack,MAX_PRESETS,checkPreset,checkLibrary,savePreset,MAX_PIXELS,MAX_STOPS,MAX_SHADOWS,MAX_LAYERS,copy,empty,eligible,check,active,content,presets,shadow,requireBudget,gradientCSS,paint});
  root.MangoCreativeEffectsV0726=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
