@@ -51,7 +51,7 @@ const context={
  document,window:{innerWidth:1280,innerHeight:900,addEventListener(){}},location:{search:'?stored=mock-id'},URLSearchParams,
  Image:class {naturalWidth=640;naturalHeight=480;width=640;height=480;set src(value){Promise.resolve().then(()=>this.onload?.());}},
  Promise,Map,JSON,Number,String,Array,Math,Error,Blob,Date,requestAnimationFrame:cb=>cb(),setTimeout,clearTimeout,
- crypto:{randomUUID:()=> 'mock-uuid'},
+ crypto:{randomUUID:(()=>{let i=0;return ()=> 'mock-uuid-'+(++i);})()},
  navigator:{clipboard:{write(items){assert.equal(activeCopy,true,'Clipboard write must start from a real click');
   clipboardWrites.push(items);return Promise.resolve();}}},
  ClipboardItem:class {constructor(data){this.data=data;}},

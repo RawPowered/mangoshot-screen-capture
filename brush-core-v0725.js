@@ -9,9 +9,12 @@
  const defaults=()=>({tip:'round',hardness:1,flow:1,spacing:.12,aspect:1,angle:0,minWidth:.12,pressureWidth:true,pressureFlow:false,curve:[0,.25,.5,.75,1]});
  const TEXTURES=Object.freeze(['smooth','grain','chalk','bristle','speckle','custom']);
  const recipeDefaults=()=>({version:1,texture:'grain',strength:.65,seed:1949,scatter:0,sizeJitter:0,angleJitter:0,flowJitter:0,mask:''});
+ const strokeDefaults=()=>({ ...recipeDefaults(),version:2,smoothing:0,cornerProtection:true,direction:false,maskSize:32});
+ function upgradeRecipe(r){if(!r)return strokeDefaults();const checked=checkRecipe(r);return checked.version===2?checked:{...strokeDefaults(),...checked,version:2};}
  function checkRecipe(r){
-  if(!exact(r,Object.keys(recipeDefaults()))||r.version!==1||!TEXTURES.includes(r.texture)||!finite(r.strength,0,1)||!Number.isInteger(r.seed)||!finite(r.seed,0,4294967295)||!finite(r.scatter,0,2)||!finite(r.sizeJitter,0,.95)||!finite(r.angleJitter,0,180)||!finite(r.flowJitter,0,1)||typeof r.mask!=='string'||(r.texture==='custom'?(!/^[0-9a-f]{2048}$/.test(r.mask)||!/[1-9a-f]/.test(r.mask)):r.mask!==''))throw Error('Invalid brush dynamics recipe.');
-  return {...recipeDefaults(),...r};
+  if(!r||![1,2].includes(r.version)||!exact(r,Object.keys(r.version===2?strokeDefaults():recipeDefaults()))||!TEXTURES.includes(r.texture)||!finite(r.strength,0,1)||!Number.isInteger(r.seed)||!finite(r.seed,0,4294967295)||!finite(r.scatter,0,2)||!finite(r.sizeJitter,0,.95)||!finite(r.angleJitter,0,180)||!finite(r.flowJitter,0,1)||typeof r.mask!=='string'||(r.texture==='custom'?(!/^[0-9a-f]+$/.test(r.mask)||r.mask.length!==2*(r.version===2?r.maskSize:32)**2||!/[1-9a-f]/.test(r.mask)):r.mask!==''))throw Error('Invalid brush dynamics recipe.');
+  if(r.version===2&&(!finite(r.smoothing,0,1)||typeof r.cornerProtection!=='boolean'||typeof r.direction!=='boolean'||![32,64].includes(r.maskSize)))throw Error('Invalid stroke intelligence settings.');
+  return {...(r.version===2?strokeDefaults():recipeDefaults()),...r};
  }
  // Integer hash, independent of event timing, rendering order, and browser PRNG.
  function random(seed,index,channel){let x=(seed^Math.imul(index+1,0x9e3779b1)^Math.imul(channel+1,0x85ebca6b))>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return ((x^(x>>>16))>>>0)/4294967296;}
@@ -20,14 +23,14 @@
   else if(r.texture==='chalk')a=random(r.seed,Math.floor(y/3)*43+Math.floor(x/3),1)>.33?.32+.68*n:0;
   else if(r.texture==='bristle')a=(.12+.88*random(r.seed,Math.floor(x/2),2))*(.62+.38*n);
   else if(r.texture==='speckle')a=n>.77?.55+.45*random(r.seed,i,3):0;
-  else if(r.texture==='custom'){const u=(x/127)*31,v=(y/127)*31,X=Math.floor(u),Y=Math.floor(v),U=Math.min(31,X+1),V=Math.min(31,Y+1),t=u-X,s=v-Y,at=(a,b)=>parseInt(r.mask.slice((b*32+a)*2,(b*32+a)*2+2),16)/255;a=(at(X,Y)*(1-t)+at(U,Y)*t)*(1-s)+(at(X,V)*(1-t)+at(U,V)*t)*s;return a;}
+  else if(r.texture==='custom'){const N=r.version===2?r.maskSize:32,u=(x/127)*(N-1),v=(y/127)*(N-1),X=Math.floor(u),Y=Math.floor(v),U=Math.min(N-1,X+1),V=Math.min(N-1,Y+1),t=u-X,s=v-Y,at=(a,b)=>parseInt(r.mask.slice((b*N+a)*2,(b*N+a)*2+2),16)/255;a=(at(X,Y)*(1-t)+at(U,Y)*t)*(1-s)+(at(X,V)*(1-t)+at(U,V)*t)*s;return a;}
   return 1-r.strength*(1-a);
  }
- function maskFromRGBA(rgba){if(!rgba||rgba.length!==4096)throw Error('Expected a 32 × 32 RGBA stamp.');let hasAlpha=false;for(let i=3;i<rgba.length;i+=4)if(rgba[i]<255){hasAlpha=true;break;}let hex='',nonzero=false;
+ function maskFromRGBA(rgba,size=32){if(![32,64].includes(size)||!rgba||rgba.length!==size*size*4)throw Error('Expected a 32 or 64 pixel square RGBA stamp.');let hasAlpha=false;for(let i=3;i<rgba.length;i+=4)if(rgba[i]<255){hasAlpha=true;break;}let hex='',nonzero=false;
   for(let i=0;i<rgba.length;i+=4){const a=hasAlpha?rgba[i+3]:Math.round(255-(.2126*rgba[i]+.7152*rgba[i+1]+.0722*rgba[i+2]));if(a>0)nonzero=true;hex+=a.toString(16).padStart(2,'0');}if(!nonzero)throw Error('Stamp contains no visible marks.');return hex;
  }
  function dab(a,p,d,i){const r=p.recipe;if(!r)return {x:a.x,y:a.y,width:d*widthAt(a.p??1,p),angle:p.angle,flow:flowAt(a.p??1,p)};const radius=d*r.scatter*Math.sqrt(random(r.seed,i,1)),theta=random(r.seed,i,2)*Math.PI*2;
-  return {x:a.x+radius*Math.cos(theta),y:a.y+radius*Math.sin(theta),width:d*widthAt(a.p??1,p)*(1-r.sizeJitter*random(r.seed,i,3)),angle:p.angle+(2*random(r.seed,i,4)-1)*r.angleJitter,flow:flowAt(a.p??1,p)*(1-r.flowJitter*random(r.seed,i,5))};
+  return {x:a.x+radius*Math.cos(theta),y:a.y+radius*Math.sin(theta),width:d*widthAt(a.p??1,p)*(1-r.sizeJitter*random(r.seed,i,3)),angle:p.angle+(r.version===2&&r.direction?(a.angle||0):0)+(2*random(r.seed,i,4)-1)*r.angleJitter,flow:flowAt(a.p??1,p)*(1-r.flowJitter*random(r.seed,i,5))};
  }
  function check(p){
   if(!exact(p,Object.keys(defaults()).concat(p&&Object.hasOwn(p,'recipe')?['recipe']:[]))||!TIPS.includes(p.tip)||!finite(p.hardness,0,1)||!finite(p.flow,.05,1)||!finite(p.spacing,.05,1)||!finite(p.aspect,.15,1)||!finite(p.angle,-180,180)||!finite(p.minWidth,.05,1)||typeof p.pressureWidth!=='boolean'||typeof p.pressureFlow!=='boolean'||!Array.isArray(p.curve)||p.curve.length!==5||p.curve[0]!==0||p.curve[4]!==1||p.curve.some((v,i)=>!finite(v,0,1)||(i&&v<p.curve[i-1])))throw Error('Invalid brush profile. Pressure curve must increase from zero to one.');
@@ -61,9 +64,39 @@
   if(a.length<limit&&Math.hypot(last.x-end.x,last.y-end.y)>step*.35)a.push({...last});
   return a;
  }
+ // Symmetric, endpoint-preserving smoothing in document space. The initial
+ // uniform arc-length lattice reduces pointer event density dependence.
+ // Convex weights cannot overshoot the raw path bounding box.
+ function smoothPath(points,nominal,strength,protect=true){
+  if(!finite(strength,0,1)||!finite(nominal,.0001,500000))throw Error('Invalid smoothing settings.');
+  if(!strength||points.length<2)return points.map(p=>({...p}));
+  let a=samples(points,nominal,.12);
+  const end=points.at(-1),last=a.at(-1);
+  if(last.x!==end.x||last.y!==end.y){if(a.length>=MAX_DABS)a[a.length-1]={...end};else a.push({...end});}
+  const passes=Math.ceil(strength*4),weight=strength*.45;
+  for(let pass=0;pass<passes;pass++){
+   a=a.map((p,i)=>{
+    if(!i||i===a.length-1)return {...p};
+    const l=a[i-1],r=a[i+1],ux=p.x-l.x,uy=p.y-l.y,vx=r.x-p.x,vy=r.y-p.y,n=Math.hypot(ux,uy)*Math.hypot(vx,vy);
+    const cos=n>1e-12?clamp((ux*vx+uy*vy)/n,-1,1):1;
+    const gate=protect?clamp((cos+.2)/1.2,0,1):1,w=weight*gate;
+    return {...p,x:p.x*(1-w)+(l.x+r.x)*.5*w,y:p.y*(1-w)+(l.y+r.y)*.5*w,p:clamp((p.p??1)*(1-w)+((l.p??1)+(r.p??1))*.5*w,0,1)};
+   });
+  }return a;
+ }
+ function tangentSamples(points,nominal,profile){
+  const r=profile.recipe;
+  if(r?.version!==2)return samples(points,nominal,profile.spacing);
+  const path=r.smoothing?smoothPath(points,nominal,r.smoothing,r.cornerProtection):points;
+  const a=samples(path,nominal,profile.spacing),last=path.at(-1);
+  if(a.length&&last){const end=a.at(-1);if(end.x!==last.x||end.y!==last.y){if(a.length>=MAX_DABS)a[a.length-1]={...last};else a.push({...last});}}
+  if(!r.direction)return a;
+  let previous=0;
+  return a.map((p,i)=>{const l=a[Math.max(0,i-1)],n=a[Math.min(a.length-1,i+1)],dx=n.x-l.x,dy=n.y-l.y;if(Math.hypot(dx,dy)>1e-9)previous=Math.atan2(dy,dx)*180/Math.PI;return {...p,angle:previous};});
+ }
  const cache=new Map(),buffers=new WeakMap();
  function stamp(profile,color){
-  const key=profile.tip+'|'+profile.hardness+'|'+color+(profile.recipe?'|'+JSON.stringify(profile.recipe):'');let c=cache.get(key);if(c)return c;
+  const key=profile.tip+'|'+profile.hardness+'|'+color+(profile.recipe?'|'+JSON.stringify(profile.recipe.version===2?{version:2,texture:profile.recipe.texture,strength:profile.recipe.strength,seed:profile.recipe.seed,mask:profile.recipe.mask,maskSize:profile.recipe.maskSize}:profile.recipe):'');let c=cache.get(key);if(c)return c;
   c=root.document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=62,x=64,y=64;
   if(profile.recipe){
    const data=g.createImageData(128,128),r=profile.recipe,rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
@@ -99,7 +132,7 @@
   const q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';q.filter='none';q.clearRect(0,0,r.w,r.h);
   q.setTransform(r.m.a,r.m.b,r.m.c,r.m.d,r.m.e-r.left,r.m.f-r.top);
   const tip=stamp(p,color),d=diameter(l);let index=0;
-  for(const a of samples(l.points,d,p.spacing)){
+  for(const a of tangentSamples(l.points,d,p)){
    const dot=dab(a,p,d,index++),width=dot.width,height=width*(p.tip==='round'?1:p.aspect),flow=dot.flow;if(flow<=0)continue;
    q.save();q.translate(dot.x,dot.y);q.rotate(dot.angle*Math.PI/180);q.globalAlpha=flow;q.drawImage(tip,-width/2,-height/2,width,height);q.restore();
   }
@@ -108,6 +141,6 @@
  }
  function read(){try{const p=JSON.parse(root.localStorage.getItem(STORE)||'null');if(!p||!exact(p,['profile','custom'])||!Array.isArray(p.custom)||p.custom.length>MAX_CUSTOM)return {profile:null,custom:[]};const custom=p.custom.map(x=>{if(!exact(x,['name','profile'])||typeof x.name!=='string'||!x.name.trim()||x.name.length>40)throw Error('Invalid preset');return {name:x.name,profile:check(x.profile)};});return {profile:p.profile?check(p.profile):null,custom};}catch{return {profile:null,custom:[]};}}
  function save(profile,custom){if(profile)profile=check(profile);if(!Array.isArray(custom)||custom.length>MAX_CUSTOM)throw Error('Local brush collection limit exceeded.');const names=new Set(),next={profile,custom:custom.map(x=>{if(!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>40||/[\u0000-\u001f\u007f]/.test(x.name))throw Error('Invalid preset name.');const name=x.name.trim(),key=name.toLowerCase();if(names.has(key))throw Error('Duplicate preset name.');names.add(key);return {name,profile:check(x.profile)};})};root.localStorage.setItem(STORE,JSON.stringify(next));return next;}
- const api=Object.freeze({MAX_DABS,MAX_PIXELS,MAX_CUSTOM,TIPS,TEXTURES,defaults,recipeDefaults,checkRecipe,random,textureAlpha,maskFromRGBA,dab,check,copy,presets,response,widthAt,flowAt,diameter,pad,samples,paint,read,save});
+ const api=Object.freeze({MAX_DABS,MAX_PIXELS,MAX_CUSTOM,TIPS,TEXTURES,defaults,recipeDefaults,strokeDefaults,upgradeRecipe,checkRecipe,smoothPath,tangentSamples,random,textureAlpha,maskFromRGBA,dab,check,copy,presets,response,widthAt,flowAt,diameter,pad,samples,paint,read,save});
  root.MangoBrushV0725=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
