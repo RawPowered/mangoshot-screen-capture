@@ -1,7 +1,9 @@
-# MangoShot Art Studio Pro 2027 — Precision Interaction v0.9.4
+# MangoShot Art Studio Pro 2027 — Contextual Workspace v0.9.5
 
-[Download MangoShot-v0.9.4-Art-Studio-Pro-2027-Precision-Interaction-Overlay.zip](./MangoShot-v0.9.4-Art-Studio-Pro-2027-Precision-Interaction-Overlay.zip)
+[Download MangoShot-v0.9.5-Art-Studio-Pro-2027-Contextual-Workspace-Overlay.zip](./MangoShot-v0.9.5-Art-Studio-Pro-2027-Contextual-Workspace-Overlay.zip)
 
-**Development overlay for v0.9.3 only.** Back up projects and the unpacked installation, extract at the extension root, reload. Not a standalone installer. Includes numerical wheel/scrub controls, canvas navigation, optional Creative shortcut profile and interaction preferences. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/b9628f78e1d0171edc287d3a6b1668d2a353be01/docs/ART-STUDIO-PRO-2027-PRECISION-INTERACTION.md).
+**Development preview; exact v0.9.4 baseline only.** Back up projects and the unpacked installation. Extract over the extension root and reload. Apply the v0.9.4 overlay first if needed. Not a standalone installer.
 
-Syntax, numeric/zoom/profile checks and ZIP CRC passed. Windows/browser/Wacom tests pending. No new permissions or native executable.
+Contextual toolbar with real control forwarding, numerical wheel/scrub integration, primary/secondary color swatches, X swap and D reset, locked layer safeguards. See [implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/f679f6ea303b6beaa82e9f30dbcd5c91d23b603d/docs/ART-STUDIO-PRO-2027-CONTEXTUAL-WORKSPACE.md).
+
+Checks passed: syntax, context/palette model, profile migration and ZIP CRC. Browser and Windows visual qualification pending. No new permissions or document schema.
