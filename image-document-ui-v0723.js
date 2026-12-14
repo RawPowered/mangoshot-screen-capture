@@ -30,10 +30,10 @@
     status.textContent='Encoding embedded assets…';await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     const n=nameInput.value.trim(),p=H.save(active.stamp,n),blob=new Blob([JSON.stringify(p)],{type:'application/json'});
     if(blob.size>C.MAX_FILE)throw Error('Encoded project exceeds 96 MiB.');
-    download(blob,n.replace(/[^a-zA-Z0-9 _.-]/g,'_').slice(0,100)+'.mangoimage');name=n;status.textContent='Saved editable project locally.';
+    download(blob,n.replace(/[^a-zA-Z0-9 _.-]/g,'_').slice(0,100)+'.mangoimage');name=n;root.MangoArtDocumentWorkspace?.refresh();status.textContent='Saved editable project locally.';
    }else{
     const file=fileInput.files[0];if(!file||file.size<2||file.size>C.MAX_FILE)throw Error('Project file must be under 96 MiB.');
-    status.textContent='Validating and decoding project…';const p=JSON.parse(await file.text()),result=await H.open(p,active.stamp);name=result.name;status.textContent='Opened '+result.layers+' editable layers.';working=false;dialog.close();
+    status.textContent='Validating and decoding project…';const p=JSON.parse(await file.text()),result=await H.open(p,active.stamp);name=result.name;root.MangoArtDocumentWorkspace?.refresh();status.textContent='Opened '+result.layers+' editable layers.';working=false;dialog.close();
    }
   }catch(e){status.textContent=String(e.message||e);}
   finally{working=false;sync();refresh();}
@@ -73,5 +73,5 @@
  if(list)new MutationObserver(records=>{if(records.some(r=>r.target===list))queue();}).observe(list,{childList:true});
  const state=by('status');if(state)new MutationObserver(queue).observe(state,{childList:true});
  for(const e of ['click','input','change','pointerup'])d.addEventListener(e,queue,true);
- root.MangoImageDocumentUIV0723=Object.freeze({show,refresh});refresh();
+ root.MangoImageDocumentUIV0723=Object.freeze({show,refresh,name:()=>name});refresh();
 })(typeof globalThis!=='undefined'?globalThis:this);

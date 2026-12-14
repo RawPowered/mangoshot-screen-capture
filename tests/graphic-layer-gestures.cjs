@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
-const ctx={Math,JSON,Date,Number};ctx.globalThis=ctx;
+const globalListeners=new Map();const ctx={Math,JSON,Date,Number,addEventListener(type,fn){globalListeners.set(type,fn);}};ctx.globalThis=ctx;
 vm.runInNewContext(source('layer-timeline-ops.js'),ctx);
 const Ops=ctx.MangoLayerOps;
 const layer=(id,start,end,track=2)=>({id,name:id,kind:'text',text:id,start,end,track,visible:true,locked:false,
