@@ -1,7 +1,7 @@
 /* Contextual professional layer operators; no separate document state. */
 (function(root){'use strict';const d=root.document,H=root.MangoArtStackHost,C=root.MangoArtStack;if(!H||!C)return;
 const by=id=>d.getElementById(id),box=by('art-stack-controls'),fill=by('art-fill-kind'),adjust=by('art-adjust-kind'),amount=by('art-adjust-value'),opacity=by('art-adjust-opacity'),clip=by('art-clip-base'),note=by('art-stack-note'),specs=root.MangoCompositorV0714.specs;
-let selected=null;
+let selected=null,recipeSignature='';
 function options(select,values){select.replaceChildren();for(const [id,name] of values){const o=d.createElement('option');o.value=id;o.textContent=name;select.append(o);}}
 options(adjust,C.kinds.map(x=>[x,specs[x].label]));
 function setup(reset=false){const s=specs[adjust.value];amount.min=s.min;amount.max=s.max;amount.step=s.step;if(reset)amount.value=s.initial;}
@@ -14,7 +14,7 @@ by('art-fill-update').onclick=()=>invoke(s=>H.updateFill(fillValue(),s));
 by('art-adjust-add').onclick=()=>invoke(s=>H.addAdjustment(adjustValue(),Number(opacity.value)/100,s));
 by('art-adjust-update').onclick=()=>invoke(s=>H.updateAdjustment(adjustValue(),Number(opacity.value)/100,s));
 by('art-clip-apply').onclick=()=>invoke(s=>H.clip(clip.value||null,s));
-function refresh(){const s=H.state(),l=s.selected;if(!box)return;const fresh=selected!==l?.id;selected=l?.id||null;const editable=s.ready&&!!l&&!l.locked;
+function refresh(){const s=H.state(),l=s.selected;if(!box)return;const signature=JSON.stringify([l?.id,l?.artFill,l?.artAdjustment,l?.clipBase,l?.artAdjustment?l.opacity:null]),fresh=selected!==(l?.id||null)||recipeSignature!==signature;selected=l?.id||null;recipeSignature=signature;const editable=s.ready&&!!l&&!l.locked;
 by('art-fill-add').disabled=!s.ready;by('art-fill-update').disabled=!editable||!l?.artFill;by('art-adjust-add').disabled=!s.ready||s.mode!=='layers';by('art-adjust-update').disabled=!editable||!l?.artAdjustment;
 if(fresh&&l?.artFill){const f=l.artFill;fill.value=f.kind;for(let i=0;i<3;i++)by(['art-fill-a','art-fill-b','art-fill-c'][i]).value=f.colors[i];by('art-fill-mid').value=f.midpoint*100;by('art-fill-angle').value=f.angle;}
 if(fresh&&l?.artAdjustment){adjust.value=l.artAdjustment.kind;setup();amount.value=l.artAdjustment.value;opacity.value=Math.round((l.opacity??1)*100);}

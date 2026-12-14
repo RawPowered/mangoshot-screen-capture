@@ -1043,7 +1043,7 @@ function renderStrokeList(){
    icon(grip,'grip');icon(eye,stroke.visible===false?'eye-off':'eye');icon(lock,stroke.locked?'lock':'unlock');icon(edit,'more');icon(remove,'trash');
    const n=document.createElement('span');n.className='ts-layer-name-v0711';n.textContent=name;title.replaceChildren(MangoIconsV079.svg(stroke.type==='image'?'image':stroke.type==='text'?'text':vectorCore?.isVector?.(stroke)?'rectangle':'pen',14),n);
   }
-  if(stroke.artFill||stroke.artAdjustment||stroke.clipBase){const badge=document.createElement('span');badge.className='art-layer-badge';badge.textContent=stroke.artAdjustment?'FX':stroke.artFill?'FILL':'CLIP';badge.title=stroke.clipBase?'Alpha clipping reference':'Editable professional layer';title.append(badge);}
+  if(stroke.artFill||stroke.artAdjustment||stroke.clipBase){const badge=document.createElement('span');badge.className='art-layer-badge';badge.textContent=stroke.artAdjustment?'FX':stroke.artFill?(stroke.clipBase?'FILL · CLIP':'FILL'):'CLIP';badge.title=stroke.clipBase?'Alpha clipping reference':'Editable professional layer';title.append(badge);}
   row.append(grip,eye,title,lock,edit,remove);
   list.append(row);
  }

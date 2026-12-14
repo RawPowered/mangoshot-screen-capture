@@ -10,3 +10,5 @@ Exact baseline da73262108f5c9f070be788e0685b8efe412700f. Adds stable art-stack-e
 
 ## Qualification
 Run tests/art-stack-engine.cjs and tests/art-stack-engine.browser.cjs in full source. Test real Windows Chrome/Edge with 4K, opacity/alpha, nested groups, font startup, crop export and prior regressions. Local source/model checks and archive checks are not Windows/browser qualification. Development overlay only; back up projects and v0.9.2 installation before extracting at extension root.
+
+The layer inspector reloads committed operator recipes on undo/redo or selection changes; pending control edits are not applied until the explicit command. This pass uses JavaScript/Canvas2D because these operations must share the existing reference renderer. A Rust/WASM or GPU implementation requires a separate measured parity gate.
