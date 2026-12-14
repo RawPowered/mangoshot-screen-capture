@@ -1,7 +1,7 @@
 {
-  "version": "0.9.9",
+  "version": "0.9.10",
   "baseline": "0.9.0",
-  "source": "bdcd893541cb72719d590a238a1f3f026c4831fc",
+  "source": "3e1add9a78bb333444f6ae7ec69bf653c00c4cc8",
   "baselineCommit": "7089b8507a046e6a059a38ba3a8cbf2e094e2144",
   "type": "cumulative development overlay",
   "nativeBinaryIncluded": false,
@@ -11,12 +11,10 @@
     "editorScriptPaths": 87,
     "editorStylesheetPaths": 43,
     "requiredModuleMappings": 28,
-    "fixedRailEntries": 18,
-    "coreDirectoryEntries": 50,
-    "activeVariants": "passed",
-    "draftGuards": "passed",
-    "contextRouting": "passed",
-    "search": "passed",
+    "brushProfiles": 28,
+    "shapeRecipes": 27,
+    "sharedDockMarkup": "static passed",
+    "previewScheduling": "static passed",
     "zipCRC": "passed",
     "browser": "not run"
   },
@@ -65,9 +63,9 @@
     },
     {
       "path": "art-library-ui.js",
-      "gitBlob": "5c9545dbcc2bd8bbdebd31921accbf21d531b187",
-      "bytes": 7844,
-      "crc32": "bed1cdae"
+      "gitBlob": "79de21d31b18c1673010cd3543796771379a49a2",
+      "bytes": 13745,
+      "crc32": "7927022d"
     },
     {
       "path": "art-loader.js",
@@ -101,9 +99,9 @@
     },
     {
       "path": "art-studio-pro.css",
-      "gitBlob": "1fd2c5354b8ef1d78bb9bc4e2c916c9ea6284d9e",
-      "bytes": 22004,
-      "crc32": "b59a48f6"
+      "gitBlob": "31db490eef037b7b435dd294f6637c06724dd19a",
+      "bytes": 26207,
+      "crc32": "15ce2ed3"
     },
     {
       "path": "art-system-fonts.js",
@@ -172,6 +170,12 @@
       "crc32": "416eea66"
     },
     {
+      "path": "docs/ART-STUDIO-PRO-2027-DOCKED-COLLECTIONS.md",
+      "gitBlob": "98576b6a80227500206c31e638957c42d611b0aa",
+      "bytes": 1416,
+      "crc32": "04269a47"
+    },
+    {
       "path": "docs/ART-STUDIO-PRO-2027-DOCUMENT-ENGINE.md",
       "gitBlob": "de08b9d2e0747db72d915148a38a305ca3efc7c6",
       "bytes": 2715,
@@ -209,15 +213,15 @@
     },
     {
       "path": "editor.html",
-      "gitBlob": "2c63d985f984b0e0865f140d1b7e148967daa636",
-      "bytes": 67918,
-      "crc32": "58a8871e"
+      "gitBlob": "f28ead7c71d4efdf2ddb0781afb4f2aa0aa15943",
+      "bytes": 68791,
+      "crc32": "843d0161"
     },
     {
       "path": "editor.js",
-      "gitBlob": "013122ef42857ba2ee71a67f6c6f1a4b2a53bb71",
-      "bytes": 167840,
-      "crc32": "bd007e4f"
+      "gitBlob": "6f53b994254c98feb4519a7a7e0886e68425cd1f",
+      "bytes": 168035,
+      "crc32": "09c7f799"
     },
     {
       "path": "image-canvas-viewport-v071.js",
@@ -251,9 +255,9 @@
     },
     {
       "path": "manifest.json",
-      "gitBlob": "1ec6d7f56d8a8a204e82f2a314bacbec1355aa32",
+      "gitBlob": "7d608ec5634720a583c01b1d9c5dd61e7dd672b8",
       "bytes": 1198,
-      "crc32": "1e11c88e"
+      "crc32": "7bd48a9f"
     },
     {
       "path": "shortcut-core-v0617.js",
@@ -310,6 +314,12 @@
       "crc32": "2345a871"
     },
     {
+      "path": "tests/art-library-dock.browser.cjs",
+      "gitBlob": "17178e595b5b330ac4b72154c8ad4cd21c7f9bba",
+      "bytes": 2206,
+      "crc32": "12e70032"
+    },
+    {
       "path": "tests/art-library.browser.cjs",
       "gitBlob": "85c669d2090e973d623e8e76e274beea25cb58d7",
       "bytes": 1819,
@@ -353,9 +363,9 @@
     },
     {
       "path": "tests/art-tool-organizer.browser.cjs",
-      "gitBlob": "baef16a4e67b85295f654672f4283881808f41e9",
-      "bytes": 2187,
-      "crc32": "4f28ef3f"
+      "gitBlob": "f5d16ea0355c267e7edd3004032a1169aff28c56",
+      "bytes": 2192,
+      "crc32": "9973fc8c"
     },
     {
       "path": "tests/art-vector-core.cjs",
