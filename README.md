@@ -1,9 +1,9 @@
-# MangoShot Art Studio Pro 2027 — Bezier foundation v0.9.7
+# MangoShot Art Studio Pro 2027 — Creative libraries v0.9.8
 
-[Download MangoShot-v0.9.7-Art-Studio-Pro-2027-Bezier-Cumulative.zip](./MangoShot-v0.9.7-Art-Studio-Pro-2027-Bezier-Cumulative.zip)
+[Download MangoShot-v0.9.8-Art-Studio-Pro-2027-Creative-Libraries-Cumulative.zip](./MangoShot-v0.9.8-Art-Studio-Pro-2027-Creative-Libraries-Cumulative.zip)
 
-Cumulative development overlay for v0.9.0 and later Art Studio preview overlays. Back up projects and the existing unpacked extension; extract at the root containing manifest.json, replace files, reload and reopen Art Studio. Includes previous startup repair and both MangoArtStack files. [Complete source archive](https://github.com/RawPowered/mangoshot-screen-capture/archive/4f9a1b5f0b2bef302e7a6af7a4937e4dd32c089d.zip).
+Cumulative development overlay for v0.9.0 and later Art Studio preview overlays. Back up projects and existing unpacked extension; extract at root containing manifest.json, replace files, reload and reopen. Includes both MangoArtStack files and all prior Art Studio changes. [Complete source archive](https://github.com/RawPowered/mangoshot-screen-capture/archive/bd3136e5983e978bbdb93cdf8b3a3097dc2b601d.zip).
 
-New editable cubic paths, anchor/handle drafts, shape-preserving midpoint split, open/closed paths, v16 project schema and opt-in Compact controls. Use Bézier and Nodes in contextual toolbar. Rotated paths must be reset before editing nodes. Older readers reject v16. No new permissions or binaries.
+28 validated brush presets, existing custom presets, 27 editable shapes, rendered thumbnails, search/category/favorites/recent, pinned Brushes/Shapes (Shift+B / Shift+R), grouped shelf and compact default. Full options restores old control row. Brush tips are existing round/chisel/square profiles; not a new texture engine. 16 added shapes are editable Bézier paths; 11 original shape tools support drag drawing. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/bd3136e5983e978bbdb93cdf8b3a3097dc2b601d/docs/ART-STUDIO-PRO-2027-CREATIVE-LIBRARIES.md).
 
-49 cumulative files, 83 editor script references, 24 required module mappings. Syntax, geometry, sampled split accuracy, mock Canvas path integration, profile and ZIP CRC passed. Browser/Windows runtime tests not executed. [Implementation notes](https://github.com/RawPowered/mangoshot-screen-capture/blob/4f9a1b5f0b2bef302e7a6af7a4937e4dd32c089d/docs/ART-STUDIO-PRO-2027-BEZIER.md).
+54 cumulative files, 85 script references, 26 required module mappings. Syntax, 28 profile/sample tests, 27 geometry/mock-path tests, filters, keymap and ZIP CRC passed. Browser/Windows runtime and visual testing pending.
