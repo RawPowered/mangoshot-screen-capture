@@ -275,3 +275,26 @@ body.studio-image.art-clean-shell #art-library-dock:has(#art-library-shape-tab[a
 body.studio-image.art-clean-shell #art-library-dock #art-library-grid{overflow:auto;min-height:45px}
 
 body.studio-image.art-clean-shell #image-shape-style:is([data-shape-kind=arrow],[data-shape-kind=line]) label:has(:is(#image-shape-fill,#image-shape-fill-enabled)){display:none!important}
+
+/* v0.9.25: presets own the dock; settings and collections are mutually exclusive pages. */
+#art-library-grid[hidden],#art-brush-packs[hidden],#art-library-configure[hidden],#art-library-packs[hidden]{display:none!important}
+body.studio-image.art-clean-shell #art-library-dock:not([hidden]){flex:0 1 46%;min-height:min(240px,45dvh);max-height:52%;padding:5px}
+body.studio-image.art-clean-shell #art-library-dock #art-library-content{min-height:0;overflow:auto;overscroll-behavior:contain}
+body.studio-image.art-clean-shell #art-library-dock #art-library-grid{flex:1 0 95px;min-height:95px;grid-auto-rows:max-content;align-items:start}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-card{min-height:0;align-self:start;overflow:hidden}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-preview{position:relative;min-height:56px;height:auto;max-height:none;overflow:visible;padding:5px 23px 5px 5px!important}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-preview canvas{display:block;flex:none;max-width:100%;height:32px;object-fit:contain}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-preview strong{display:block;line-height:1.25;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-brush-list .art-lib-preview{min-height:42px;grid-template-columns:minmax(40px,40%) minmax(0,1fr)}
+body.studio-image.art-clean-shell #art-library-dock .art-lib-brush-list .art-lib-preview canvas{height:30px!important}
+body.studio-image.art-clean-shell #art-library-content:not([data-art-library-page=presets])>.art-lib-toolbar{display:none}
+body.studio-image.art-clean-shell #art-library-content:not([data-art-library-page=presets])>.art-library-quick>:not(#art-library-configure):not(#art-library-packs){display:none}
+body.studio-image.art-clean-shell #art-library-content[data-art-library-page=settings] #art-brush-quick{flex:1 0 auto;max-height:none}
+body.studio-image.art-clean-shell #art-library-content[data-art-library-page=settings] #art-brush-live-preview{display:block;height:34px}
+#art-brush-packs{display:grid;flex:1 0 auto;gap:6px;padding:7px 5px;font-size:11px;align-content:start}
+#art-brush-packs p{margin:0;color:var(--carbon-secondary,#a9b4bf);line-height:1.4}
+#art-brush-packs label{display:grid;gap:3px}
+#art-brush-packs input,#art-brush-packs select{min-width:0;width:100%;box-sizing:border-box;min-height:28px}
+#art-brush-packs button{min-height:28px;font-size:11px}
+.art-pack-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#art-pack-status{overflow-wrap:anywhere}

@@ -1,7 +1,7 @@
 /* Precision Brush Studio. Local deterministic pressure response and bounded dab rendering.
  * Legacy strokes without a brush profile continue through the original pen renderer. */
 (function(root){'use strict';
- const MAX_DABS=8192,MAX_PIXELS=16000000,STORE='MangoShotBrushV0725',TIPS=['round','chisel','square'];
+ const MAX_DABS=8192,MAX_PIXELS=16000000,MAX_CUSTOM=128,STORE='MangoShotBrushV0725',TIPS=['round','chisel','square'];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const finite=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
  const copy=v=>JSON.parse(JSON.stringify(v));
@@ -78,8 +78,8 @@
   ctx.save();try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=clamp(l.opacity??1,0,1)*(l.type==='highlighter'?.27:1);ctx.drawImage(c,r.left,r.top);}finally{ctx.restore();}
   return true;
  }
- function read(){try{const p=JSON.parse(root.localStorage.getItem(STORE)||'null');if(!p||!exact(p,['profile','custom'])||!Array.isArray(p.custom)||p.custom.length>12)return {profile:null,custom:[]};const custom=p.custom.map(x=>{if(!exact(x,['name','profile'])||typeof x.name!=='string'||!x.name.trim()||x.name.length>40)throw Error('Invalid preset');return {name:x.name,profile:check(x.profile)};});return {profile:p.profile?check(p.profile):null,custom};}catch{return {profile:null,custom:[]};}}
- function save(profile,custom){if(profile)profile=check(profile);const next={profile,custom:custom.map(x=>({name:x.name,profile:check(x.profile)}))};root.localStorage.setItem(STORE,JSON.stringify(next));return next;}
- const api=Object.freeze({MAX_DABS,MAX_PIXELS,TIPS,defaults,check,copy,presets,response,widthAt,flowAt,diameter,pad,samples,paint,read,save});
+ function read(){try{const p=JSON.parse(root.localStorage.getItem(STORE)||'null');if(!p||!exact(p,['profile','custom'])||!Array.isArray(p.custom)||p.custom.length>MAX_CUSTOM)return {profile:null,custom:[]};const custom=p.custom.map(x=>{if(!exact(x,['name','profile'])||typeof x.name!=='string'||!x.name.trim()||x.name.length>40)throw Error('Invalid preset');return {name:x.name,profile:check(x.profile)};});return {profile:p.profile?check(p.profile):null,custom};}catch{return {profile:null,custom:[]};}}
+ function save(profile,custom){if(profile)profile=check(profile);if(!Array.isArray(custom)||custom.length>MAX_CUSTOM)throw Error('Local brush collection limit exceeded.');const names=new Set(),next={profile,custom:custom.map(x=>{if(!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>40||/[\u0000-\u001f\u007f]/.test(x.name))throw Error('Invalid preset name.');const name=x.name.trim(),key=name.toLowerCase();if(names.has(key))throw Error('Duplicate preset name.');names.add(key);return {name,profile:check(x.profile)};})};root.localStorage.setItem(STORE,JSON.stringify(next));return next;}
+ const api=Object.freeze({MAX_DABS,MAX_PIXELS,MAX_CUSTOM,TIPS,defaults,check,copy,presets,response,widthAt,flowAt,diameter,pad,samples,paint,read,save});
  root.MangoBrushV0725=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

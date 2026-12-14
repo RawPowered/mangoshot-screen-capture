@@ -15,6 +15,7 @@ class FakeElement{
  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
  fire(type,e={}){for(const fn of this.listeners[type]||[])fn(e);}
  append(...children){this.children.push(...children);}
+ prepend(...children){this.children.unshift(...children);}
  appendChild(child){this.children.push(child);return child;}
  replaceChildren(...children){this.children=[...children];}
  remove(){}

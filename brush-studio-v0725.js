@@ -79,7 +79,7 @@
  enable.addEventListener('change',()=>{isEnabled=enable.checked;sync();schedule();});
  mode.addEventListener('change',()=>loadMode());
  custom.addEventListener('change',()=>{if(custom.value!==''){profile=B.copy(customs[Number(custom.value)].profile);isEnabled=true;name.value=customs[Number(custom.value)].name;}sync();schedule();});
- function savePreset(){if(!isEnabled)return;const n=name.value.trim();if(!n){status.textContent='Enter a preset name.';return;}const i=customs.findIndex(p=>p.name.toLowerCase()===n.toLowerCase());if(i<0&&customs.length>=12){status.textContent='Use at most 12 local presets.';return;}
+ function savePreset(){if(!isEnabled)return;const n=name.value.trim();if(!n){status.textContent='Enter a preset name.';return;}const i=customs.findIndex(p=>p.name.toLowerCase()===n.toLowerCase());if(i<0&&customs.length>=B.MAX_CUSTOM){status.textContent='Use at most '+B.MAX_CUSTOM+' local presets.';return;}
   const next=customs.slice(),entry={name:n,profile:B.copy(profile)};if(i>=0)next[i]=entry;else next.push(entry);
   try{B.save(H.state().preference,next);customs=next;options();custom.value=String(i>=0?i:next.length-1);sync();status.textContent='Preset saved locally.';}catch(e){status.textContent=e.message;}}
  function removePreset(){if(custom.value==='')return;const next=customs.filter((_,i)=>i!==Number(custom.value));try{B.save(H.state().preference,next);customs=next;options();name.value='';sync();status.textContent='Preset removed.';}catch(e){status.textContent=e.message;}}
