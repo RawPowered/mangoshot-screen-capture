@@ -87,6 +87,14 @@
   if(k==='star'){poly(v.starPoints,v.starInner);return true;}
   return false;
  }
+ function arrowSegments(s){
+  const a=s.points[0],z=s.points.at(-1),v=style(s),distance=Math.hypot(z.x-a.x,z.y-a.y);
+  if(distance<=1e-9||v.arrowHead==='none')return [];
+  const len=Math.min(Math.max(10,v.strokeWidth*4),distance*(v.arrowHead==='both'?.45:.8));
+  const head=(from,to)=>{const theta=Math.atan2(to.y-from.y,to.x-from.x);return [{x:to.x-len*Math.cos(theta-.5),y:to.y-len*Math.sin(theta-.5)},to,{x:to.x-len*Math.cos(theta+.5),y:to.y-len*Math.sin(theta+.5)}];};
+  return [...(['start','both'].includes(v.arrowHead)?[head(z,a)]:[]),...(['end','both'].includes(v.arrowHead)?[head(a,z)]:[])];
+ }
+ function segmentDistance(a,z,x,y){const dx=z.x-a.x,dy=z.y-a.y,d=dx*dx+dy*dy,t=d>0?clamp(((x-a.x)*dx+(y-a.y)*dy)/d,0,1):0;return Math.hypot(x-a.x-dx*t,y-a.y-dy*t);}
  function paint(ctx,s){
   if(!isVector(s)||s.visible===false)return false;
   const v=style(s),k=kindOf(s);
@@ -99,12 +107,7 @@
   if(v.fillEnabled&&!['line','arrow'].includes(k)&&(k!=='bezier'||s.pathClosed))ctx.fill();
   ctx.stroke();
   if(k==='arrow'&&v.arrowHead!=='none'){
-   const a=s.points[0],z=s.points.at(-1),len=Math.max(10,v.strokeWidth*4);
-   const head=(from,to)=>{const theta=Math.atan2(to.y-from.y,to.x-from.x);
-    ctx.beginPath();ctx.moveTo(to.x-len*Math.cos(theta-.5),to.y-len*Math.sin(theta-.5));
-    ctx.lineTo(to.x,to.y);ctx.lineTo(to.x-len*Math.cos(theta+.5),to.y-len*Math.sin(theta+.5));ctx.stroke();};
-   if(v.arrowHead==='start'||v.arrowHead==='both')head(z,a);
-   if(v.arrowHead==='end'||v.arrowHead==='both')head(a,z);
+   ctx.setLineDash?.([]);for(const [left,tip,right] of arrowSegments(s)){ctx.beginPath();ctx.moveTo(left.x,left.y);ctx.lineTo(tip.x,tip.y);ctx.lineTo(right.x,right.y);ctx.stroke();}
   }
   ctx.restore();return true;
  }
@@ -114,9 +117,7 @@
   if(s.kind==='bezier')return root.MangoArtVector.hit(s.points,s.pathClosed,x,y,p,style(s).fillEnabled);
   if(['spatial','scene'].includes(s.callout3d?.mode))return root.MangoSpatialRendererV0730.hit(s.callout3d,b,x,y,pad);
   if(kindOf(s)==='line'||kindOf(s)==='arrow'){
-   const a=s.points[0],z=s.points.at(-1),dx=z.x-a.x,dy=z.y-a.y;
-   const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/Math.max(1,dx*dx+dy*dy),0,1);
-   return Math.hypot(x-(a.x+dx*t),y-(a.y+dy*t))<=p;
+   const a=s.points[0],z=s.points.at(-1);return segmentDistance(a,z,x,y)<=p||kindOf(s)==='arrow'&&arrowSegments(s).some(([l,t,r])=>segmentDistance(l,t,x,y)<=p||segmentDistance(t,r,x,y)<=p);
   }
   return x>=b.x-p&&y>=b.y-p&&x<=b.x+b.width+p&&y<=b.y+b.height+p+(kindOf(s)==='speech-bubble'?b.height*.25:0);
  }
@@ -130,5 +131,5 @@
    y:to.y+(p.y-from.y)*to.height/from.height}));
   return {...s,points};
  }
- root.MangoImageVectorV0615={kinds,labels,defaults,isVector,kindOf,bounds,style,make,path,paint,hit,translate,resized};
+ root.MangoImageVectorV0615={kinds,labels,defaults,isVector,kindOf,bounds,style,make,path,paint,hit,translate,resized,arrowSegments,segmentDistance};
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1077,18 +1077,20 @@ const toolControlFields=[
  ['image-shape-line-style','lineStyle'],['image-shape-radius','cornerRadius'],
  ['image-shape-points','starPoints'],['image-shape-heads','arrowHead']
 ];
+function cleanVectorWorkflow(){return !!document.body?.classList?.contains('art-clean-shell')&&!document.body?.classList?.contains('art-animation-workspace');}
+function vectorEditTarget(){return !cleanVectorWorkflow()||tool.value==='select'?selectedAnyStroke():null;}
 function currentVectorSettings(){
- const selected=selectedAnyStroke();
+ const selected=vectorEditTarget();
  if(vectorCore?.isVector?.(selected))return {...vectorCore.style(selected)};
  const stored=toolStyles.get(tool.value)||{};
  const vector=vectorCore?.defaults?.()||{};
  return {...vector,...stored,stroke:color.value,
-  strokeWidth:Number(size.value)*(ink.width/(ink.getBoundingClientRect?.().width||ink.width)||1),
+  strokeWidth:cleanVectorWorkflow()?vectorCore.style({size:Number(size.value)}).strokeWidth:Number(size.value)*(ink.width/(ink.getBoundingClientRect?.().width||ink.width)||1),
   opacity:Number(document.getElementById('image-tool-opacity')?.value||100)/100};
 }
 function syncVectorControls(){
  if(!vectorCore)return;
- const selected=selectedAnyStroke(),vSelected=vectorCore.isVector(selected)?selected:null;
+ const selected=vectorEditTarget(),vSelected=vectorCore.isVector(selected)?selected:null;
  const currentTool=vSelected?vectorCore.kindOf(vSelected):tool.value;
  const isVector=currentTool==='bezier'||vectorCore.kinds.includes(currentTool);
  const toolName=document.getElementById('image-active-tool-name');
@@ -1102,7 +1104,7 @@ function syncVectorControls(){
   currentTool.startsWith('mask-')?'Brush controls are in Mask':'Draw directly on the screenshot';
  if(toolStatus)toolStatus.textContent=vSelected?'VECTOR LAYER':'ACTIVE · '+name.toUpperCase();
  const gallery=document.getElementById('image-vector-library');
- if(gallery)gallery.hidden=!!vSelected?false:!isVector;
+ if(gallery)gallery.hidden=cleanVectorWorkflow()||(!vSelected&&!isVector);
  for(const button of document.querySelectorAll?.('[data-vector-kind]')||[]){
   const active=button.dataset.vectorKind===currentTool;
   button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
@@ -1114,7 +1116,7 @@ function syncVectorControls(){
  for(const [id,key] of toolControlFields){
   const el=document.getElementById(id);if(!el)continue;
   // Do not replace active pencil colors unless a vector object is selected.
-  if(key==='strokeWidth'&&vSelected)el.value=String(Math.max(1,Math.round(settings.strokeWidth)));
+  if(key==='strokeWidth'&&vSelected){if(cleanVectorWorkflow())el.max='64';el.value=String(Math.max(1,Math.round(settings.strokeWidth)));}
   else if(key==='stroke'&&vSelected)el.value=settings.stroke;
   else if(key==='opacity')el.value=String(Math.round(settings.opacity*100));
   else if(!['stroke','strokeWidth'].includes(key)){
@@ -1136,7 +1138,7 @@ function syncVectorControls(){
  }
 }
 function editVectorStyle(field,value,live=false){
- const target=selectedAnyStroke(),selected=vectorCore?.isVector(target)?selectedAnyIndex():-1;
+ const target=vectorEditTarget(),selected=vectorCore?.isVector(target)?selectedAnyIndex():-1;
  if(selected>=0){
   if(target.locked)return;
   const old=vectorCore.style(target),vector={...(target.vector||{})};
@@ -1166,7 +1168,7 @@ for(const [id,field] of toolControlFields){
  const onInput=()=>{
   if(field==='stroke')color.value=el.value;
   editVectorStyle(field,value(),true);
-  if(id==='color'&&!vectorCore.isVector(selectedAnyStroke()))toolStyles.set(tool.value,{...(toolStyles.get(tool.value)||{}),stroke:el.value});
+  if(id==='color'&&!vectorCore.isVector(vectorEditTarget()))toolStyles.set(tool.value,{...(toolStyles.get(tool.value)||{}),stroke:el.value});
   if(id==='size'){}
   syncVectorControls();
  };
@@ -1180,9 +1182,7 @@ for(const [id,field] of toolControlFields){
 for(const button of document.querySelectorAll?.('[data-vector-kind]')||[]){
  button.addEventListener('click',()=>{
   if(textDraft)commitInline();
-  selectedObject=-1;
-  tool.value=button.dataset.vectorKind;
-  syncTool();syncSelectedText();switchInspectorTab('tools');
+  chooseImageTool(button.dataset.vectorKind);switchInspectorTab('tools');
   syncVectorControls();
  });
 }
@@ -1204,7 +1204,7 @@ function syncEraserControls(){
   'Whole Stroke Erase removes each touched unlocked annotation, shape or text layer. Imported images use Mask instead.';
  const slider=document.getElementById('size');
  if(slider){
-  slider.max=erasing||(document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(tool.value))?'240':'48';
+  slider.max=erasing||(cleanVectorWorkflow()&&['pen','highlighter'].includes(tool.value))?'240':cleanVectorWorkflow()&&(vectorCore?.kinds.includes(tool.value)||vectorCore?.isVector?.(vectorEditTarget()))?'64':'48';
   const value=document.getElementById('image-size-value');
   if(value)value.textContent=Math.round(Number(slider.value))+(erasing?' px diameter':' px');
  }
@@ -1222,7 +1222,7 @@ for(const button of document.querySelectorAll?.('[data-erase-mode]')||[]){
 }
 document.getElementById('image-eraser-hardness')?.addEventListener?.('input',syncEraserControls);
 document.getElementById('size')?.addEventListener?.('input',()=>{
- imageToolSizes.set(tool.value,Number(size.value));
+ if(!cleanVectorWorkflow()||tool.value!=='select')imageToolSizes.set(tool.value,Number(size.value));
  syncEraserControls();
 });
 const penDiagnostics=penInput?.createDiagnostic?.({
@@ -1242,6 +1242,7 @@ const penDiagnostics=penInput?.createDiagnostic?.({
 });
 const toolButtons=[...(document.querySelectorAll?.('[data-studio-tool]')||[])];
 function syncTool(){
+ if(cleanVectorWorkflow()&&tool.value==='select')currentImageTool='select';
  if(document.body?.dataset)document.body.dataset.maskPainting=String(tool.value==='mask-erase'||tool.value==='mask-restore');
  for(const button of toolButtons){
   const selected=button.dataset.studioTool===tool.value;
@@ -1263,11 +1264,12 @@ function chooseImageTool(name){
  globalThis.MangoArtInteraction?.flush();globalThis.MangoCanvasViewportV071?.setHand(false);
  if(textDraft)commitInline();
  if(!tool.options?.length||Array.from(tool.options).some(option=>option.value===name)){
-  if(name!==currentImageTool)imageToolSizes.set(currentImageTool,Number(size.value)||4);
+  if(name!==currentImageTool&&(!cleanVectorWorkflow()||currentImageTool!=='select'))imageToolSizes.set(currentImageTool,Number(size.value)||4);
   tool.value=name;
   if(name!==currentImageTool){
-   size.max=['erase-brush','erase-stroke','eraser'].includes(name)||(document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(name))?'240':'48';
+   size.max=['erase-brush','erase-stroke','eraser'].includes(name)||(cleanVectorWorkflow()&&['pen','highlighter'].includes(name))?'240':cleanVectorWorkflow()&&vectorCore?.kinds.includes(name)?'64':'48';
    size.value=String(imageToolSizes.get(name)??4);
+   if(cleanVectorWorkflow()&&vectorCore?.kinds.includes(name)){const pref=toolStyles.get(name)||{};if(pref.stroke)color.value=pref.stroke;const op=document.getElementById('image-tool-opacity');if(op)op.value=String(Math.round((pref.opacity??1)*100));}
    currentImageTool=name;
   }
  }
@@ -1750,7 +1752,7 @@ function finishStroke(event){
  if(active){
   const last=active.points?.at(-1)||active.points?.[0],first=active.points?.[0];
   const valid=!vectorCore?.isVector?.(active)||Math.hypot((last?.x||0)-(first?.x||0),(last?.y||0)-(first?.y||0))>=2;
-  if(valid){snapshot();strokes.push(active);selectedObject=strokes.length-1;}
+  if(valid&&(!cleanVectorWorkflow()||event.type==='pointerup')){snapshot();strokes.push(active);selectedObject=cleanVectorWorkflow()&&vectorCore?.isVector?.(active)?-1:strokes.length-1;}
   active=null;redraw();setReady(true);syncVectorControls();
  }
 }
@@ -2376,7 +2378,7 @@ globalThis.MangoArtStackHost=Object.freeze({
  updateAdjustment(a,opacity,stamp){const s=this.guard(stamp),i=selectedAnyIndex();if(!s.selected?.artAdjustment||s.selected.locked)throw Error('Select an unlocked adjustment layer.');if(!Number.isFinite(opacity)||opacity<0||opacity>1)throw Error('Opacity must be 0–100%.');const next=strokes.slice();next[i]={...next[i],artAdjustment:artStack.checkAdjustment(a,globalThis.MangoCompositorV0714),opacity};this.commit(next,i,stamp);},
  clip(id,stamp){const s=this.guard(stamp),i=selectedAnyIndex(),l=strokes[i];if(!artStack.eligible(l)||l.locked)throw Error('Select an unlocked visual layer.');if(id!==null&&!artStack.validBase(artStackNodes(),l.id,id))throw Error('Choose a lower, unclipped layer in the same group.');const next=strokes.slice(),n={...l};if(id===null)delete n.clipBase;else n.clipBase=id;next[i]=n;this.commit(next,i,stamp);}
 });
-globalThis.MangoArtContextHost=Object.freeze({state(){const l=selectedAnyStroke(),s=globalThis.MangoImageActions.state();return {...s,tool:tool.value,layer:l?{id:l.id,name:l.name||l.type,type:l.type,locked:!!l.locked,vector:!!vectorCore?.isVector?.(l),artFill:!!l.artFill}:null};},show(tab){const ui=globalThis.MangoProfessionalUIV070;if(ui&&!ui.layout().properties)ui.setLayout({properties:true});switchInspectorTab(tab);}});
+globalThis.MangoArtContextHost=Object.freeze({state(){const l=selectedAnyStroke(),s=globalThis.MangoImageActions.state();return {...s,tool:tool.value,layer:l?{id:l.id,name:l.name||l.type,type:l.type,locked:!!l.locked,vector:!!vectorCore?.isVector?.(l),artFill:!!l.artFill,kind:vectorCore?.kindOf(l)||null}:null};},show(tab){const ui=globalThis.MangoProfessionalUIV070;if(ui&&!ui.layout().properties)ui.setLayout({properties:true});switchInspectorTab(tab);}});
 globalThis.MangoArtNavigatorHost=Object.freeze({ready:()=>ready,size:()=>({width:base.width,height:base.height}),preview(q,r){if(!ready)return;q.drawImage(composedSource(),r.x,r.y,r.width,r.height);q.drawImage(ink,r.x,r.y,r.width,r.height);}});
 globalThis.MangoArtVectorHost=Object.freeze({
  state(){const s=globalThis.MangoLayerImageV0712.state(),l=selectedAnyStroke();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height,path:l?.kind==='bezier'&&effectiveLayerVisible(l)?cloneStrokes(l):null};},
@@ -2386,7 +2388,7 @@ globalThis.MangoArtLibraryHost=Object.freeze({
  state(){const s=globalThis.MangoLayerImageV0712.state(),b=globalThis.MangoBrushImageV0725.state();return {ready:s.ready&&!documentLoadPending&&!globalThis.MangoPrecisionCanvasUIV0748?.editing?.()&&!globalThis.MangoArtVectorUI?.editing()&&!globalThis.MangoPixelUIV0741?.state().mode,stamp:s.stamp,selectedBrush:!!b.selected,selectedBrushId:b.selected?.id||null,selectedBrushName:b.selected?.name||b.selected?.type||''};},
  guard(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Finish the current edit or reopen the library.');return s;},
  brush(item,selected,keep,stamp,expectedId=null){this.guard(stamp);const H=globalThis.MangoBrushImageV0725,p=H.validate(item.profile),old=precisionBrush.read(),oldWidth=Number(size.value);if(selected){const s=H.state();if(!s.selected||expectedId&&s.selected.id!==expectedId)throw Error('Select an unlocked brush stroke first.');H.applySelected(s.selected.id,p,s.stamp);}else{precisionBrush.save(p,old.custom);H.setPreference(p);chooseImageTool('pen');if(keep||item.size>0){size.value=String(Math.max(Number(size.min)||1,Math.min(Number(size.max)||240,keep?oldWidth:item.size)));size.dispatchEvent(new Event('input',{bubbles:true}));size.dispatchEvent(new Event('change',{bubbles:true}));}label('Brush ready: '+item.name);}globalThis.MangoArtLibraryUI?.refresh();},
- shape(id,draw,stamp){this.guard(stamp);const C=globalThis.MangoArtLibrary,s=C.shapes.find(x=>x.id===id);if(!s)throw Error('Unknown shape.');if(draw){if(!s.native)throw Error('This shape is inserted as editable path.');chooseImageTool(id);label('Drag on the canvas to draw '+s.name+'.');return;}if(strokes.length>=500)throw Error('Project layer limit reached.');const w=Math.max(1,Math.min(base.width,base.height)*.42),r={x:(base.width-w)/2,y:(base.height-w)/2,width:w,height:w},v={...vectorCore.defaults(),stroke:color.value,strokeWidth:Math.max(.5,Math.min(64,Number(size.value)||4)),fill:color.value,fillEnabled:!['line','arrow'].includes(id),opacity:1};const l={...C.shape(id,r,v),id:crypto.randomUUID(),name:s.name,locked:false};snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label(s.name+' inserted · editable vector · Ctrl+Z to undo.');return l.id;}
+ shape(id,draw,stamp){this.guard(stamp);const C=globalThis.MangoArtLibrary,s=C.shapes.find(x=>x.id===id);if(!s)throw Error('Unknown shape.');if(draw){if(!s.native)throw Error('This shape is inserted as editable path.');chooseImageTool(id);label('Drag on the canvas to draw '+s.name+'.');return;}if(strokes.length>=500)throw Error('Project layer limit reached.');const w=Math.max(1,Math.min(base.width,base.height)*.42),r={x:(base.width-w)/2,y:(base.height-w)/2,width:w,height:w},v=cleanVectorWorkflow()?{...vectorCore.defaults(),...(toolStyles.get(id)||{}),stroke:color.value,strokeWidth:vectorCore.style({size:imageToolSizes.get(id)??Number(size.value)}).strokeWidth,fillEnabled:!['line','arrow'].includes(id)&&(toolStyles.get(id)?.fillEnabled??false)}:{...vectorCore.defaults(),stroke:color.value,strokeWidth:Math.max(.5,Math.min(64,Number(size.value)||4)),fill:color.value,fillEnabled:!['line','arrow'].includes(id),opacity:1};const l={...C.shape(id,r,v),id:crypto.randomUUID(),name:s.name,locked:false};snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label(s.name+' inserted · editable vector · Ctrl+Z to undo.');return l.id;}
 });
 globalThis.MangoArtAnimationHost=Object.freeze({
  state(){const busy=!!(drawing||active||textDraft||dragText||dragImage||maskDraw||dragVector||entireErase||layerDrag||layerStackDrag!==null||resizeDrag||rotationDrag||appearanceGesture||batchDrag||marqueeDrag||documentLoadPending);const staged=globalThis.MangoArtVectorUI?.editing()||globalThis.MangoPrecisionCanvasUIV0748?.editing?.()||globalThis.MangoPixelUIV0741?.state().mode;return {ready:ready&&!busy&&!staged&&!cropFrame,stamp:automationRevisionV075,width:base.width,height:base.height,reason:cropFrame?'Undo the output crop before switching animation drawings.':'Finish the active edit before switching drawings.'};},

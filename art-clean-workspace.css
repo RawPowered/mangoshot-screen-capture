@@ -262,3 +262,14 @@ body.studio-image.art-clean-shell #art-library-dock .art-lib-preview strong{font
 body.studio-image.art-clean-shell #art-library-dock .art-lib-card{border-radius:4px}
 body.studio-image.art-clean-shell #art-library-dock .art-lib-preview:focus-visible{outline:2px solid var(--carbon-accent,#a4d85f);outline-offset:-2px}
 @media(max-height:730px){body.studio-image.art-clean-shell #art-library-dock .art-lib-preview canvas{height:36px}}
+
+/* v0.9.23: stop duplicating shape pickers; command overlays above inspector. */
+body.studio-image.art-clean-shell>.v06-menu-bar{position:relative;z-index:1300!important}
+body.studio-image.art-clean-shell #image-vector-library{display:none!important}
+body.studio-image.art-clean-shell #image-panel-tools #image-shape-style label{padding:4px 5px;margin:3px 0;min-height:0}
+body.studio-image.art-clean-shell #image-panel-tools #image-shape-style label:has(select){display:flex;align-items:center;gap:6px}
+body.studio-image.art-clean-shell #image-panel-tools #image-shape-style select{flex:1;min-width:0;height:28px;font-size:11px}
+body.studio-image.art-clean-shell #image-panel-tools:has(#image-shape-style:not([hidden])) :is(#image-pen-pressure-row,#image-eraser-tip-row,#pen-diagnostics){display:none!important}
+body.studio-image.art-clean-shell #draw-properties label:has(#size),body.studio-image.art-clean-shell #draw-properties label:has(#image-tool-opacity){display:grid!important;grid-template-columns:1fr 1.4fr 36px;align-items:center;gap:4px;min-height:0!important;padding:5px!important}
+body.studio-image.art-clean-shell #art-library-dock:has(#art-library-shape-tab[aria-pressed=true]){flex:0 1 42%;min-height:min(255px,43dvh);max-height:49%}
+body.studio-image.art-clean-shell #art-library-dock #art-library-grid{overflow:auto;min-height:45px}

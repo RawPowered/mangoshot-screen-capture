@@ -11,7 +11,7 @@ function context(s={}){if(!s.ready)return {kind:'empty',fields:[]};if(s.selectio
  if(s.tool==='text'||s.tool==='select'&&l?.type==='text')return {kind:'type',fields:type};
  if(s.tool?.startsWith('mask-'))return {kind:'mask',fields:mask};
  if(s.tool==='select'&&l)return {kind:l.artFill?'fill':l.vector?'vector':'transform',fields:l.vector&&!l.artFill?[...transform,...shape.filter(x=>x!=='image-tool-opacity')]:transform};
- if(vectorTools.has(s.tool))return {kind:'shape',fields:shape};
+ if(vectorTools.has(s.tool))return {kind:'shape',fields:['line','arrow'].includes(s.tool)?['color','size','image-shape-line-style',...(s.tool==='arrow'?['image-shape-heads']:[]),'image-tool-opacity']:shape};
  if(['erase-brush','erase-stroke','eraser'].includes(s.tool))return {kind:'eraser',fields:s.tool==='erase-stroke'?[]:['size']};
  if(['pen','highlighter','redact'].includes(s.tool))return {kind:'drawing',fields:drawing};
  return {kind:'select',fields:[]};
