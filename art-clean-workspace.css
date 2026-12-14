@@ -176,3 +176,38 @@ body.studio-image.art-clean-shell .ci-layer-dock-v0720:has(#art-layer-create[ope
 body.studio-image.art-clean-shell .ci-layer-dock-v0720:has(#art-layer-create[open]) #art-layer-create{flex:1 1 100%}
 .art-brush-cursor{position:fixed;pointer-events:none;z-index:80;box-sizing:border-box;border:1px solid #fff;box-shadow:0 0 0 1px #000b;max-width:none;max-height:none}
 body.studio-image.art-clean-shell.art-brush-ring-active #ink{cursor:none!important}
+
+/* v0.9.19 — iconography and a real, persistent brush configuration panel. */
+body.studio-image.art-clean-shell .art-icon-command{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+body.studio-image.art-clean-shell .art-icon-command svg{flex:none;width:15px;height:15px}
+body.studio-image.art-clean-shell .art-icon-only .art-command-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.studio-image.art-clean-shell .art-icon-only{min-width:28px;padding:3px 5px!important}
+body.studio-image:not(.art-clean-shell) .art-command-icon{display:none}
+body.studio-image.art-clean-shell .art-clean-collections button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:39px;min-height:39px!important}
+body.studio-image.art-clean-shell .art-clean-collections button svg{flex:none}
+body.studio-image.art-clean-shell .art-clean-collections button span{font-size:9px;line-height:1.1}
+body.studio-image.art-clean-shell .art-rail-variant-slot .art-rail-button{padding-right:1px!important;padding-bottom:6px!important}
+body.studio-image.art-clean-shell .art-rail-more{width:13px;min-width:13px!important;height:13px;min-height:13px!important;font-size:9px}
+body.studio-image.art-clean-shell .art-rail-button span{max-width:100%;font-size:9px}
+body.studio-image.art-clean-shell #image-panel-tools .image-active-tool{padding:5px 7px;margin:3px 0;min-height:0;gap:2px}
+body.studio-image.art-clean-shell #image-panel-tools .image-active-tool span{font-size:10px}
+body.studio-image.art-clean-shell #image-panel-tools .image-pane-title{padding:3px 0;margin:0}
+body.studio-image.art-clean-shell .art-tool-switcher{margin:4px 0;border:1px solid var(--carbon-line,#3a4248);border-radius:3px;padding:3px 6px}
+.art-tool-switcher summary{cursor:pointer;font-size:11px;color:var(--carbon-secondary,#a9b4bf)}
+body.studio-image.art-clean-shell #draw-properties>label:has(>#size),body.studio-image.art-clean-shell #draw-properties>label:has(>#image-tool-opacity){padding:4px 5px!important;margin:3px 0!important;gap:4px;display:grid;grid-template-columns:minmax(56px,auto) minmax(30px,1fr) 35px;align-items:center}
+body.studio-image.art-clean-shell #draw-properties>label>output{font-size:10px;white-space:nowrap;text-align:right}
+body.studio-image.art-clean-shell #art-brush-inspector-home #art-brush-quick{padding:6px;border:1px solid var(--carbon-line,#3a4248);border-radius:3px;margin:4px 0}
+body.studio-image.art-clean-shell #art-brush-quick{gap:5px}
+#art-brush-live-preview{display:block;width:100%;height:38px;object-fit:contain;background:repeating-conic-gradient(#353c43 0% 25%,#262d33 0% 50%) 50%/12px 12px;border:1px solid var(--carbon-line,#3a4248);border-radius:3px}
+.art-brush-quick-actions{display:flex;gap:4px}
+.art-brush-quick-actions button{flex:1;min-width:0;min-height:27px;font-size:11px;padding:3px 4px}
+.art-brush-quick-fields label select{flex:1;min-width:0;width:60px;height:26px;font-size:11px}
+.art-brush-pressure{display:flex;gap:7px;flex-wrap:wrap}
+.art-brush-pressure label{display:flex;align-items:center;gap:3px;margin:0!important;font-size:10px}
+body.studio-image.art-clean-shell #art-library-dock:has(#art-brush-quick:not([hidden])){min-height:min(295px,48dvh);max-height:57%;flex-basis:53%}
+body.studio-image.art-clean-shell #art-library-dock #art-brush-live-preview{height:27px}
+body.studio-image.art-clean-shell #art-library-dock .art-brush-quick-actions{display:none}
+body.studio-image.art-clean-shell #art-color-hub[open]{max-height:26%}
+body.studio-image.art-clean-shell #art-color-hub .art-context-palette{border-left:0;padding-left:0;gap:4px}
+body.studio-image.art-clean-shell #art-color-hub .art-context-palette input[type=color]{width:27px;height:25px}
+body.studio-image.art-clean-shell #art-color-hub .art-context-palette button{min-height:25px;height:25px;padding:3px 5px}

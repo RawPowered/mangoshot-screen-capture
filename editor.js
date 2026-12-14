@@ -1253,6 +1253,7 @@ function chooseImageTool(name){
   if(name!==currentImageTool)imageToolSizes.set(currentImageTool,Number(size.value)||4);
   tool.value=name;
   if(name!==currentImageTool){
+   size.max=document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(name)?'240':'48';
    size.value=String(imageToolSizes.get(name)??4);
    currentImageTool=name;
   }
@@ -1587,7 +1588,7 @@ ink.addEventListener('pointerdown',event=>{
   active=vectorCore.make(type,p,p,opts);
   active.size=opts.strokeWidth;
  }else{
-  active={type,points:[p],size:Number(size.value)*(ink.width/ink.getBoundingClientRect().width),
+  active={type,points:[p],size:Number(size.value)*(document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(type)?1:ink.width/ink.getBoundingClientRect().width),
    color:color.value,text:'',opacity:Number(document.getElementById('image-tool-opacity')?.value||100)/100};
   if(brushPreference&&['pen','highlighter'].includes(type)&&base.width*base.height<=precisionBrush.MAX_PIXELS)active.brush=precisionBrush.copy(brushPreference);
  }

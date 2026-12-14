@@ -20,7 +20,7 @@ function execute(id){
  if(id==='@tools'||id==='@properties'){const u=root.MangoProfessionalUIV070,k=id.slice(1);if(u)u.setLayout({[k]:!u.layout()[k]});return;}
  const node=target(id);if(node&&!node.disabled){root.MangoArtInteraction?.flush();node.click();}
 }
-for(const [name,id] of launchers){const btn=d.createElement('button');btn.type='button';btn.textContent=name;btn.dataset.artCleanTarget=id;btn.title='Open '+name.toLowerCase();section.append(btn);}
+for(const [name,id] of launchers){const btn=d.createElement('button');btn.type='button';const key={Brushes:'pen',Shapes:'rectangle',Color:'palette',Fonts:'text','All tools':'library'}[name];if(root.MangoIconsV079?.has(key))btn.append(root.MangoIconsV079.svg(key,15));const caption=d.createElement('span');caption.textContent=name;btn.append(caption);btn.dataset.artCleanTarget=id;btn.title='Open '+name.toLowerCase();btn.setAttribute('aria-label',btn.title);section.append(btn);}
 rail.append(section);
 function applyDensity(){b.classList.toggle('art-single-rail',density==='single');const n=menu.querySelector('[data-art-clean-target="@rail"]');if(n)n.textContent=density==='single'?'Two-column toolbar':'Single-column toolbar';try{root.localStorage.setItem(densityKey,density);}catch{}root.requestAnimationFrame(()=>root.dispatchEvent(new Event('resize')));}
 applyDensity();
@@ -28,7 +28,7 @@ const docStatus=d.createElement('div');docStatus.className='art-clean-document-s
 function restore(node){const mark=origins.get(node);if(mark)mark.after(node);}
 function set(on,save=true){
  if(animation)on=false;
- b.classList.toggle('art-clean-shell',on);
+ b.classList.toggle('art-clean-shell',on);const width=by('size'),tool=by('tool');if(width&&tool){width.max=on&&['pen','highlighter'].includes(tool.value)?'240':'48';root.MangoArtContextUI?.refresh();}
  if(on){menu.append(settings,copy);docStatus.append(meta,status);copy.classList.add('art-clean-copy');}
  else{for(const node of origins.keys())restore(node);copy.classList.remove('art-clean-copy');}
  if(save&&!animation)try{root.localStorage.setItem(key,on?'clean':'legacy');}catch{}

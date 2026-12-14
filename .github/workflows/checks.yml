@@ -609,7 +609,7 @@ jobs:
           retention-days: 14
 
   art-workspace-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-') || startsWith(github.ref, 'refs/heads/feature/v0.9.18-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-') || startsWith(github.ref, 'refs/heads/feature/v0.9.18-') || startsWith(github.ref, 'refs/heads/feature/v0.9.19-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
