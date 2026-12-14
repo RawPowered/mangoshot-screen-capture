@@ -1076,7 +1076,7 @@ function syncVectorControls(){
  if(!vectorCore)return;
  const selected=selectedAnyStroke(),vSelected=vectorCore.isVector(selected)?selected:null;
  const currentTool=vSelected?vectorCore.kindOf(vSelected):tool.value;
- const isVector=vectorCore.kinds.includes(currentTool);
+ const isVector=currentTool==='bezier'||vectorCore.kinds.includes(currentTool);
  const toolName=document.getElementById('image-active-tool-name');
  const toolDescription=document.getElementById('image-active-tool-desc');
  const toolStatus=document.getElementById('image-tool-status');
@@ -2368,7 +2368,7 @@ globalThis.MangoArtVectorHost=Object.freeze({
 globalThis.MangoArtLibraryHost=Object.freeze({
  state(){const s=globalThis.MangoLayerImageV0712.state(),b=globalThis.MangoBrushImageV0725.state();return {ready:s.ready&&!documentLoadPending&&!globalThis.MangoPrecisionCanvasUIV0748?.editing?.()&&!globalThis.MangoArtVectorUI?.editing(),stamp:s.stamp,selectedBrush:!!b.selected};},
  guard(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Finish the current edit or reopen the library.');return s;},
- brush(item,selected,keep,stamp){this.guard(stamp);const H=globalThis.MangoBrushImageV0725,p=H.validate(item.profile),old=precisionBrush.read();if(selected){const s=H.state();if(!s.selected)throw Error('Select an unlocked brush stroke first.');H.applySelected(s.selected.id,p,s.stamp);}else{precisionBrush.save(p,old.custom);H.setPreference(p);chooseImageTool('pen');if(!keep&&item.size>0){size.value=String(Math.max(Number(size.min)||1,Math.min(Number(size.max)||240,item.size)));size.dispatchEvent(new Event('input',{bubbles:true}));size.dispatchEvent(new Event('change',{bubbles:true}));}label('Brush ready: '+item.name);}globalThis.MangoArtLibraryUI?.refresh();},
+ brush(item,selected,keep,stamp){this.guard(stamp);const H=globalThis.MangoBrushImageV0725,p=H.validate(item.profile),old=precisionBrush.read(),oldWidth=Number(size.value);if(selected){const s=H.state();if(!s.selected)throw Error('Select an unlocked brush stroke first.');H.applySelected(s.selected.id,p,s.stamp);}else{precisionBrush.save(p,old.custom);H.setPreference(p);chooseImageTool('pen');if(keep||item.size>0){size.value=String(Math.max(Number(size.min)||1,Math.min(Number(size.max)||240,keep?oldWidth:item.size)));size.dispatchEvent(new Event('input',{bubbles:true}));size.dispatchEvent(new Event('change',{bubbles:true}));}label('Brush ready: '+item.name);}globalThis.MangoArtLibraryUI?.refresh();},
  shape(id,draw,stamp){this.guard(stamp);const C=globalThis.MangoArtLibrary,s=C.shapes.find(x=>x.id===id);if(!s)throw Error('Unknown shape.');if(draw){if(!s.native)throw Error('This shape is inserted as editable path.');chooseImageTool(id);label('Drag on the canvas to draw '+s.name+'.');return;}if(strokes.length>=500)throw Error('Project layer limit reached.');const w=Math.max(1,Math.min(base.width,base.height)*.42),r={x:(base.width-w)/2,y:(base.height-w)/2,width:w,height:w},v={...vectorCore.defaults(),stroke:color.value,strokeWidth:Math.max(.5,Math.min(64,Number(size.value)||4)),fill:color.value,fillEnabled:!['line','arrow'].includes(id),opacity:1};const l={...C.shape(id,r,v),id:crypto.randomUUID(),name:s.name,locked:false};snapshot();strokes.push(l);tool.value='select';syncTool();selectLayerAt(strokes.length-1);setReady(true);label(s.name+' inserted · editable vector · Ctrl+Z to undo.');return l.id;}
 });
 globalThis.MangoArtBoot.start(begin);

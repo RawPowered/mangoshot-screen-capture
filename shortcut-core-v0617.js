@@ -24,7 +24,7 @@
   ['arrow','Shapes','Arrow','A'],['rectangle','Shapes','Rectangle','R'],['ellipse','Shapes','Ellipse','O'],
   ['line','Shapes','Line','L'],['star','Shapes','Star','Shift+S'],['text','Tools','Text','T'],
   ['maskErase','Tools','Mask Erase','M'],['maskRestore','Tools','Mask Restore','Shift+M'],
-  ['brushLibrary','Tools','Open brush library','F7'],['shapeLibrary','Shapes','Open shape library','F8'],['bezierPath','Tools','Draw Bézier path',''],['editPathNodes','Tools','Edit path anchors',''],['swapPaintColors','Tools','Swap primary and secondary paint colors','X'],['resetPaintColors','Tools','Reset paint colors to black and white','D'],['brushSmaller','Tools','Decrease brush width','['],['brushLarger','Tools','Increase brush width',']'],
+  ['brushLibrary','Tools','Open brush library','Shift+B'],['shapeLibrary','Shapes','Open shape library','Shift+R'],['bezierPath','Tools','Draw Bézier path',''],['editPathNodes','Tools','Edit path anchors',''],['swapPaintColors','Tools','Swap primary and secondary paint colors','X'],['resetPaintColors','Tools','Reset paint colors to black and white','D'],['brushSmaller','Tools','Decrease brush width','['],['brushLarger','Tools','Increase brush width',']'],
   ['undo','Edit','Undo','Ctrl+Z'],['redo','Edit','Redo','Ctrl+Shift+Z'],
   ['redoAlternate','Edit','Redo (alternate)','Ctrl+Y'],['deleteLayer','Layer','Delete selected layer','Delete'],
   ['duplicateLayer','Layer','Duplicate selected layer','Shift+D'],
