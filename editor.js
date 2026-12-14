@@ -1908,7 +1908,7 @@ function imageCommand(id){
  const click=id=>{const b=button(id);if(!b||b.disabled)return false;b.click();return true;};
  if(id==='showShortcuts')return globalThis.MangoShortcutsV0617?.open?.()===true;
  if(id==='commandPalette')return globalThis.MangoShortcutsV0617?.openPalette?.()===true;
- if(id==='hand'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
+ if(id==='hand'){if(!ready||globalThis.MangoPrecisionCanvasUIV0748?.editing?.())return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
  if(id==='zoomIn'||id==='zoomOut'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.zoomBy(id==='zoomIn'?1:-1)===true;}
  if(id==='canvasFocus'){const H=globalThis.MangoProfessionalUIV070;if(!H)return false;const l=H.layout();if(l.tools||l.properties){artFocusLayout=l;H.setLayout({tools:false,properties:false});}else H.setLayout(artFocusLayout||{tools:true,properties:true});return true;}
  if(id==='crop')return click('pc48-crop');

@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict'),C=require('../art-interaction-core.js');require('../shortcut-core-v0617.js');const K=global.MangoShortcutCoreV0617;
 assert.equal(C.stepValue(50,1,{min:0,max:100,step:1}),51);
 assert.equal(C.stepValue(95,1,{min:0,max:100,step:1,shift:true}),100);
+assert.equal(C.stepValue(51,1,{min:0,max:100,step:1,shift:true}),61);
 assert.equal(C.stepValue(.5,-1,{min:0,max:1,step:.05}),.45);
 assert.equal(C.stepValue(.5,1,{min:0,max:1,step:.05,alt:true}),.505);
 assert.equal(C.stepValue(5,-2,{min:1,step:1}),3);

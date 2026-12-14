@@ -10,3 +10,5 @@ Baseline 0ad10cb1f96f35f6990f9fa652e755405e223e42 (v0.9.3). Source overlay, no n
 
 ## Validation
 Pure numeric/zoom tests, shortcut profile migration and syntax checks. Browser test added to exercise real extension controls and undo; not run in connector-only environment. Windows mouse/trackpad/Wacom, focus interactions, existing browser suites and actual visual qualification still required. Back up before overlaying v0.9.3.
+
+Additional interaction hardening: Shift adds ten steps without snapping the existing value; Alt fine mode is limited to fractional number fields, not range inputs; Space-pan works after pointer selection of a tool or layer without stealing keyboard Tab focus. Canvas navigation is gated during active edits, sampling and modal/crop sessions.

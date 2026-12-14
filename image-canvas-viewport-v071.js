@@ -9,7 +9,7 @@
  const C=root.MangoArtInteractionCore;
  let space=false,hand=false,drag=null,offset={x:0,y:0};
  const ready=()=>root.MangoImageActions?.state?.().ready===true&&doc.getElementById('art-startup')?.hidden!==false;
- const blocked=()=>!ready()||!!doc.querySelector('dialog[open]')||!!root.MangoPrecisionCanvasUIV0748?.editing?.();
+ const blocked=()=>!ready()||!!doc.querySelector('dialog[open]')||!!root.MangoPrecisionCanvasUIV0748?.editing?.()||root.MangoLayerImageV0712?.state?.().ready===false||body.classList.contains('ux40-sampling');
  const editable=target=>!!target?.closest?.(
   'input,textarea,select,button,a,summary,[contenteditable],[role="textbox"],[role="button"]');
  function paint(){
@@ -25,11 +25,15 @@
   if(event?.pointerId!=null&&stage.hasPointerCapture?.(event.pointerId))
    stage.releasePointerCapture?.(event.pointerId);
  }
+ let pointerFocus=null;
+ doc.addEventListener('pointerdown',e=>{pointerFocus=e.button===0?e.target.closest?.('button[data-studio-tool],button[data-ux40-tool],.image-object-select,#art-hand-toggle')||null:null;},true);
+ doc.addEventListener('focusin',e=>{if(e.target!==pointerFocus)pointerFocus=null;},true);
  doc.addEventListener('keydown',event=>{
+  if(event.key==='Tab')pointerFocus=null;
   if(blocked())return;
   if(event.key==='Escape'){end();arm(false);setHand(false);return;}
   if(event.code!=='Space'&&event.key!==' ')return;
-  if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||editable(event.target))return;
+  if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||(editable(event.target)&&event.target!==pointerFocus))return;
   event.preventDefault();arm(true);
  },true);
  doc.addEventListener('keyup',event=>{
@@ -52,7 +56,7 @@
  },true);
  for(const name of ['pointerup','pointercancel','lostpointercapture'])
   stage.addEventListener(name,end,true);
- root.addEventListener?.('blur',()=>{end();arm(false);});
+ root.addEventListener?.('blur',()=>{pointerFocus=null;end();arm(false);});
  const addZoom=(value,label,before)=>{
   if([...zoom.options].some(opt=>opt.value===value))return;
   const node=doc.createElement('option');node.value=value;node.textContent=label;

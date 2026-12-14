@@ -7,11 +7,11 @@ function stepValue(value,delta,{min=-Infinity,max=Infinity,step=1,shift=false,al
  // Alt is finer only where a fractional step is meaningful. Integer fields stay integer.
  const multiplier=shift&&!alt?10:alt&&!shift&&step<1?.1:1;
  const increment=step*multiplier,base=Number.isFinite(min)?min:0,p=Math.max(precision(step),precision(increment),Number.isFinite(base)?precision(base):0);
- const n=base+Math.round((value-base)/increment+delta)*increment;
+ const n=value+delta*increment;
  return Number(clamp(n,min,max).toFixed(p));
 }
 function wheelDelta(e){const n=Number(e.deltaY);return Number.isFinite(n)?n*(e.deltaMode===1?16:e.deltaMode===2?240:1):0;}
-function nextZoom(current,direction,steps){if(!Number.isFinite(current)||!direction||!steps.length)return current;return direction>0?(steps.find(v=>v>current+1e-6)??steps.at(-1)):([...steps].reverse().find(v=>v<current-1e-6)??steps[0]);}
+function nextZoom(current,direction,steps){if(!Number.isFinite(current)||!direction||!steps.length)return current;return direction>0?(steps.find(v=>v>current+1e-6)??current):([...steps].reverse().find(v=>v<current-1e-6)??current);}
 function anchorOffset(old,after,offset,x,y){const u=old.width?clamp((x-old.left)/old.width,0,1):.5,v=old.height?clamp((y-old.top)/old.height,0,1):.5;return {x:offset.x+old.left+old.width*u-after.left-after.width*u,y:offset.y+old.top+old.height*v-after.top-after.height*v};}
 const api=Object.freeze({stepValue,wheelDelta,nextZoom,anchorOffset});root.MangoArtInteractionCore=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
