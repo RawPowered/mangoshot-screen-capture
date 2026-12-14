@@ -44,7 +44,7 @@ assert.match(groups,/event\.key==='Escape'/,'Flyouts must support Escape');
 assert.match(groups,/event\.key==='ArrowDown'/,'Flyouts must support keyboard navigation');
 const navigation=read('image-canvas-viewport-v071.js');
 for(const marker of ['pointerdown','pointermove','pointerup','pointercancel','setPointerCapture',
- 'stopImmediatePropagation','event.button===1','space&&event.button===0','Alt + wheel']){
+ 'stopImmediatePropagation','event.button===1','(space||hand)&&event.button===0','Alt + wheel']){
  assert.ok(navigation.includes(marker),'Canvas navigation missing '+marker);
 }
 assert.ok(/availableHeight\/base\.height/.test(read('editor.js')),'Fit must account for image height');
