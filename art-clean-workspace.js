@@ -28,7 +28,7 @@ const docStatus=d.createElement('div');docStatus.className='art-clean-document-s
 function restore(node){const mark=origins.get(node);if(mark)mark.after(node);}
 function set(on,save=true){
  if(animation)on=false;
- b.classList.toggle('art-clean-shell',on);const width=by('size'),tool=by('tool');if(width&&tool){width.max=on&&['pen','highlighter'].includes(tool.value)?'240':'48';root.MangoArtContextUI?.refresh();}
+ b.classList.toggle('art-clean-shell',on);const width=by('size'),tool=by('tool');if(width&&tool){width.max=['erase-brush','erase-stroke','eraser'].includes(tool.value)||(on&&['pen','highlighter'].includes(tool.value))?'240':'48';root.MangoArtContextUI?.refresh();}
  if(on){menu.append(settings,copy);docStatus.append(meta,status);copy.classList.add('art-clean-copy');}
  else{for(const node of origins.keys())restore(node);copy.classList.remove('art-clean-copy');}
  if(save&&!animation)try{root.localStorage.setItem(key,on?'clean':'legacy');}catch{}

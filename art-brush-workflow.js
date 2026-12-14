@@ -14,7 +14,7 @@ const by=id=>d.getElementById(id),open=by('art-brush-context-open'),name=by('art
 if(!open||!panel||!hard||!flow||!legacy)return;
 const home=by('art-brush-inspector-home'),original=d.createComment('Brush configuration original dock location');panel.before(original);const spacing=by('art-brush-spacing'),tip=by('art-brush-tip'),pw=by('art-brush-pressure-width'),pf=by('art-brush-pressure-flow'),preview=by('art-brush-live-preview');let signature='',frame=0;
 const clean=()=>b.classList.contains('art-clean-shell');
-function permitted(){return clean()&&host.state().ready&&H.state().width*H.state().height<=B.MAX_PIXELS&&!d.querySelector('dialog[open]')&&((L.state().mode==='brushes'&&L.state().presentation==='dock'&&L.state().visible)||(['pen','highlighter'].includes(H.state().tool)&&!panel.hidden&&panel.parentNode===home));}
+function permitted(){const s=H.state();return clean()&&host.state().ready&&s.width*s.height<=B.MAX_PIXELS&&!d.querySelector('dialog[open]')&&((L.state().mode==='brushes'&&L.state().presentation==='dock'&&L.state().visible)||['pen','highlighter'].includes(s.tool));}
 function commit(key,value){
  root.MangoArtInteraction?.flush();
  if(!permitted())throw Error('Finish the current edit before changing the next brush.');
@@ -29,5 +29,5 @@ function refresh(){frame=0;const s=H.state(),ls=L.state(),drawing=['pen','highli
 function request(){if(!frame)frame=root.requestAnimationFrame(refresh);}
 for(const event of ['click','change','input','pointerup','keydown','focusout'])d.addEventListener(event,request,true);
 new MutationObserver(request).observe(b,{attributes:true,attributeFilter:['class']});new MutationObserver(request).observe(by('art-library-dock'),{attributes:true,attributeFilter:['hidden']});
-root.MangoArtBrushWorkflow=Object.freeze({refresh:request});request();
+root.MangoArtBrushWorkflow=Object.freeze({refresh:request,commit,permitted});request();
 })(globalThis);

@@ -1191,7 +1191,7 @@ function syncEraserControls(){
   'Whole Stroke Erase removes each touched unlocked annotation, shape or text layer. Imported images use Mask instead.';
  const slider=document.getElementById('size');
  if(slider){
-  slider.max=erasing?'240':'48';
+  slider.max=erasing||(document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(tool.value))?'240':'48';
   const value=document.getElementById('image-size-value');
   if(value)value.textContent=Math.round(Number(slider.value))+(erasing?' px diameter':' px');
  }
@@ -1253,7 +1253,7 @@ function chooseImageTool(name){
   if(name!==currentImageTool)imageToolSizes.set(currentImageTool,Number(size.value)||4);
   tool.value=name;
   if(name!==currentImageTool){
-   size.max=document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(name)?'240':'48';
+   size.max=['erase-brush','erase-stroke','eraser'].includes(name)||(document.body?.classList?.contains('art-clean-shell')&&['pen','highlighter'].includes(name))?'240':'48';
    size.value=String(imageToolSizes.get(name)??4);
    currentImageTool=name;
   }
