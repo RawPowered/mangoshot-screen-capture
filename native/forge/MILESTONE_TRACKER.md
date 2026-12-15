@@ -10,3 +10,5 @@ Initial sampler test detected a 0.000004px floating-point discrepancy for one lo
 
 - Alpha 5: corrected sampler, 13 core tests passed; Windows installer and user launch confirmed; brush lag persists. Hosted GPU smoke failed.
 - Alpha 6: exact changed-pixel bounds, region compositing, partial texture updates, first-layer row-copy fast path, one-frame presentation queue, optional no-vsync launch mode, upstream PhotoCraft review/notice; qualification pending. Native updater and GPU brush compute still outstanding.
+
+- Engine overhaul P0.1 (Alpha 6 development baseline): conservative circular scanline clipping eliminates unnecessary corner traversal in raster dabs; exact squared-distance coverage and alpha math retained. Added fractional, clipped-edge and tile-boundary reference tests. Build, regression run, Windows installer and measured speedup pending; no release version increment yet.
