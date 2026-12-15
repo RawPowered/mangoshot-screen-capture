@@ -1,0 +1,923 @@
+{
+  "format": "photocraft-presets",
+  "version": 1,
+  "brushes": [
+    {
+      "name": "Mango Precision Pencil",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Sketch"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 3,
+        "hardness": 0.96,
+        "spacing": 0.08,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.28
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.3
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.65
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Graphite HB",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Sketch"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 7,
+        "hardness": 0.68,
+        "spacing": 0.12,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.35
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.18
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.45
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "paper",
+              "size": 128,
+              "seed": 302
+            }
+          },
+          "depth": 0.65,
+          "scale": 0.55,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Graphite 6B",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Sketch"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 15,
+        "hardness": 0.42,
+        "spacing": 0.12,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.7,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.24
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.12
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.25
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "paper",
+              "size": 128,
+              "seed": 603
+            }
+          },
+          "depth": 0.8,
+          "scale": 0.9,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Broad Charcoal",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Sketch"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 45,
+        "hardness": 0.48,
+        "spacing": 0.16,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "roundness": 0.5,
+        "angle": 32,
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.35
+          },
+          "angle": {
+            "control": "direction"
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.25
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.4
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "paper",
+              "size": 128,
+              "seed": 411
+            }
+          },
+          "depth": 0.8,
+          "scale": 1.4,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Detail Liner",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Ink"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 4,
+        "hardness": 1,
+        "spacing": 0.08,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0.06
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.12
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Expressive Inker",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Ink"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 18,
+        "hardness": 1,
+        "spacing": 0.07,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0.1
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.08
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Technical Liner",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Ink"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 5,
+        "hardness": 1,
+        "spacing": 0.08,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0.05
+        }
+      }
+    },
+    {
+      "name": "Mango Chisel Nib",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Ink"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 23,
+        "hardness": 1,
+        "spacing": 0.07,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "roundness": 0.22,
+        "angle": 42,
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.25
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Round Blocking",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Paint"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 52,
+        "hardness": 0.88,
+        "spacing": 0.12,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.2
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.35
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.65
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Flat Gouache",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Paint"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 44,
+        "hardness": 0.82,
+        "spacing": 0.09,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.86,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "roundness": 0.32,
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.32
+          },
+          "angle": {
+            "control": "direction"
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "canvas",
+              "size": 128,
+              "seed": 77
+            }
+          },
+          "depth": 0.2,
+          "scale": 0.8,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Textured Acrylic",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Paint"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 65,
+        "hardness": 0.72,
+        "spacing": 0.11,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.75,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.25
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.25
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.5
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "canvas",
+              "size": 128,
+              "seed": 115
+            }
+          },
+          "depth": 0.55,
+          "scale": 1.2,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Wash Glaze",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Paint"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 105,
+        "hardness": 0.18,
+        "spacing": 0.18,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.18,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "wetEdges": true,
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.5
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.12
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.25
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "paper",
+              "size": 128,
+              "seed": 204
+            }
+          },
+          "depth": 0.32,
+          "scale": 1.6,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Soft Shade",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Shade"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 110,
+        "hardness": 0,
+        "spacing": 0.18,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.16,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.12
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.3
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Detail Airbrush",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Shade"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 28,
+        "hardness": 0,
+        "spacing": 0.14,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.22,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.3
+          }
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.1
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.25
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Large Atmosphere",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Shade"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 320,
+        "hardness": 0,
+        "spacing": 0.2,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.1,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.15
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.2
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Build-up Spray",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Shade"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 90,
+        "hardness": 0.06,
+        "spacing": 0.15,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.09,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "buildUp": true,
+        "buildUpRate": 22,
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.1
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.25
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Paper Grain",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Texture"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 80,
+        "hardness": 0.55,
+        "spacing": 0.17,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.55,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "paper",
+              "size": 128,
+              "seed": 818
+            }
+          },
+          "depth": 0.85,
+          "scale": 0.75,
+          "mode": "multiply"
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.45
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Grain Scatter",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Texture"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 19,
+        "hardness": 0.72,
+        "spacing": 0.42,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.55,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.15,
+            "jitter": 0.4
+          }
+        },
+        "scattering": {
+          "enabled": true,
+          "scatter": {
+            "jitter": 1.15
+          },
+          "bothAxes": true,
+          "count": 2
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.18
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.35
+          }
+        }
+      }
+    },
+    {
+      "name": "Mango Woven Drybrush",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Texture"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 56,
+        "hardness": 0.78,
+        "spacing": 0.13,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.7,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "roundness": 0.43,
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.3
+          },
+          "angle": {
+            "control": "direction"
+          }
+        },
+        "texture": {
+          "enabled": true,
+          "pattern": {
+            "procedural": {
+              "style": "canvas",
+              "size": 128,
+              "seed": 902
+            }
+          },
+          "depth": 0.85,
+          "scale": 0.65,
+          "mode": "multiply"
+        }
+      }
+    },
+    {
+      "name": "Mango Soft Stipple",
+      "group": "MangoShot Artist Essentials",
+      "folder": [
+        "Texture"
+      ],
+      "builtin": false,
+      "captures": {
+        "size": true,
+        "toolSettings": true,
+        "color": false
+      },
+      "brush": {
+        "size": 14,
+        "hardness": 0.3,
+        "spacing": 0.55,
+        "spacingEnabled": true,
+        "opacity": 1,
+        "flow": 0.45,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "smoothing": {
+          "amount": 0
+        },
+        "shapeDynamics": {
+          "enabled": true,
+          "size": {
+            "control": "penPressure",
+            "minimum": 0.2,
+            "jitter": 0.5
+          }
+        },
+        "scattering": {
+          "enabled": true,
+          "scatter": {
+            "jitter": 1.5
+          },
+          "bothAxes": true,
+          "count": 2
+        },
+        "transfer": {
+          "enabled": true,
+          "opacity": {
+            "control": "penPressure",
+            "minimum": 0.2
+          },
+          "flow": {
+            "control": "penPressure",
+            "minimum": 0.5
+          }
+        }
+      }
+    }
+  ],
+  "customShapes": [],
+  "toolPresets": []
+}
