@@ -2227,9 +2227,9 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
 /* Pixel retouching commits a cropped, transparent image layer through the same
  * registry/history as imported images. The composed reference is read-only. */
 globalThis.MangoPixelImageV0741=Object.freeze({
- state(){const s=globalThis.MangoLayerImageV0712.state();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height};},
+ state(){const s=globalThis.MangoLayerImageV0712.state();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height,selectedId:selectedAnyStroke()?.id||null};},
  capture(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy.');globalThis.MangoPixelToolsV0741.dimensions(s.width,s.height);return flatten(true,false);},
- async commit(canvas,x,y,name,stamp){
+ async commit(canvas,x,y,name,stamp,belowId=null){
   const guard=()=>{const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed. Cancel the pixel draft and reopen.');return s;},s=guard(),D=globalThis.MangoImageDocumentCoreV0723;
   if(!canvas||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x+canvas.width>s.width||y+canvas.height>s.height)throw Error('Pixel layer is outside the document.');
   D.dimensions(canvas.width,canvas.height);if(canvas.width>8192||canvas.height>8192)throw Error('Pixel layer exceeds the asset dimension limit.');
@@ -2243,12 +2243,12 @@ globalThis.MangoPixelImageV0741=Object.freeze({
   try{
    layer=await layerCore.importFile(new File([blob],name+'.png',{type:'image/png'}));guard();
    layer.name=name;layer.points[0]={x,y,p:1};
-   const next=[...strokes,layer];
+   const insertion=belowId===null?strokes.length:strokes.findIndex(l=>l.id===belowId);if(insertion<0||belowId!==null&&name!=='Bucket Fill')throw Error('Selected fill reference is no longer available.');const next=strokes.slice();next.splice(insertion,0,layer);
    globalThis.MangoCompositorV0714?.requireProject(next,[],ink.width,ink.height);
    rasterLayers?.requireProject(next,l=>layerCore.asset(l));selectionCore?.requireProject(next,l=>layerCore.asset(l));
    if(advancedComp&&!advancedComp.canOrder(composition,next))throw Error('Cannot insert layer into this isolated group order.');
   }catch(e){if(layer)layerCore.assets.delete(layer.assetId);throw e;}
-  clearBatch();snapshot();strokes.push(layer);tool.value='select';syncTool();selectLayerAt(strokes.length-1);redraw();setReady(true);switchInspectorTab('layers');syncLayerProperties();
+  clearBatch();snapshot();const insertion=belowId===null?strokes.length:strokes.findIndex(l=>l.id===belowId);strokes.splice(insertion,0,layer);tool.value='select';syncTool();selectLayerAt(insertion);redraw();setReady(true);switchInspectorTab('layers');syncLayerProperties();
   label(name+' added as an editable pixel layer. Ctrl+Z to undo.');return {id:layer.id,x,y,width:layer.width,height:layer.height};
  }
 });

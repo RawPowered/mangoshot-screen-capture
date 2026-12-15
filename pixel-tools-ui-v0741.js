@@ -11,7 +11,7 @@
  fill:['M6 3l12 12-6 6L2 11Z','M3 12h15','M20 15c-2 2-3 4-3 5a2 2 0 0 0 4 0c0-1-1-3-1-5Z'],
  gradient:['M3 4h18v16H3Z','M7 5v14M11 5v14M16 5v14']};
  function svg(mode){const ns='http://www.w3.org/2000/svg',s=d.createElementNS(ns,'svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'19',height:'19',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))s.setAttribute(k,v);for(const a of icons[mode]){const p=d.createElementNS(ns,'path');p.setAttribute('d',a);s.append(p);}return s;}
- const buttons=new Map(),prefs={size:32,hardness:65,strength:70,tolerance:12,opacity:100,first:'#ffffff',last:'#101820',pressure:true};
+ const buttons=new Map(),prefs={size:32,hardness:65,strength:70,tolerance:12,opacity:100,first:'#ffffff',last:'#101820',pressure:true,fillMode:'contiguous',gap:0,edge:0,feather:0};
  let session=null,drag=null,busy=false,frame=0;
  const controls=el('section','ux41-controls');controls.id='ux41-controls';controls.hidden=true;controls.setAttribute('aria-label','Active pixel tool controls');
  const title=el('strong','ux41-title'),knobs=el('div','ux41-knobs'),actions=el('div','ux41-actions'),note=el('span','ux41-note');note.id='ux41-note';note.setAttribute('role','status');
@@ -20,7 +20,7 @@
  const ring=el('div','ux41-ring');ring.hidden=true;wrap.append(ring);
  const marker=el('div','ux41-marker');marker.hidden=true;wrap.append(marker);
  const message=text=>{note.textContent=text;by('status').textContent=text;};
- function tip(){return session?.mode==='clone'?(session.anchor?'Paint from selected source · Alt-click to choose another':'Alt-click the source, then paint the destination'):session?.mode==='fill'?'Click a connected color region':session?.mode==='gradient'?'Drag from start to end; drag again to replace the gradient':'Paint over the region · optional pen pressure';}
+ function tip(){return session?.mode==='clone'?(session.anchor?'Paint from selected source · Alt-click to choose another':'Alt-click the source, then paint the destination'):session?.mode==='fill'?'Click regions · Apply commits one editable color layer':session?.mode==='gradient'?'Drag from start to end; drag again to replace the gradient':'Paint over the region · optional pen pressure';}
  function refresh(){for(const [mode,b] of buttons){b.disabled=busy||(!session&&!H.state().ready);b.setAttribute('aria-pressed',String(session?.mode===mode));}apply.disabled=busy||!!drag||!session?.dirty;cancel.disabled=busy;controls.setAttribute('aria-busy',String(busy));}
  function dispose(text){if(frame)root.cancelAnimationFrame(frame);frame=0;drag=null;if(session){session.source=null;session.patch=null;}session=null;overlay.hidden=true;overlay.width=overlay.height=1;ring.hidden=marker.hidden=true;controls.hidden=true;d.body.classList.remove('ux41-editing');if(text)message(text);refresh();}
  function live(){if(!session)return false;const s=H.state();if(!s.ready||s.stamp!==session.stamp){message('Image changed. Cancel the pixel draft before continuing.');apply.disabled=true;return false;}return true;}
@@ -30,12 +30,22 @@
   const a=U.dial(label,min,max,step,()=>prefs[key],set,()=>reset,false);n.value=String(prefs[key]);n.onchange=()=>{if(Number.isFinite(n.valueAsNumber))set(n.valueAsNumber);else n.value=String(prefs[key]);};n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();n.blur();}};w.append(a.element,l,n);knobs.append(w);
  }
  function color(key,label,change){const w=el('label','ux41-color'),n=el('input');n.type='color';n.id='ux41-'+key;n.value=prefs[key];n.oninput=()=>{prefs[key]=n.value;change?.();};w.append(el('span','',label),n);knobs.append(w);}
+ function fillNumber(key,label,min,max){const w=el('label','ux41-fill-number'),n=el('input');n.type='number';n.id='ux41-'+key;n.min=min;n.max=max;n.step=1;n.value=prefs[key];n.setAttribute('aria-label',label);n.title=label;
+  const set=v=>{prefs[key]=Math.round(clamp(v,min,max));n.value=prefs[key];};
+  n.onchange=()=>set(Number.isFinite(n.valueAsNumber)?n.valueAsNumber:prefs[key]);n.onwheel=e=>{if(d.activeElement!==n)return;e.preventDefault();set(prefs[key]+(e.deltaY<0?1:-1));};n.ondblclick=()=>set(0);w.append(el('span','',label),n);knobs.append(w);return n;}
+ function fillChoice(key,label,values,value,change){const w=el('label','ux41-fill-number'),n=el('select');n.id='ux41-'+key;n.setAttribute('aria-label',label);for(const [v,t] of values){const o=el('option','',t);o.value=v;n.append(o);}n.value=value;n.onchange=()=>change(n.value);w.append(el('span','',label),n);knobs.append(w);return n;}
  function renderGradient(){if(!session||session.mode!=='gradient'||!session.line)return;const {start,end}=session.line,g=overlay.getContext('2d');if(P.gradient(g,overlay.width,overlay.height,start,end,prefs.first,prefs.last,prefs.opacity))session.dirty={x:0,y:0,width:overlay.width,height:overlay.height};else {g.clearRect(0,0,overlay.width,overlay.height);session.dirty=null;}refresh();}
  function build(){knobs.replaceChildren();title.textContent=names[session.mode];const mode=session.mode;
   if(['clone','dodge','burn'].includes(mode)){
    dial('size','Diameter',4,300,2,32);dial('hardness','Hardness',0,100,1,65);dial('strength',mode==='clone'?'Opacity':'Strength',0,100,5,70);
    const w=el('label','ux41-pressure'),n=el('input');n.type='checkbox';n.id='ux41-pressure';n.checked=prefs.pressure;n.onchange=()=>prefs.pressure=n.checked;w.append(n,el('span','','Pen pressure'));knobs.append(w);
-  }else if(mode==='fill'){prefs.first=by('color')?.value||prefs.first;color('first','Fill');dial('tolerance','Tolerance',0,100,1,12);dial('opacity','Opacity',0,100,5,100);}
+  }else if(mode==='fill'){prefs.first=by('color')?.value||prefs.first;color('first','Fill');dial('tolerance','Tolerance',0,100,1,12);dial('opacity','Opacity',0,100,5,100);
+   let gapControl;fillChoice('fill-mode','Region',[['contiguous','Connected'],['global','All matching']],prefs.fillMode,v=>{prefs.fillMode=v;if(gapControl)gapControl.disabled=v==='global';});
+   gapControl=fillNumber('gap','Gap radius',0,8);gapControl.disabled=prefs.fillMode==='global';gapControl.title='Close narrow openings; can also close narrow passages.';
+   fillNumber('edge','Edge ± px',-16,16).title='Positive expands onto nonmatching edge pixels; negative contracts.';
+   fillNumber('feather','Feather px',0,8);
+   if(session.belowId)fillChoice('placement','Placement',[['top','Above artwork'],['below','Below selected']],session.placement,v=>{session.placement=v;message(v==='below'?'Commit below selected layer · draft preview remains above artwork':tip());});
+  }
   else{color('first','Start',renderGradient);color('last','End',renderGradient);dial('opacity','Opacity',0,100,5,100,renderGradient);}
   message(tip());refresh();
  }
@@ -44,7 +54,7 @@
   if(session?.dirty){message('Apply or cancel the current pixel draft before switching tools.');return false;}
   if(session)dispose();try{const s=H.state();if(!s.ready)throw Error('Import or capture an image first.');P.dimensions(s.width,s.height);const c=H.capture(s.stamp),q=c.getContext('2d',{willReadFrequently:true}),source=q.getImageData(0,0,s.width,s.height);c.width=c.height=1;
    overlay.width=s.width;overlay.height=s.height;const ctx=overlay.getContext('2d',{willReadFrequently:true}),patch=ctx.createImageData(s.width,s.height);
-   session={mode,stamp:s.stamp,source:source.data,patch,dirty:null,anchor:null,line:null};overlay.hidden=false;controls.hidden=false;d.body.classList.add('ux41-editing');build();return true;
+   session={mode,stamp:s.stamp,source:source.data,patch,dirty:null,anchor:null,line:null,belowId:s.selectedId||null,placement:'top'};overlay.hidden=false;controls.hidden=false;d.body.classList.add('ux41-editing');build();return true;
   }catch(e){dispose(e.message);return false;}}
  for(const mode of Object.keys(names)){const b=el('button','ux40-launch ux41-launch');b.type='button';b.id='ux41-tool-'+mode;b.title=names[mode];b.setAttribute('aria-label',names[mode]);b.append(svg(mode),el('span','ux40-tool-label',mode==='clone'?'Clone':mode==='fill'?'Fill':names[mode]));b.onclick=()=>open(mode);host.append(b);buttons.set(mode,b);}
  function point(e){const r=overlay.getBoundingClientRect();return {x:clamp((e.clientX-r.left)*overlay.width/r.width,0,overlay.width-.0001),y:clamp((e.clientY-r.top)*overlay.height/r.height,0,overlay.height-.0001),pressure:prefs.pressure&&e.pointerType==='pen'?clamp(e.pressure||.05,.05,1):1};}
@@ -56,7 +66,7 @@
  overlay.addEventListener('pointerdown',e=>{if(e.button!==0||busy||!session||!live())return;e.preventDefault();e.stopPropagation();const p=point(e);overlay.focus({preventScroll:true});
   try{if(session.mode==='clone'&&e.altKey){session.anchor=p;showAnchor();message(tip());return;}
    if(session.mode==='clone'&&!session.anchor){message(tip());return;}
-   if(session.mode==='fill'){paintBounds(P.fill(session.source,session.patch.data,overlay.width,overlay.height,p.x,p.y,P.color(prefs.first),prefs.tolerance,prefs.opacity));refresh();return;}
+   if(session.mode==='fill'){const b=P.smartFill(session.source,session.patch.data,overlay.width,overlay.height,p.x,p.y,P.color(prefs.first),{mode:prefs.fillMode,tolerance:prefs.tolerance,opacity:prefs.opacity,gap:prefs.gap,edge:prefs.edge,feather:prefs.feather});paintBounds(b);message(b?'Region staged · click another region or Apply':'No fill at this point · reduce gap or contraction');refresh();return;}
    drag={id:e.pointerId,start:p,last:null,dx:(session.anchor?.x??p.x)-p.x,dy:(session.anchor?.y??p.y)-p.y};
    overlay.setPointerCapture(e.pointerId);
    if(session.mode==='gradient')session.line={start:p,end:p};else stroke(p);refresh();
@@ -68,7 +78,7 @@
  for(const name of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(name,end);
  overlay.addEventListener('pointerleave',()=>ring.hidden=true);
  overlay.addEventListener('contextmenu',e=>e.preventDefault());
- apply.onclick=async()=>{if(busy||!session?.dirty||drag||!live())return;const s=session,b=s.dirty,c=el('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(overlay,b.x,b.y,b.width,b.height,0,0,b.width,b.height);busy=true;refresh();message('Preparing editable pixel layer…');try{await H.commit(c,b.x,b.y,names[s.mode],s.stamp);dispose(names[s.mode]+' applied · one editable layer · Ctrl+Z to undo');}catch(e){message(e.message);}finally{c.width=c.height=1;busy=false;refresh();}};
+ apply.onclick=async()=>{if(busy||!session?.dirty||drag||!live())return;const s=session,b=s.dirty,c=el('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(overlay,b.x,b.y,b.width,b.height,0,0,b.width,b.height);busy=true;refresh();message('Preparing editable pixel layer…');try{await H.commit(c,b.x,b.y,names[s.mode],s.stamp,s.mode==='fill'&&s.placement==='below'?s.belowId:null);dispose(names[s.mode]+' applied · one editable layer · Ctrl+Z to undo');}catch(e){message(e.message);}finally{c.width=c.height=1;busy=false;refresh();}};
  cancel.onclick=()=>{if(!busy)dispose('Pixel draft discarded. Original image unchanged.');};
  // Protect the staged operation from tool switches and global shortcuts.
  root.addEventListener('keydown',e=>{if(!session)return;if(e.key==='Escape'&&!busy){e.preventDefault();e.stopImmediatePropagation();cancel.click();return;}if(e.target?.closest?.('#ux41-controls'))return;if(e.key===' '||e.code==='Space')return;if(e.ctrlKey||e.metaKey||e.altKey||/^(Arrow|Delete|Backspace)/.test(e.key)||e.key.length===1){e.preventDefault();e.stopImmediatePropagation();message('Apply or cancel the pixel draft before using another editing command.');}},true);

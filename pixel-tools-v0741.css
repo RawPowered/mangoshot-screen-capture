@@ -22,3 +22,9 @@ body.studio-image .canvas-wrap>.ux41-overlay{position:absolute;inset:0;width:100
 body.ux40-workspace .ux41-launch{padding:3px 5px!important}
 body.ux40-workspace #ux41-pixel-tools .ux40-tool-label{display:none}
 body.studio-image.ux41-editing .ux41-launch[aria-pressed=true]{color:var(--carbon-accent);border-color:var(--carbon-accent)}
+
+/* MangoFill compact contextual options; shared by Art and Animation. */
+.ux41-fill-number{display:grid;grid-template-rows:12px 23px;gap:1px;flex:0 0 auto;font-size:10px;white-space:nowrap;color:var(--carbon-secondary)}
+body.studio-image .ux41-fill-number input,body.studio-image .ux41-fill-number select{height:23px;min-height:22px;font-size:11px;padding:1px 4px;box-sizing:border-box}
+body.studio-image .ux41-fill-number input{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+body.studio-image .ux41-fill-number select{max-width:130px}

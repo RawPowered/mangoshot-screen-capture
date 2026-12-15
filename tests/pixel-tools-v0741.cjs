@@ -8,3 +8,5 @@ dst.fill(0);P.brush(src,dst,w,h,'burn',11.5,5.5,{size:4,hardness:100,strength:50
 dst.fill(0);b=P.fill(src,dst,w,h,1,1,[20,240,60],0,100);assert.deepEqual(b,{x:0,y:0,width:6,height:12});assert.deepEqual(pixel(dst,5,11),[20,240,60,255]);assert.deepEqual(pixel(dst,7,5),[0,0,0,0]);assert.deepEqual(src,initial);assert.throws(()=>P.fill(src,dst,w,h,16,0,[1,2,3],0,100),/outside|invalid/i);
 const separate=new Uint8ClampedArray(5*4);separate.set([1,1,1,255,1,1,1,255,2,2,2,255,1,1,1,255,1,1,1,255]);const o=new Uint8ClampedArray(separate.length);P.fill(separate,o,5,1,0,0,[255,0,0],0,50);assert.equal(o[3],127);assert.equal(o[15],0);
 assert.deepEqual(P.union({x:1,y:2,width:3,height:4},{x:0,y:3,width:8,height:2}),{x:0,y:2,width:8,height:4});assert.deepEqual(P.color('#bc452d'),[188,69,45]);console.log('v0.7.41 immutable source, bounded clone, feathered dodge/burn, connected bucket fill and region limits passed');
+
+require('./art-mangofill.cjs');

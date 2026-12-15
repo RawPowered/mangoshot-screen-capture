@@ -1,0 +1,9 @@
+# MangoFill — v0.9.34 development preview
+
+Shared Art and Animation Studio bucket tool: connected/all matching regions, premultiplied RGBA seed matching (ignores hidden transparent RGB), optional gap radius 0–8 px, signed edge adjustment −16…+16 px, inward feather 0–8 px, opacity, editable raster-layer commit. The original P.fill API remains available for compatibility.
+
+Gap radius opens the passable mask via separable square min/max filters with clamped edges; narrow valid passages may also close. A removed seed returns no fill rather than snapping elsewhere. Global mode does not use gap closing. Expansion uses Manhattan distance and paints only originally nonmatching pixels near the chosen mask; it cannot fill another disconnected matching region. Contraction/feather use distance to unselected pixels and do not treat document edges as barriers. This is not a semantic segmentation or vector gap solver.
+
+Select a line art layer before opening Fill to enable Placement → Below selected. The source is still the current drawing's visible composite, not a selected-layer-only reference; other animation tracks and onion skins are excluded. The draft preview stays above artwork even when insertion is below the selected layer. Opaque background art may hide the inserted fill. Layer insertion respects existing compositor/group checks. Multiple clicks stage regions against the same immutable source; Apply creates one editable layer and one existing undo transaction. Cancel discards the patch. No scene format or permissions changes.
+
+Core is O(width × height) per click and bounded by the existing 8 MP pixel tool limit. Processing is synchronous; browser responsiveness and large-canvas timings need qualification. Direct persistent painting, named reference-layer sampling, drag fill, palette recoloring, selection-aware clipping and full scene sampling are follow-up work. Browser/Windows qualification pending.

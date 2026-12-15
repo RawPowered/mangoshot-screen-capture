@@ -33,8 +33,58 @@
   add(seed);while(head<tail){const p=queue[head++],px=p%w,py=Math.floor(p/w),i=p*4;dst[i]=rgb[0];dst[i+1]=rgb[1];dst[i+2]=rgb[2];dst[i+3]=alpha;x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px);y1=Math.max(y1,py);if(px>0)add(p-1);if(px<w-1)add(p+1);if(py>0)add(p-w);if(py<h-1)add(p+w);}
   return tail?{x:x0,y:y0,width:x1-x0+1,height:y1-y0+1}:null;
  }
+ // MangoFill: alpha-aware seed matching, bounded square closing, and Manhattan edge treatment.
+ // Square morphology uses rolling sums (O(width*height), independent of gap radius).
+ function squareFilter(mask,w,h,r,all){
+  const tmp=new Uint8Array(mask.length),out=new Uint8Array(mask.length),span=2*r+1;
+  for(let y=0;y<h;y++){const o=y*w;let sum=0;for(let k=-r;k<=r;k++)sum+=mask[o+clamp(k,0,w-1)];
+   for(let x=0;x<w;x++){tmp[o+x]=all?+(sum===span):+(sum>0);sum+=mask[o+clamp(x+r+1,0,w-1)]-mask[o+clamp(x-r,0,w-1)];}}
+  for(let x=0;x<w;x++){let sum=0;for(let k=-r;k<=r;k++)sum+=tmp[clamp(k,0,h-1)*w+x];
+   for(let y=0;y<h;y++){out[y*w+x]=all?+(sum===span):+(sum>0);sum+=tmp[clamp(y+r+1,0,h-1)*w+x]-tmp[clamp(y-r,0,h-1)*w+x];}}
+  return out;
+ }
+ // Distance to the nearest pixel with the requested value, clipped to a small finite radius.
+ // Document edges are not artificial boundaries.
+ function distances(mask,w,h,target,cap){
+  const d=new Uint16Array(mask.length);for(let i=0;i<d.length;i++)d[i]=mask[i]===target?0:cap;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=d[i];if(x)v=Math.min(v,d[i-1]+1);if(y)v=Math.min(v,d[i-w]+1);d[i]=v;}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let v=d[i];if(x+1<w)v=Math.min(v,d[i+1]+1);if(y+1<h)v=Math.min(v,d[i+w]+1);d[i]=v;}return d;
+ }
+ function smartFill(src,dst,w,h,x,y,rgb,opts={}){
+  checkBuffers(src,dst,w,h);
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=w||y>=h)throw Error('Fill point outside image.');
+  x=Math.floor(x);y=Math.floor(y);
+  if(!Array.isArray(rgb)||rgb.length!==3||rgb.some(v=>!Number.isInteger(v)||v<0||v>255))throw Error('Invalid fill color.');
+  const mode=opts.mode??'contiguous';if(!['contiguous','global'].includes(mode))throw Error('Invalid fill mode.');
+  const whole=(v,min,max,label)=>{number(v,min,max,label);if(!Number.isInteger(v))throw Error('Invalid '+label+'.');return v;};
+  const tolerance=number(opts.tolerance??12,0,100,'tolerance')*255/100,opacity=number(opts.opacity??100,0,100,'opacity')/100;
+  const gap=whole(opts.gap??0,0,8,'gap radius'),edge=whole(opts.edge??0,-16,16,'edge adjustment'),feather=whole(opts.feather??0,0,8,'feather radius');
+  if(!opacity)return null;
+  const seed=y*w+x,j=seed*4,a=src[j+3],r=src[j]*a/255,g=src[j+1]*a/255,b=src[j+2]*a/255;
+  const raw=new Uint8Array(w*h);
+  for(let p=0;p<raw.length;p++){const i=p*4,aa=src[i+3];raw[p]=+(Math.max(Math.abs(aa-a),Math.abs(src[i]*aa/255-r),Math.abs(src[i+1]*aa/255-g),Math.abs(src[i+2]*aa/255-b))<=tolerance+1e-9);}
+  // Opening the passable region is dual to closing the barrier. Intersect with raw
+  // to ensure the synthetic barrier never makes a nonmatching pixel traversable.
+  let pass=mode==='contiguous'&&gap?squareFilter(squareFilter(raw,w,h,gap,true),w,h,gap,false):raw;
+  if(!pass[seed])return null;
+  let mask;
+  if(mode==='global')mask=raw.slice();
+  else{
+   mask=new Uint8Array(raw.length);const queue=new Int32Array(raw.length);let head=0,tail=0;
+   function add(p){if(raw[p]&&pass[p]&&!mask[p]){mask[p]=1;queue[tail++]=p;}}
+   add(seed);while(head<tail){const p=queue[head++],xx=p%w; if(xx)add(p-1);if(xx+1<w)add(p+1);if(p>=w)add(p-w);if(p+w<mask.length)add(p+w);}
+  }
+  pass=null;
+  if(edge>0){const dist=distances(mask,w,h,1,edge+1);for(let p=0;p<mask.length;p++)if(!raw[p]&&dist[p]<=edge)mask[p]=1;}
+  else if(edge<0){const dist=distances(mask,w,h,0,1-edge);for(let p=0;p<mask.length;p++)if(dist[p]<=-edge)mask[p]=0;}
+  const fade=feather?distances(mask,w,h,0,feather+1):null;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let p=0;p<mask.length;p++){if(!mask[p])continue;const alpha=Math.round(255*opacity*(fade?Math.min(1,fade[p]/(feather+1)):1));if(!alpha)continue;
+   const i=p*4,xx=p%w,yy=Math.floor(p/w);dst[i]=rgb[0];dst[i+1]=rgb[1];dst[i+2]=rgb[2];dst[i+3]=alpha;x0=Math.min(x0,xx);x1=Math.max(x1,xx);y0=Math.min(y0,yy);y1=Math.max(y1,yy);}
+  return x1<0?null:{x:x0,y:y0,width:x1-x0+1,height:y1-y0+1};
+ }
  function gradient(ctx,w,h,start,end,first,last,opacity){dimensions(w,h);color(first);color(last);number(opacity,0,100,'opacity');if(![start.x,start.y,end.x,end.y].every(Number.isFinite)||Math.hypot(end.x-start.x,end.y-start.y)<1)return false;
   const g=ctx.createLinearGradient(start.x,start.y,end.x,end.y);g.addColorStop(0,first);g.addColorStop(1,last);ctx.save();try{ctx.clearRect(0,0,w,h);ctx.globalAlpha=opacity/100;ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}finally{ctx.restore();}return opacity>0;
  }
- const api=Object.freeze({MAX_PIXELS,dimensions,union,color,brush,fill,gradient});root.MangoPixelToolsV0741=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api=Object.freeze({MAX_PIXELS,dimensions,union,color,brush,fill,smartFill,gradient});root.MangoPixelToolsV0741=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
