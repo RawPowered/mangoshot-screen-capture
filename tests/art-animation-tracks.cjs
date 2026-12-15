@@ -76,3 +76,5 @@ const p0=T.pose({x:30,y:15,rotation:35,sx:2,sy:.8}),p1=T.pivotMove(p0,.25,.8,400
 assert.deepEqual(T.serialize(T.check(JSON.parse(JSON.stringify(T.serialize(mm))))),T.serialize(mm));
 const old6=T.serialize(T.create(400,300,24,'v6',cel('old6')));old6.version=6;assert.equal(T.check(old6).version,7);
 console.log('MangoMotion cubic solver, key relocation, pivot invariance and v6 migration passed');
+
+const mp=T.motionPath(T.active(mm),400,300);assert.equal(mp[0].frame,1);assert.equal(mp.at(-1).frame,15);assert.equal(mp.at(-1).x,300);assert.equal(mp.filter(x=>x.key).length,2);console.log('Bounded motion path sampling passed');

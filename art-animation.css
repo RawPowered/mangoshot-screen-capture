@@ -66,3 +66,5 @@ body.anim-locked-track #canvas-wrap{cursor:not-allowed}
 #anim-curve-graph{width:240px;height:124px;display:block;touch-action:none;background:#151c22;border:1px solid #46515b;border-radius:4px}
 .anim-graph-grid{fill:none;stroke:#46515b;stroke-width:1}.anim-graph-line{fill:none;stroke:#a4d85f;stroke-width:2}.anim-graph-guide{fill:none;stroke:#718fa7;stroke-dasharray:3 2}.anim-graph-handle{fill:#f4b75e;stroke:#20262c;stroke-width:2;cursor:grab}
 .anim-curve-values{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+
+.anim-motion-path{fill:none;stroke:#79c7e5;stroke-width:1.5;stroke-dasharray:3 3;pointer-events:none}.anim-motion-path-key{fill:#79c7e5;stroke:#18232b;stroke-width:1;pointer-events:none}
