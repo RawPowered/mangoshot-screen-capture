@@ -32,17 +32,17 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
           & $iscc 'native\forge\installer.iss'
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-          $setup = 'native\forge\dist\MangoShot-Forge-0.1.0-alpha.4-Setup-x64.exe'
+          $setup = 'native\forge\dist\MangoShot-Forge-0.1.0-alpha.5-Setup-x64.exe'
           $target = Join-Path $env:RUNNER_TEMP 'MangoShot-Forge-Test'
           $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target" -Wait -PassThru
           if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $target 'MangoShot-Forge.exe'))) { throw 'Native installation failed' }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-          "$hash  MangoShot-Forge-0.1.0-alpha.4-Setup-x64.exe" | Set-Content -Encoding ascii native/forge/dist/SHA256SUMS.txt
-          Compress-Archive -Path $setup,native/forge/dist/SHA256SUMS.txt -DestinationPath native/forge/dist/MangoShot-Forge-0.1.0-alpha.4-Windows-x64.zip
+          "$hash  MangoShot-Forge-0.1.0-alpha.5-Setup-x64.exe" | Set-Content -Encoding ascii native/forge/dist/SHA256SUMS.txt
+          Compress-Archive -Path $setup,native/forge/dist/SHA256SUMS.txt -DestinationPath native/forge/dist/MangoShot-Forge-0.1.0-alpha.5-Windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: MangoShot-Forge-Native-Alpha-4-Candidate
-          path: native/forge/dist/MangoShot-Forge-0.1.0-alpha.4-Windows-x64.zip
+          name: MangoShot-Forge-Native-Alpha-5-Candidate
+          path: native/forge/dist/MangoShot-Forge-0.1.0-alpha.5-Windows-x64.zip
           retention-days: 14
       - name: Native GPU window smoke
         shell: pwsh

@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 //! Native sparse RGBA tile compositor. No windowing, IPC, JS or GPU dependency.
+pub mod input;
 use std::collections::{BTreeMap,BTreeSet,VecDeque};
 use std::io::{self,Read,Write};
 pub const TILE:usize=128;
