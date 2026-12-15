@@ -1,0 +1,5 @@
+use mangoshot_forge::{Brush,Document};
+use std::time::Instant;
+fn main(){for size in [32.,128.,512.]{let mut times=vec![];let mut composition=vec![];let mut d=Document::new(1920,1080).unwrap();let b=Brush{rgba:[255,90,10,255],diameter:size,hardness:0.8,opacity:0.5,erase:false};
+for stroke in 0..12{d.begin();for frame in 0..40{let now=Instant::now();for k in 0..4{let x=220.+(frame*4+k) as f32*8.;d.dab(x,270.+stroke as f32*40.,&b);}times.push(now.elapsed().as_secs_f64()*1000.);let now=Instant::now();for key in d.take_dirty(){std::hint::black_box(d.composite_tile_if_present(key));}composition.push(now.elapsed().as_secs_f64()*1000.);}d.finish();}
+times.sort_by(f64::total_cmp);composition.sort_by(f64::total_cmp);let p=|v:&Vec<f64>,q:f64|v[((v.len()-1)as f64*q).round()as usize];println!("diameter={size:>3} px | 4-dab CPU batch p50={:.3}ms p95={:.3}ms | composite p50={:.3}ms p95={:.3}ms | {} allocated tiles",p(&times,0.5),p(&times,0.95),p(&composition,0.5),p(&composition,0.95),d.tile_count());}}
