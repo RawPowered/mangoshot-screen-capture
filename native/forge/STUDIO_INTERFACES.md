@@ -31,3 +31,6 @@ All interfaces share the native Swatches panel, with explicit Add Artist Palette
 
 ## P12 animation display
 Motion now has independent Previous/Next onion-skin controls, using cached tinted raw alpha from adjacent native drawing frames. Guides are session-only, off by default, hidden during playback and excluded from the document and export paths by design. This initial overlay is restricted to a visible active blank-source drawing layer and a canvas up to 4,194,304 pixels; masks, effects, multiple layers, variable exposure and advanced onion skin settings remain future work. Runtime qualification pending.
+
+## P13 animation display refinement
+Independent previous/next toggles now support 1–3 drawing frames per side and 0–100% opacity (one frame and 28% by default). Distance-weighted maximum alpha merges same-side frames into one reusable guide texture without modifying the drawing. The active layer and canvas-size restrictions remain. Exposure timing, multilayer compositing, advanced timeline layout and hardware qualification remain open.
