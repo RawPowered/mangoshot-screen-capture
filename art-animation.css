@@ -149,3 +149,5 @@ body.studio-image.art-animation-workspace #art-animation-timeline.anim-professio
 #anim-export-run{border-color:var(--carbon-accent,#a4d85f);background:var(--carbon-active,#35482e)}
 .anim-shortcut-list{display:grid;grid-template-columns:minmax(120px,1fr) 1fr;gap:6px 12px;margin:14px 0;align-items:center}
 .anim-shortcut-list kbd{font:11px ui-monospace,monospace;border:1px solid var(--carbon-line,#46515b);padding:3px 5px;border-radius:3px}
+
+#anim-export-dialog .anim-export-fields label:nth-child(2){grid-column:1/-1}#art-animation-timeline :is(#anim-timeline-view,#anim-xsheet-view):focus-visible{outline:1px solid var(--carbon-accent,#a4d85f);outline-offset:-1px}
