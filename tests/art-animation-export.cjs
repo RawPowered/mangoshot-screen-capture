@@ -1,0 +1,4 @@
+const assert=require('node:assert/strict'),E=require('../art-animation-export.js');
+assert.equal(E.crc([Uint8Array.from(Buffer.from('123456789'))]),0xcbf43926);
+for(const fps of [1,12,24,29,30,60]){let t=0;for(let i=0;i<3600;i++){const x=E.timing(i,fps);assert.equal(x.timestamp,t);assert.ok(x.duration>0);t+=x.duration;}assert.equal(t,Math.round(3600e6/fps));}
+const [sig,ihdr,actl]=E.apngHeader(800,600,12,true);assert.equal(Buffer.from(sig).toString('hex'),'89504e470d0a1a0a');assert.equal(Buffer.from(ihdr).readUInt32BE(8),800);assert.equal(Buffer.from(actl).readUInt32BE(8),12);assert.equal(Buffer.from(actl).readUInt32BE(12),0);const fc=Buffer.from(E.frameControl(5,800,600,24));assert.equal(fc.readUInt32BE(8),5);assert.equal(fc.readUInt16BE(28),1);assert.equal(fc.readUInt16BE(30),24);console.log('APNG CRC and exact frame timestamps passed');

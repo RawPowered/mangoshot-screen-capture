@@ -132,3 +132,20 @@ body.studio-image.art-animation-workspace #art-animation-timeline.anim-professio
 .anim-ws-collapsed :is(.anim-ws-tools,.anim-ws-work,#anim-status,.anim-ws-resize){display:none!important}
 @media(max-width:1150px){.anim-ws-title,#anim-recovery-status{display:none!important}.anim-ws-readout{padding:0 2px}.anim-ws-context{display:none}.anim-ws-tabs button{padding-inline:6px!important}.anim-ws-inspector{flex-basis:280px}}
 @media(max-width:850px){.anim-ws-inspector{flex-basis:240px}#art-animation-timeline.anim-professional-workspace .anim-track-label{width:138px;min-width:138px;flex-basis:138px}.anim-ws-scene #anim-dirty{display:none}.anim-ws-project{gap:2px}}
+
+/* Render delivery and keyboard reference. */
+#art-animation-timeline #anim-export{border-color:var(--carbon-accent,#a4d85f);background:var(--carbon-active,#35482e);font-weight:650}
+#art-animation-timeline :is(#anim-frame-prev,#anim-frame-next){font:10px ui-monospace,monospace;padding:3px 6px;min-width:30px}
+#anim-export-dialog,#anim-shortcut-dialog{width:min(540px,calc(100vw - 32px));max-height:85vh;overflow:auto;padding:20px;border:1px solid var(--carbon-line-strong,#46515b);border-radius:8px;background:var(--carbon-panel,#20262c);color:var(--carbon-text,#edf1f3);font:12px/1.5 system-ui}
+#anim-export-dialog h2,#anim-shortcut-dialog h2{font-size:18px;margin:0 0 8px}
+#anim-export-dialog p,#anim-shortcut-dialog p{margin:8px 0;color:var(--carbon-secondary,#a9b4bf)}
+#anim-export-dialog #anim-export-summary{font-weight:650;color:var(--carbon-text,#edf1f3)}
+.anim-export-note{padding:9px;background:var(--carbon-panel-alt,#191e23);border-radius:4px}
+.anim-export-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.anim-export-fields label{display:grid;gap:4px}.anim-export-fields label:first-child{grid-column:1/-1}.anim-export-fields input,.anim-export-fields select{min-width:0;width:100%;box-sizing:border-box}
+#anim-export-bg-label[hidden]{display:none!important}
+#anim-export-progress{width:100%;accent-color:var(--carbon-accent,#a4d85f)}
+#anim-export-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+#anim-export-run{border-color:var(--carbon-accent,#a4d85f);background:var(--carbon-active,#35482e)}
+.anim-shortcut-list{display:grid;grid-template-columns:minmax(120px,1fr) 1fr;gap:6px 12px;margin:14px 0;align-items:center}
+.anim-shortcut-list kbd{font:11px ui-monospace,monospace;border:1px solid var(--carbon-line,#46515b);padding:3px 5px;border-radius:3px}

@@ -1,0 +1,34 @@
+/* Deterministic local scene delivery. No live-editor navigation or network requests. */
+(function(root){'use strict';
+const MAX_BYTES=256*1024*1024,U=Uint8Array,ascii=s=>U.from([...s].map(c=>c.charCodeAt(0))),be32=n=>U.of(n>>>24,n>>>16,n>>>8,n),be16=n=>U.of(n>>>8,n),SIG=U.of(137,80,78,71,13,10,26,10);
+const table=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+function crc(parts){let n=0xffffffff;for(const p of parts)for(const x of p)n=table[(n^x)&255]^(n>>>8);return (n^0xffffffff)>>>0;}
+function cat(...p){const a=new U(p.reduce((n,x)=>n+x.length,0));let i=0;for(const x of p){a.set(x,i);i+=x.length;}return a;}
+function chunk(type,...data){const t=ascii(type);return cat(be32(data.reduce((n,x)=>n+x.length,0)),t,...data,be32(crc([t,...data])));}
+function plan(s,start,end){const T=root.MangoArtAnimationTracks,C=root.MangoArtAnimationCore;if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>T.total(s))throw Error('Invalid export frame range.');const {width,height}=C.previewSize(s.width,s.height);return {start,end,count:end-start+1,fps:s.fps,width,height,durationUs:Math.round((end-start+1)*1e6/s.fps)};}
+function timing(i,fps){const timestamp=Math.round(i*1e6/fps);return {timestamp,duration:Math.round((i+1)*1e6/fps)-timestamp};}
+function apngHeader(w,h,count,loop){return [SIG,chunk('IHDR',be32(w),be32(h),U.of(8,6,0,0,0)),chunk('acTL',be32(count),be32(loop?0:1))];}
+function frameControl(seq,w,h,fps){return chunk('fcTL',be32(seq),be32(w),be32(h),be32(0),be32(0),be16(1),be16(fps),U.of(0,0));}
+async function deflateRGBA(ctx,w,h){const data=ctx.getImageData(0,0,w,h).data,stride=w*4,scan=new U((stride+1)*h);for(let y=0;y<h;y++)scan.set(data.subarray(y*stride,(y+1)*stride),y*(stride+1)+1);return new U(await new Response(new Blob([scan]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());}
+function cancelled(signal){if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');}
+function decoder(){const cache=new Map();return async url=>{if(cache.has(url)){const v=cache.get(url);cache.delete(url);cache.set(url,v);return v;}const im=await new Promise((resolve,reject)=>{const n=new Image();n.onload=()=>resolve(n);n.onerror=()=>reject(Error('A drawing preview could not be decoded.'));n.src=url;});cache.set(url,im);if(cache.size>8)cache.delete(cache.keys().next().value);return im;};}
+async function render(s,opts,progress=()=>{}){
+ const p=plan(s,opts.start,opts.end),signal=opts.signal,mp4=opts.format==='mp4',T=root.MangoArtAnimationTracks;
+ if(!mp4&&opts.format!=='apng')throw Error('Choose an animation export format.');
+ if(mp4&&!/^#[0-9a-f]{6}$/i.test(opts.background||''))throw Error('Choose a valid video background.');
+ // AVC requires even dimensions; pad the right/bottom edge rather than stretch the scene.
+ const w=mp4?p.width+(p.width%2):p.width,h=mp4?p.height+(p.height%2):p.height;
+ const canvas=root.document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:!mp4,willReadFrequently:!mp4}),decode=decoder(),parts=[],samples=[];let bytes=0,seq=0,enc=null,config=null,encoderError=null;
+ const add=a=>{bytes+=a.length;if(bytes>MAX_BYTES)throw Error('Export exceeds the 256 MiB output budget. Select a shorter frame range.');parts.push(a);};
+ async function draw(frame){cancelled(signal);ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,w,h);if(mp4){ctx.fillStyle=opts.background;ctx.fillRect(0,0,w,h);}const rx=p.width/s.width,ry=p.height/s.height;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';for(const item of T.composite(s,frame)){const im=await decode(item.cel.preview);cancelled(signal);const m=item.matrix;ctx.save();ctx.setTransform(m[0],m[1]*ry/rx,m[2]*rx/ry,m[3],m[4]*rx,m[5]*ry);ctx.globalAlpha=item.opacity;ctx.drawImage(im,0,0,p.width,p.height);ctx.restore();}}
+ try{
+  if(mp4){if(!root.VideoEncoder||!root.VideoFrame||!root.MangoMP4MuxV0800)throw Error('AVC video encoding unavailable. Choose Animated PNG instead.');let chosen=null;for(const codec of ['avc1.420033','avc1.4d0033','avc1.640033']){const c={codec,width:w,height:h,framerate:p.fps,bitrate:Math.max(400000,Math.min(12000000,w*h*p.fps*.20)),latencyMode:'realtime',avc:{format:'avc'}};try{if((await root.VideoEncoder.isConfigSupported(c)).supported){chosen=c;break;}}catch{}}if(!chosen)throw Error('This browser does not support AVC encoding for these dimensions. Choose Animated PNG.');
+   enc=new root.VideoEncoder({error:e=>encoderError=e,output:(c,meta)=>{try{const desc=meta?.decoderConfig?.description;if(desc){const v=new U(desc instanceof ArrayBuffer?desc:desc.buffer,desc.byteOffset||0,desc.byteLength).slice();if(config&&(config.length!==v.length||config.some((x,i)=>x!==v[i])))throw Error('Video encoder configuration changed.');config=v;}if(samples.length&&c.timestamp<=samples.at(-1).timestamp)throw Error('Unsupported reordered video frames.');const b=new U(c.byteLength);c.copyTo(b);bytes+=b.length;if(bytes>MAX_BYTES)throw Error('Export exceeds the 256 MiB output budget.');samples.push({timestamp:c.timestamp,data:b,key:c.type==='key'});}catch(e){encoderError=e;}}});enc.configure(chosen);
+  }else{if(!root.CompressionStream)throw Error('PNG compression is not available in this browser.');for(const a of apngHeader(w,h,p.count,s.loop))add(a);}
+  for(let i=0;i<p.count;i++){await draw(p.start+i);if(mp4){if(encoderError)throw encoderError;const v=new root.VideoFrame(canvas,timing(i,p.fps));try{enc.encode(v,{keyFrame:i%(p.fps*2)===0});}finally{v.close();}if(enc.encodeQueueSize>5)await enc.flush();}
+   else{const data=await deflateRGBA(ctx,w,h);add(frameControl(seq++,w,h,p.fps));add(i===0?chunk('IDAT',data):chunk('fdAT',be32(seq++),data));}cancelled(signal);progress(i+1,p.count);if(i%4===0)await new Promise(r=>root.setTimeout(r,0));}
+  let blob;if(mp4){await enc.flush();cancelled(signal);if(encoderError)throw encoderError;if(!config||samples.length!==p.count||samples.some((x,i)=>x.timestamp!==timing(i,p.fps).timestamp))throw Error('Encoder omitted or reordered frames. Choose Animated PNG.');const video={kind:'video',width:w,height:h,timescale:1000000,config,samples:samples.map((x,i)=>({...x,duration:timing(i,p.fps).duration}))};blob=new Blob(root.MangoMP4MuxV0800.mux(video,null,p.durationUs),{type:'video/mp4'});}else{add(chunk('IEND'));blob=new Blob(parts,{type:'image/png'});}return {blob,width:w,height:h,count:p.count,fps:p.fps,durationUs:p.durationUs,extension:mp4?'mp4':'png'};
+ }finally{if(enc&&enc.state!=='closed')enc.close();canvas.width=canvas.height=1;}
+}
+const api=Object.freeze({MAX_BYTES,crc,chunk,apngHeader,frameControl,timing,plan,render});root.MangoAnimationExport=api;if(typeof module==='object'&&module.exports)module.exports=api;
+})(globalThis);

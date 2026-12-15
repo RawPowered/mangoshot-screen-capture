@@ -34,6 +34,7 @@ const required=Object.freeze({
  "MangoArtAnimationCore": "art-animation-core.js",
  "MangoArtAnimationTracks": "art-animation-tracks.js",
  "MangoArtRecovery": "art-recovery-store.js",
+ "MangoAnimationExport": "art-animation-export.js",
  "MangoArtAnimationUI": "art-animation-ui.js"
 });
 function missing(scope){return Object.entries(required).filter(([id])=>!scope[id]).map(([id,file])=>({id,file}));}
