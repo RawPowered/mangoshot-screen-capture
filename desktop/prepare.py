@@ -1,0 +1,37 @@
+"""Stage the existing creative runtime without copying extension background scripts into a privileged process."""
+import json, shutil
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent.parent
+HERE=ROOT/'desktop'
+DEST=HERE/'runtime'
+if DEST.exists(): shutil.rmtree(DEST)
+DEST.mkdir()
+files=set(p for ext in ('*.js','*.css','*.html') for p in ROOT.glob(ext) if p.is_file())
+files.update(p for p in (ROOT/'icons').glob('*.png') if p.is_file())
+files.update(p for p in (ROOT/'assets').glob('*.webp') if p.is_file())
+files.update(p for p in (ROOT/'assets'/'fonts').glob('*') if p.is_file() and p.suffix in ('.ttf','.txt','.json'))
+files.update(p for p in (ROOT/'mango-engine-v0722.wasm',ROOT/'LICENSE') if p.is_file())
+for p in sorted(files):
+    target=DEST/p.relative_to(ROOT)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(p,target)
+# Adapt only the staged runtime, leaving the browser extension untouched.
+for name,a,b in [
+ ('editor.js','const api=globalThis.chrome??globalThis.browser;','const api=globalThis.MangoDesktopRuntime??globalThis.chrome??globalThis.browser;'),
+ ('art-document-workspace.js','const api=root.browser||root.chrome,','const api=root.MangoDesktopRuntime||root.browser||root.chrome,'),
+ ('studio-build-v0738.js','const api=root.browser||root.chrome,','const api=root.MangoDesktopRuntime||root.browser||root.chrome,')]:
+    p=DEST/name;s=p.read_text(encoding='utf-8')
+    if s.count(a)!=1: raise RuntimeError('Adapter anchor changed: '+name)
+    p.write_text(s.replace(a,b),encoding='utf-8')
+# Do not navigate to unsupported extension HTML routes. Main process additionally
+# rejects any navigation outside the validated editor route.
+for name in ('runtime-adapter.js','desktop-ui.js','desktop.css'):
+    shutil.copy2(HERE/name,DEST/name)
+p=DEST/'editor.html';s=p.read_text(encoding='utf-8')
+s=s.replace('<script src="pdf-export.js">','<script src="runtime-adapter.js"></script><script src="pdf-export.js">',1)
+s=s.replace('</head>','<link rel="stylesheet" href="desktop.css"></head>',1)
+s=s.replace('</body>','<script src="desktop-ui.js"></script></body>',1)
+p.write_text(s,encoding='utf-8')
+allowed=sorted(p.relative_to(DEST).as_posix() for p in DEST.rglob('*') if p.is_file() and (p.suffix!='.html' or p.name=='editor.html'))
+(HERE/'runtime-files.json').write_text(json.dumps(allowed),encoding='utf-8')
+print('Staged',len(allowed),'allowed local assets')

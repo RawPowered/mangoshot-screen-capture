@@ -1,0 +1,10 @@
+body.studio-image.mango-desktop.art-clean-shell{--art-rail-width:90px}
+body.studio-image.mango-desktop.art-clean-shell.art-single-rail{--art-rail-width:46px}
+body.studio-image.mango-desktop.art-clean-shell .art-fixed-rail{padding:5px 4px;gap:6px}
+body.studio-image.mango-desktop.art-clean-shell .mango-tool-group{padding:0 0 6px;border-bottom:1px solid var(--carbon-line,#46515b)}
+body.studio-image.mango-desktop.art-clean-shell .mango-tool-group h3{position:static;width:auto;height:auto;clip-path:none;overflow:visible;font:600 9px/1.3 system-ui;letter-spacing:.04em;margin:1px 0 4px;text-align:center}
+body.studio-image.mango-desktop.art-clean-shell.art-single-rail .mango-tool-group h3{font-size:8px;letter-spacing:0}
+body.studio-image.mango-desktop.art-clean-shell .mango-tool-group .art-rail-button{height:35px!important;min-height:35px!important}
+body.studio-image.mango-desktop.art-clean-shell .mango-tool-group .art-rail-button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--carbon-accent,#a4d85f);background:var(--carbon-active,#34482e)}
+body.studio-image.mango-desktop .desktop-unavailable{opacity:.4;cursor:default;pointer-events:none}
+body.studio-image.mango-desktop #workspace:focus{outline:none}

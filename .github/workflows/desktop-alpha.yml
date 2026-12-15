@@ -1,0 +1,38 @@
+name: Desktop alpha qualification
+on:
+  push:
+    branches: [feature/desktop-alpha-01]
+permissions:
+  contents: read
+jobs:
+  desktop-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python desktop/prepare.py
+      - working-directory: desktop
+        run: npm install --ignore-scripts
+      - working-directory: desktop
+        run: npm test
+      - working-directory: desktop
+        run: npm run smoke
+      - working-directory: desktop
+        run: npm run portable
+      - shell: pwsh
+        run: |
+          Compress-Archive -Path desktop/dist/MangoShot-Desktop-alpha.1 -DestinationPath MangoShot-Desktop-alpha.1-Windows-x64.zip
+          Get-FileHash MangoShot-Desktop-alpha.1-Windows-x64.zip -Algorithm SHA256 | Format-List | Out-File Desktop-SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-Desktop-alpha.1-Windows-x64
+          path: |
+            MangoShot-Desktop-alpha.1-Windows-x64.zip
+            Desktop-SHA256.txt
+          retention-days: 14
