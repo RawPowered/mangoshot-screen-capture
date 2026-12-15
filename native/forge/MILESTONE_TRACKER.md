@@ -7,3 +7,6 @@
 - Alpha 5: ordered mouse event replay including release positions, pure sampler with frequency/corner tests, native vector icon rail, dedicated color controls, wheel numeric adjustments. Windows compilation/qualification pending; no full event budget/Windows Ink yet.
 
 Initial sampler test detected a 0.000004px floating-point discrepancy for one long segment compared with many short collinear segments. Accumulate distance/interpolation in f64 and convert only final dab coordinates to f32; rerun exact regression.
+
+- Alpha 5: corrected sampler, 13 core tests passed; Windows installer and user launch confirmed; brush lag persists. Hosted GPU smoke failed.
+- Alpha 6: exact changed-pixel bounds, region compositing, partial texture updates, first-layer row-copy fast path, one-frame presentation queue, optional no-vsync launch mode, upstream PhotoCraft review/notice; qualification pending. Native updater and GPU brush compute still outstanding.

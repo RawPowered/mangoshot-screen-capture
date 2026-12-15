@@ -2,18 +2,19 @@
 use eframe::egui::{self,Color32,ColorImage,Context,Pos2,Rect,RichText,Sense,TextureHandle,TextureOptions,Vec2};
 use mangoshot_forge::{Brush,CloseGate,Coord,Document,TILE,input::Sampler};
 mod ui;
+mod presentation;
 use std::{collections::BTreeMap,fs::File,io::{BufReader,BufWriter,Write},path::PathBuf,time::Instant};
 const ACCENT:Color32=Color32::from_rgb(255,179,86);
 const PANEL:Color32=Color32::from_rgb(29,32,40);
 const BG:Color32=Color32::from_rgb(18,20,27);
-const TITLE:&str="MangoShot Forge • Native Alpha 5";
+const TITLE:&str="MangoShot Forge • Native Alpha 6";
 #[derive(PartialEq,Eq,Clone,Copy)]enum Tool{Brush,Eraser,Hand}
 #[derive(Default)]
-struct Perf{paint_ms:f64,compose_ms:f64,dabs:u32,tiles:u32,frame_ms:f64,peak_ms:f64,frames:u32,shown:String,epoch:Option<Instant>}
+struct Perf{paint_ms:f64,compose_ms:f64,dabs:u32,tiles:u32,upload_bytes:usize,frame_ms:f64,peak_ms:f64,frames:u32,shown:String,epoch:Option<Instant>}
 impl Perf{
- fn begin(&mut self){self.paint_ms=0.;self.compose_ms=0.;self.dabs=0;self.tiles=0;}
+ fn begin(&mut self){self.paint_ms=0.;self.compose_ms=0.;self.dabs=0;self.tiles=0;self.upload_bytes=0;}
  fn end(&mut self,start:Instant){let ms=start.elapsed().as_secs_f64()*1000.;self.frame_ms+=ms;self.peak_ms=self.peak_ms.max(ms);self.frames+=1;
- let epoch=*self.epoch.get_or_insert(start);if epoch.elapsed().as_secs_f64()>=0.5||self.shown.is_empty(){self.shown=format!("CPU UI {:.1} ms avg / {:.1} peak · brush {:.1} · tiles {:.1} ms ({})",self.frame_ms/self.frames.max(1) as f64,self.peak_ms,self.paint_ms,self.compose_ms,self.tiles);self.epoch=Some(Instant::now());self.frame_ms=0.;self.peak_ms=0.;self.frames=0;}}
+ let epoch=*self.epoch.get_or_insert(start);if epoch.elapsed().as_secs_f64()>=0.5||self.shown.is_empty(){self.shown=format!("CPU UI {:.1} ms avg / {:.1} peak · brush {:.1} · tiles {:.1} ms ({}, {:.1} KiB)",self.frame_ms/self.frames.max(1) as f64,self.peak_ms,self.paint_ms,self.compose_ms,self.tiles,self.upload_bytes as f64/1024.);self.epoch=Some(Instant::now());self.frame_ms=0.;self.peak_ms=0.;self.frames=0;}}
 }
 struct Forge{
  doc:Document,tex:BTreeMap<Coord,TextureHandle>,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
@@ -41,7 +42,16 @@ impl Forge{
  fn brush(&self)->Brush{Brush{rgba:[self.color[0],self.color[1],self.color[2],255],diameter:self.size,hardness:self.hardness,opacity:self.opacity,erase:self.tool==Tool::Eraser}}
  fn dab(&mut self,p:Pos2){let start=Instant::now();let b=self.stroke_brush.unwrap_or_else(||self.brush());if !self.doc.dab(p.x,p.y,&b){self.status="Tile or stroke memory budget reached".into();}self.perf.paint_ms+=start.elapsed().as_secs_f64()*1000.;self.perf.dabs+=1;}
  fn line(&mut self,to:Pos2){let step=(self.stroke_brush.map(|b|b.diameter).unwrap_or(self.size)*0.16).max(0.5);let mut sampler=std::mem::take(&mut self.sampler);sampler.point([to.x,to.y],step,|p|self.dab(Pos2::new(p[0],p[1])));self.sampler=sampler;}
- fn refresh(&mut self,ctx:&Context){let start=Instant::now();for key in self.doc.take_dirty(){self.perf.tiles+=1;let Some(data)=self.doc.composite_tile_if_present(key)else{self.tex.remove(&key);continue};let image=ColorImage::from_rgba_unmultiplied([TILE,TILE],&data);if let Some(t)=self.tex.get_mut(&key){t.set(image,TextureOptions::LINEAR)}else{self.tex.insert(key,ctx.load_texture(format!("tile-{}-{}",key.0,key.1),image,TextureOptions::LINEAR));}}self.perf.compose_ms+=start.elapsed().as_secs_f64()*1000.;}
+ fn refresh(&mut self,ctx:&Context){let start=Instant::now();for(key,damage)in self.doc.take_damage(){self.perf.tiles+=1;
+  let full=!self.tex.contains_key(&key)||damage.area()>TILE*TILE/2;
+  let r=if full{mangoshot_forge::damage::Damage::FULL}else{damage};
+  let data=self.doc.composite_region(key,r);
+  if full&&data.is_none(){self.tex.remove(&key);continue}
+  // A transparent partial patch must clear the old texture, not delete pixels outside the patch.
+  let data=data.unwrap_or_else(||vec![0;r.area()*4]);self.perf.upload_bytes+=data.len();
+  let image=ColorImage::from_rgba_unmultiplied([r.width(),r.height()],&data);
+  if let Some(t)=self.tex.get_mut(&key){if full{t.set(image,TextureOptions::LINEAR)}else{t.set_partial([r.x0,r.y0],image,TextureOptions::LINEAR)}}else{self.tex.insert(key,ctx.load_texture(format!("tile-{}-{}",key.0,key.1),image,TextureOptions::LINEAR));}
+ }self.perf.compose_ms+=start.elapsed().as_secs_f64()*1000.;}
  fn shortcuts(&mut self,ctx:&Context){if self.confirm.is_some()||ctx.wants_keyboard_input(){return}let (cmd,shift,keys)=ctx.input(|i|(i.modifiers.command,i.modifiers.shift,[egui::Key::B,egui::Key::E,egui::Key::H,egui::Key::N,egui::Key::O,egui::Key::S,egui::Key::Z,egui::Key::OpenBracket,egui::Key::CloseBracket,egui::Key::Num0,egui::Key::X,egui::Key::D,egui::Key::Escape].map(|k|i.key_pressed(k))));
  if cmd{if keys[3]{self.action("new")}if keys[4]{self.action("open")}if keys[5]{self.save(shift);}if keys[6]{self.end();if shift{self.doc.redo();}else{self.doc.undo();}}if keys[9]{self.fit_pending=true;self.pan=Vec2::ZERO;}}else{if keys[0]{self.end();self.tool=Tool::Brush;}if keys[1]{self.end();self.tool=Tool::Eraser;}if keys[2]{self.end();self.tool=Tool::Hand;}if keys[7]{self.size=(self.size/1.12).max(1.)}if keys[8]{self.size=(self.size*1.12).min(512.)}if keys[10]{self.end();std::mem::swap(&mut self.color,&mut self.background);}if keys[11]{self.end();self.color=[0,0,0];self.background=[255,255,255];}if keys[12]&&self.stroke{self.doc.cancel_stroke();self.stroke=false;self.end();self.status="Stroke cancelled".into();}}}
  fn canvas(&mut self,ui:&mut egui::Ui){let ctx=ui.ctx().clone();let(rect,response)=ui.allocate_exact_size(ui.available_size(),Sense::drag());let pointer=ctx.input(|i|i.pointer.interact_pos());let hover=response.hovered();if self.fit_pending&&rect.width()>32.&&rect.height()>32.{self.zoom=((rect.width()-28.)/self.doc.width as f32).min((rect.height()-28.)/self.doc.height as f32).clamp(0.01,8.);self.pan=Vec2::ZERO;self.fit_pending=false;}let scale=self.zoom;
@@ -85,8 +95,8 @@ impl eframe::App for Forge{
  // Native close guard, including window titlebar close.
  if ctx.input(|i|i.viewport().close_requested())&&!self.smoke{self.end();if !self.close_gate.request(self.doc.modified){ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);self.confirm=Some("close");}}
  self.shortcuts(ctx);
- egui::TopBottomPanel::top("header").frame(egui::Frame::new().fill(PANEL).inner_margin(12.)).show(ctx,|ui|{ui.horizontal(|ui|{ui.label(RichText::new("MangoShot").size(21.).strong());ui.label(RichText::new("FORGE").color(ACCENT).strong());ui.separator();ui.label("NATIVE  /  ALPHA 05");ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{ui.label(RichText::new("Native Rust").color(ACCENT));});});});
- if self.home{egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(28.)).show(ctx,|ui|{let r=ui.available_rect_before_wrap();let img=Rect::from_min_max(Pos2::new(r.center().x,r.top()),r.max);ui.painter().image(self.art.id(),img,Rect::from_min_max(Pos2::new(0.24,0.),Pos2::new(1.,1.)),Color32::WHITE);ui.vertical(|ui|{ui.add_space(24.);ui.label(RichText::new("PRISM / NATIVE EDITION").color(ACCENT).size(13.));ui.add_space(12.);ui.heading(RichText::new("Create in Rust.").size(46.));ui.label("Native canvas. No Chromium. No WebView.");ui.add_space(25.);if ui.add_sized([250.,42.],egui::Button::new("New artwork   Ctrl+N").fill(Color32::from_rgb(105,70,31))).clicked(){self.action("new")}if ui.add_sized([250.,36.],egui::Button::new("Open project / PNG   Ctrl+O")).clicked(){self.action("open")}if ui.button("Continue current artwork").clicked(){self.home=false}ui.add_space(24.);ui.label(RichText::new("Native preview: brush, eraser, layers, PNG and Forge files.").color(Color32::GRAY));});});}
+ egui::TopBottomPanel::top("header").frame(egui::Frame::new().fill(PANEL).inner_margin(12.)).show(ctx,|ui|{ui.horizontal(|ui|{ui.label(RichText::new("MangoShot").size(21.).strong());ui.label(RichText::new("FORGE").color(ACCENT).strong());ui.separator();ui.label("NATIVE  /  ALPHA 06");ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{ui.label(RichText::new("Native Rust").color(ACCENT));});});});
+ if self.home{egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(28.)).show(ctx,|ui|{let r=ui.available_rect_before_wrap();let img=Rect::from_min_max(Pos2::new(r.center().x,r.top()),r.max);ui.painter().image(self.art.id(),img,Rect::from_min_max(Pos2::new(0.24,0.),Pos2::new(1.,1.)),Color32::WHITE);ui.vertical(|ui|{ui.add_space(24.);ui.label(RichText::new("PRISM / NATIVE EDITION").color(ACCENT).size(13.));ui.add_space(12.);ui.heading(RichText::new("Your next canvas.").size(46.));ui.label("Illustration and image editing");ui.add_space(25.);if ui.add_sized([250.,42.],egui::Button::new("New artwork   Ctrl+N").fill(Color32::from_rgb(105,70,31))).clicked(){self.action("new")}if ui.add_sized([250.,36.],egui::Button::new("Open project / PNG   Ctrl+O")).clicked(){self.action("open")}if ui.button("Continue current artwork").clicked(){self.home=false}ui.add_space(24.);ui.label(RichText::new("Native preview: brush, eraser, layers, PNG and Forge files.").color(Color32::GRAY));});});}
  else{
  egui::TopBottomPanel::top("options").frame(egui::Frame::new().fill(PANEL).inner_margin(8.)).show(ctx,|ui|{ui.horizontal_wrapped(|ui|{if ui.button("Home").clicked(){self.home=true;self.end()}if ui.button("New").clicked(){self.action("new")}if ui.button("Open").clicked(){self.action("open")}if ui.button("Save").clicked(){self.save(false);}if ui.button("PNG").clicked(){self.export()}if ui.button("Close").on_hover_text("Close artwork window").clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}ui.separator();if ui.button("Undo").clicked(){self.end();self.doc.undo();}if ui.button("Redo").clicked(){self.end();self.doc.redo();}ui.separator();ui.label("Size");ui::number(ui,&mut self.size,1.,512.,1.," px");ui.label("Hardness");let mut hard=self.hardness*100.;ui::number(ui,&mut hard,0.,100.,1.,"%");self.hardness=hard/100.;ui.label("Opacity");let mut opacity=self.opacity*100.;ui::number(ui,&mut opacity,0.,100.,1.,"%");self.opacity=opacity/100.;});});
  egui::SidePanel::left("tools").exact_width(56.).resizable(false).frame(ui::panel()).show(ctx,|ui|{ui.vertical_centered(|ui|{
@@ -107,8 +117,11 @@ impl eframe::App for Forge{
 fn main()->eframe::Result{
  let smoke=std::env::args().any(|a|a=="--smoke-gui");
  let gl=std::env::args().any(|a|a=="--gl");let renderer=if gl{eframe::Renderer::Glow}else{eframe::Renderer::Wgpu};
- let native=eframe::NativeOptions{renderer,viewport:egui::ViewportBuilder::default().with_inner_size([1440.,900.]).with_min_inner_size([900.,600.]),..Default::default()};
+ let present=presentation::settings();
+ let mut native=eframe::NativeOptions{renderer,vsync:!present.no_vsync,viewport:egui::ViewportBuilder::default().with_inner_size([1440.,900.]).with_min_inner_size([900.,600.]),..Default::default()};
+ native.wgpu_options.present_mode=present.mode;
+ native.wgpu_options.desired_maximum_frame_latency=Some(present.latency);
  let result=eframe::run_native(TITLE,native,Box::new(move|cc|Ok(Box::new(Forge::new(cc,smoke)))));
  let log=std::env::var_os("MANGO_FORGE_DIAGNOSTICS").map(PathBuf::from).or_else(||std::env::var_os("LOCALAPPDATA").map(|p|PathBuf::from(p).join("MangoShot Forge").join("startup.log")));
- if let Some(p)=log{if let Some(dir)=p.parent(){let _=std::fs::create_dir_all(dir);}let _=std::fs::write(p,format!("Forge Alpha 5 / renderer {:?} / {:?}\n",renderer,result));}result
+ if let Some(p)=log{if let Some(dir)=p.parent(){let _=std::fs::create_dir_all(dir);}let _=std::fs::write(p,format!("Forge Alpha 6 / renderer {:?} / {:?} / {:?}\n",renderer,present,result));}result
 }
