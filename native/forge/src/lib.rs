@@ -9,6 +9,7 @@ pub const TILE_BYTES:usize=TILE*TILE*4;
 pub const MAX_PIXELS:usize=16_000_000;
 pub const MAX_LAYERS:usize=16;
 const MAX_TILES:usize=3072; // 192 MiB of document pixels, independent of undo.
+const COVERAGE_POOL_LIMIT:usize=64; // 1 MiB reusable coverage masks.
 const MAX_HISTORY:usize=1536; // 96 MiB of historical tile data.
 type Tile=Box<[u8]>;
 pub type Coord=(u32,u32);
@@ -22,7 +23,7 @@ pub struct Brush {pub rgba:[u8;4],pub diameter:f32,pub hardness:f32,pub opacity:
 struct Edit{layer:usize,tiles:Delta}
 pub struct Document {
  pub width:u32,pub height:u32,pub layers:Vec<Layer>,pub active:usize,
- dirty:BTreeMap<Coord,damage::Damage>,stroke:Option<Edit>,coverage:BTreeMap<Coord,Box<[u8]>>,undo:VecDeque<Edit>,redo:Vec<Edit>,
+ dirty:BTreeMap<Coord,damage::Damage>,stroke:Option<Edit>,coverage:BTreeMap<Coord,Box<[u8]>>,coverage_pool:Vec<Box<[u8]>>,undo:VecDeque<Edit>,redo:Vec<Edit>,
  pub modified:bool,
 }
 fn invalid(msg:&str)->io::Error{io::Error::new(io::ErrorKind::InvalidData,msg)}
@@ -38,14 +39,19 @@ pub fn over(dst:[u8;4],src:[u8;4])->[u8;4]{
 impl Document{
  pub fn new(width:u32,height:u32)->io::Result<Self>{
   if !dimensions(width,height){return Err(invalid("Document dimensions exceed native preview limits"))}
-  let mut s=Self{width,height,layers:vec![Layer::new("Artwork 1".into())],active:0,dirty:BTreeMap::new(),stroke:None,coverage:BTreeMap::new(),undo:VecDeque::new(),redo:vec![],modified:false};s.invalidate_all();Ok(s)
+  let mut s=Self{width,height,layers:vec![Layer::new("Artwork 1".into())],active:0,dirty:BTreeMap::new(),stroke:None,coverage:BTreeMap::new(),coverage_pool:Vec::new(),undo:VecDeque::new(),redo:vec![],modified:false};s.invalidate_all();Ok(s)
  }
  pub fn tile_count(&self)->usize{self.layers.iter().map(|l|l.tiles.len()).sum()}
  pub fn tile_grid(&self)->(u32,u32){(self.width.div_ceil(TILE as u32),self.height.div_ceil(TILE as u32))}
  pub fn invalidate_all(&mut self){for layer in &self.layers{self.dirty.extend(layer.tiles.keys().map(|&k|(k,damage::Damage::FULL)));}}
  pub fn take_damage(&mut self)->BTreeMap<Coord,damage::Damage>{std::mem::take(&mut self.dirty)}
  pub fn take_dirty(&mut self)->BTreeSet<Coord>{self.take_damage().into_keys().collect()}
- pub fn begin(&mut self)->bool{if self.stroke.is_some()||!self.layers[self.active].visible{return false}self.coverage.clear();self.stroke=Some(Edit{layer:self.active,tiles:Delta::new()});true}
+ fn recycle_coverage(&mut self){
+  for (_,mut mask) in std::mem::take(&mut self.coverage){
+   if self.coverage_pool.len()<COVERAGE_POOL_LIMIT{mask.fill(0);self.coverage_pool.push(mask);}
+  }
+ }
+ pub fn begin(&mut self)->bool{if self.stroke.is_some()||!self.layers[self.active].visible{return false}self.recycle_coverage();self.stroke=Some(Edit{layer:self.active,tiles:Delta::new()});true}
  pub fn dab(&mut self,x:f32,y:f32,b:&Brush)->bool{
   if !x.is_finite()||!y.is_finite()||!b.diameter.is_finite()||!b.hardness.is_finite()||!b.opacity.is_finite(){return false}
   let Some(edit)=self.stroke.as_ref() else{return false};let layer=edit.layer;
@@ -56,14 +62,15 @@ impl Document{
   // Allocate and journal by tile, never per-pixel. Bound memory before editing.
   // A 512px dab touches at most 6x6 tiles including antialias margins.
   let mut storage=[(0,0);36];let mut count=0;for ty in y0 as usize/TILE..=(y1 as usize-1)/TILE{for tx in x0 as usize/TILE..=(x1 as usize-1)/TILE{storage[count]=(tx as u32,ty as u32);count+=1;}}let keys=&storage[..count];
-  let new=keys.iter().filter(|k|!self.layers[layer].tiles.contains_key(k)).count();
-  let journal=keys.iter().filter(|k|!edit.tiles.contains_key(k)).count();
+  let new=keys.iter().filter(|k|!b.erase&&!self.layers[layer].tiles.contains_key(k)).count();
+  let journal=keys.iter().filter(|k|(!b.erase||self.layers[layer].tiles.contains_key(k))&&!edit.tiles.contains_key(k)).count();
   if self.tile_count()+new>MAX_TILES||edit.tiles.len()+journal>MAX_HISTORY{return false}
   for &key in keys{
    if b.erase&&!self.layers[layer].tiles.contains_key(&key){continue}
    let tiles=&mut self.layers[layer].tiles;let journal=&mut self.stroke.as_mut().unwrap().tiles;
    let original=journal.entry(key).or_insert_with(||tiles.get(&key).cloned());
-   let coverage_mask=self.coverage.entry(key).or_insert_with(||vec![0;TILE*TILE].into_boxed_slice());
+   let pool=&mut self.coverage_pool;
+   let coverage_mask=self.coverage.entry(key).or_insert_with(||pool.pop().unwrap_or_else(||vec![0;TILE*TILE].into_boxed_slice()));
    let tile=tiles.entry(key).or_insert_with(||vec![0;TILE_BYTES].into_boxed_slice());
    let ox=key.0 as i32*TILE as i32;let oy=key.1 as i32*TILE as i32;let mut changed:Option<damage::Damage>=None;
    // Restrict each scanline to the circular footprint, conservatively rounded.
@@ -92,12 +99,12 @@ impl Document{
   }true
  }
  fn prune_empty(&mut self,layer:usize,keys:impl Iterator<Item=Coord>){for k in keys{if self.layers[layer].tiles.get(&k).is_some_and(|t|t.chunks_exact(4).all(|p|p[3]==0)){self.layers[layer].tiles.remove(&k);}}}
- pub fn finish(&mut self){let Some(mut e)=self.stroke.take()else{return};self.coverage.clear();if e.tiles.is_empty(){return}
+ pub fn finish(&mut self){let Some(mut e)=self.stroke.take()else{return};self.recycle_coverage();if e.tiles.is_empty(){return}
   self.prune_empty(e.layer,e.tiles.keys().copied());e.tiles.retain(|k,old|self.layers[e.layer].tiles.get(k)!=old.as_ref());if e.tiles.is_empty(){return}self.redo.clear();self.undo.push_back(e);
   while self.undo.iter().map(|e|e.tiles.len()).sum::<usize>()>MAX_HISTORY||self.undo.len()>64{self.undo.pop_front();}
   self.modified=true;
  }
- pub fn cancel_stroke(&mut self)->bool{let Some(e)=self.stroke.take()else{return false};self.coverage.clear();for (key,old) in e.tiles{self.layers[e.layer].tiles.remove(&key);if let Some(v)=old{self.layers[e.layer].tiles.insert(key,v);}self.dirty.insert(key,damage::Damage::FULL);}true}
+ pub fn cancel_stroke(&mut self)->bool{let Some(e)=self.stroke.take()else{return false};self.recycle_coverage();for (key,old) in e.tiles{self.layers[e.layer].tiles.remove(&key);if let Some(v)=old{self.layers[e.layer].tiles.insert(key,v);}self.dirty.insert(key,damage::Damage::FULL);}true}
  fn swap(&mut self,mut e:Edit)->Edit{for (key,old) in &mut e.tiles{let cur=self.layers[e.layer].tiles.remove(key);if let Some(v)=old.take(){self.layers[e.layer].tiles.insert(*key,v);}*old=cur;self.dirty.insert(*key,damage::Damage::FULL);}self.modified=true;e}
  pub fn undo(&mut self)->bool{self.finish();if let Some(e)=self.undo.pop_back(){let e=self.swap(e);self.redo.push(e);true}else{false}}
  pub fn redo(&mut self)->bool{self.finish();if let Some(e)=self.redo.pop(){let e=self.swap(e);self.undo.push_back(e);true}else{false}}
@@ -191,5 +198,28 @@ impl CloseGate{
     }}
    }
   }
+ }
+}
+
+#[cfg(test)] mod coverage_pool_tests{
+ use super::*;
+ #[test] fn masks_are_reused_and_reset_after_finish_and_cancel(){
+  let mut d=Document::new(128,128).unwrap();
+  let b=Brush{rgba:[100,50,25,255],diameter:20.,hardness:1.,opacity:0.5,erase:false};
+  d.begin();assert!(d.dab(32.5,32.5,&b));d.finish();
+  assert_eq!(d.coverage_pool.len(),1);
+  let ptr=d.coverage_pool[0].as_ptr();
+  d.begin();assert!(d.dab(32.5,32.5,&b));
+  assert_eq!(d.coverage[&(0,0)].as_ptr(),ptr);
+  assert_eq!(d.flatten()[(32*128+32)*4+3],192);
+  assert!(d.cancel_stroke());
+  assert_eq!(d.flatten()[(32*128+32)*4+3],128);
+  assert!(d.coverage_pool[0].iter().all(|v|*v==0));
+ }
+ #[test] fn pool_is_bounded(){
+  let mut d=Document::new(2048,2048).unwrap();
+  let b=Brush{rgba:[1,2,3,255],diameter:1.,hardness:1.,opacity:1.,erase:false};
+  d.begin();for y in 0..9{for x in 0..9{assert!(d.dab((x*TILE+64) as f32,(y*TILE+64) as f32,&b));}}d.finish();
+  assert_eq!(d.coverage_pool.len(),COVERAGE_POOL_LIMIT);
  }
 }
