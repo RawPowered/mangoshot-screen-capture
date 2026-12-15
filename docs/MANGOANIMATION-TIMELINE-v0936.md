@@ -1,0 +1,7 @@
+# MangoAnimation sparse timeline v0.9.36
+
+Scene v3 uses absolute integer exposure starts and a minimum duration. v1/v2 projects migrate on open; older builds cannot read v3. Seek keeps the current track and exact frame, including gaps; no implicit track reveal on seek. Explicit track selection may reveal a hidden track. Empty frames load a transparent scratch document and lock artwork controls; F6 or + Drawing creates an editable drawing there. The X-sheet also selects gaps. Set Frames to extend the scene. Timeline zoom is 12–80 px/frame, with Ctrl+wheel or slider.
+
+Drag exposure body to move in the same lane; drag its right edge to resize. Changes reject collisions and out-of-range frames atomically. Numeric Exposure remains ripple-style for compatibility, while direct resize is non-ripple. + Drawing on occupied frames inserts after the exposure and ripples later drawings; on empty frames it inserts in place. Delete leaves a gap and preserves duration. F7 duplicates existing drawings. Current track must have at least one drawing; existing 8-track, 120-drawing, 3600-frame and serialization limits remain.
+
+No range selection, cross-track drag, context menu, continuous live scrub, timeline history, or project-wide undo yet. Gap onion skins are currently disabled. Playback still uses cached previews. Scene opening still swaps full art documents. Native Windows and new browser qualification pending.
