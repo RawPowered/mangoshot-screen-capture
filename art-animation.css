@@ -70,3 +70,65 @@ body.anim-locked-track #canvas-wrap{cursor:not-allowed}
 .anim-motion-path{fill:none;stroke:#79c7e5;stroke-width:1.5;stroke-dasharray:3 3;pointer-events:none}.anim-motion-path-key{fill:#79c7e5;stroke:#18232b;stroke-width:1;pointer-events:none}
 
 #anim-rig-details{flex:none;min-width:125px;color:var(--carbon-secondary,#a9b4bf)}#anim-rig-details[open]{width:250px;display:grid;gap:5px}#anim-rig-details summary{cursor:pointer}#anim-rig-info{font-size:10px;white-space:normal}.anim-rig-bone{stroke:#c1a5f3;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}.anim-rig-joint{fill:#c1a5f3;stroke:#20262c;stroke-width:1;pointer-events:none}
+
+/* v0.9.44 — animation workspace: compact commands, independent timeline and inspector. */
+body.studio-image.art-animation-workspace #art-animation-timeline.anim-professional-workspace{
+ --anim-ws-border:var(--carbon-line,#46515b);--anim-ws-surface:var(--carbon-panel,#20262c);
+ position:relative;box-sizing:border-box;flex:0 0 var(--anim-ws-height,276px);height:var(--anim-ws-height,276px);min-height:0;max-height:none;overflow:hidden;padding:8px 10px 5px;gap:5px;font-size:12px;
+}
+#art-animation-timeline.anim-professional-workspace .anim-header{min-height:29px;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.anim-ws-title{font-size:10px!important;letter-spacing:.10em;color:var(--carbon-secondary,#a9b4bf)}
+.anim-ws-scene{display:flex;align-items:center;gap:8px;min-width:0;flex:none}
+#art-animation-timeline .anim-ws-scene #anim-scene-name{width:clamp(80px,14vw,190px);font-size:12px;font-weight:600}
+#art-animation-timeline.anim-professional-workspace button{font-size:11px;line-height:1.15;min-height:27px;height:27px;transition:background-color .1s,border-color .1s;color:var(--carbon-text,#edf1f3)}
+#art-animation-timeline.anim-professional-workspace button:not(:disabled):hover{border-color:var(--carbon-accent,#a4d85f)}
+#art-animation-timeline.anim-professional-workspace button:focus-visible{outline:2px solid var(--carbon-accent,#a4d85f);outline-offset:-2px}
+#art-animation-timeline.anim-professional-workspace button:disabled{opacity:.38}
+#art-animation-timeline .anim-ws-command,#art-animation-timeline .anim-ws-tools{display:flex;align-items:center;gap:9px;min-width:0;flex:none;min-height:30px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.anim-ws-cluster{display:flex;align-items:center;gap:4px;flex:none}
+.anim-ws-cluster label{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--carbon-secondary,#a9b4bf)}
+.anim-ws-cluster input[type=number]{width:52px}
+#art-animation-timeline #anim-play,#art-animation-timeline #anim-blank,#art-animation-timeline #anim-save{background:var(--carbon-active,#35482e);border-color:var(--carbon-accent,#a4d85f);font-weight:650}
+#art-animation-timeline #anim-play{min-width:68px}
+.anim-ws-readout{white-space:nowrap;font:11px ui-monospace,monospace;color:var(--carbon-text,#edf1f3);padding:0 8px}
+.anim-ws-context{display:grid;gap:1px;min-width:84px;max-width:220px;flex:0 1 auto;text-align:right}
+.anim-ws-context>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}.anim-ws-context strong{font-size:12px}.anim-ws-context small{font-size:10px;color:var(--carbon-secondary,#a9b4bf)}
+.anim-ws-tabs{display:flex;gap:2px;flex:none;border:1px solid var(--anim-ws-border);border-radius:5px;padding:2px}
+#art-animation-timeline .anim-ws-tabs button{border:1px solid transparent;background:transparent;min-height:24px;height:24px;padding:3px 10px}
+#art-animation-timeline .anim-ws-tabs button[aria-expanded=true]{background:var(--carbon-active,#34482e);color:var(--carbon-accent,#a4d85f);border-color:var(--carbon-accent,#a4d85f)}
+.anim-ws-work{display:flex;flex:1 1 0;min-height:0;gap:8px}
+.anim-ws-time{display:flex;flex:1 1 0;flex-direction:column;min-width:0;min-height:0;gap:3px}
+.anim-ws-scrub{min-height:27px;flex:none;padding:0 3px;font-size:10px}.anim-ws-scrub input[type=range]{height:15px}.anim-ws-scrub label{display:flex;align-items:center;gap:5px}
+#art-animation-timeline.anim-professional-workspace #anim-timeline-view,#art-animation-timeline.anim-professional-workspace #anim-xsheet-view{max-height:none;min-height:0;flex:1 1 0;overflow:auto}
+#art-animation-timeline.anim-professional-workspace .anim-track-label{width:176px;min-width:176px;flex-basis:176px}
+#art-animation-timeline.anim-professional-workspace .anim-track-title{font-size:12px!important}
+#art-animation-timeline.anim-professional-workspace .anim-track-label button:not(.anim-track-title){width:25px;min-width:25px}
+#art-animation-timeline.anim-professional-workspace .anim-track-row{height:38px}
+#art-animation-timeline.anim-professional-workspace .anim-lane{height:37px}
+#art-animation-timeline.anim-professional-workspace .anim-exposure{height:31px;min-height:31px;font-size:11px}
+#art-animation-timeline.anim-professional-workspace .anim-exposure img{height:24px;width:29px}
+#art-animation-timeline .anim-ws-inspector[hidden],#art-animation-timeline .anim-ws-inspector-page[hidden]{display:none!important}
+.anim-ws-inspector{flex:0 0 clamp(248px,29vw,365px);display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--anim-ws-border);border-radius:5px;background:var(--anim-ws-surface)}
+.anim-ws-inspector-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 8px;border-bottom:1px solid var(--anim-ws-border);flex:none}
+.anim-ws-inspector-header strong{font-size:12px;font-weight:650}
+.anim-ws-inspector-body{flex:1 1 0;min-height:0;overflow:auto;padding:5px 8px;scrollbar-width:thin;overscroll-behavior:contain}
+#art-animation-timeline.anim-professional-workspace :is(#anim-transform-panel,#anim-link-panel,#anim-onion-panel,.anim-ws-inspector-page){display:grid;grid-template-columns:minmax(0,1fr);gap:7px;overflow:visible;border:0;background:transparent;padding:0}
+#art-animation-timeline.anim-professional-workspace :is(#anim-transform-panel,#anim-link-panel,#anim-onion-panel,.anim-ws-inspector-page)[hidden]{display:none!important}
+.anim-ws-group{min-width:0;border-bottom:1px solid var(--anim-ws-border);padding:1px 0 7px}
+.anim-ws-group h3{margin:0 0 6px;font:650 10px/1.3 system-ui;text-transform:uppercase;letter-spacing:.075em;color:var(--carbon-secondary,#a9b4bf)}
+.anim-ws-fields{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}
+.anim-ws-fields label{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;color:var(--carbon-secondary,#a9b4bf)}
+#art-animation-timeline .anim-ws-fields input[type=number]{width:62px;min-width:0}
+#art-animation-timeline .anim-ws-fields input[type=text]{width:100%;max-width:100%;min-width:0}
+#art-animation-timeline .anim-ws-fields select{max-width:100%;min-width:0;height:27px;font-size:11px}
+#art-animation-timeline.anim-professional-workspace :is(#anim-transform-info,#anim-link-info,#anim-onion-pins){white-space:normal;overflow-wrap:anywhere}
+#art-animation-timeline.anim-professional-workspace :is(#anim-rig-details,#anim-curve-details){width:auto;min-width:0;border:1px solid var(--anim-ws-border);padding:5px;border-radius:4px}
+#art-animation-timeline.anim-professional-workspace #anim-curve-graph{max-width:100%;height:auto}
+#art-animation-timeline.anim-professional-workspace #anim-status{flex:none;min-height:13px;line-height:13px}
+.anim-ws-resize{height:6px;position:absolute;inset:0 0 auto;cursor:ns-resize;touch-action:none;z-index:11}
+.anim-ws-resize::after{content:'';position:absolute;top:2px;left:calc(50% - 22px);width:44px;height:2px;background:var(--carbon-secondary,#a9b4bf);border-radius:2px;opacity:.6}
+.anim-ws-resize:hover,.anim-ws-resize:focus-visible{background:var(--carbon-accent,#a4d85f);outline:0}
+body.studio-image.art-animation-workspace #art-animation-timeline.anim-professional-workspace.anim-ws-collapsed{height:auto;flex:0 0 auto}
+.anim-ws-collapsed :is(.anim-ws-tools,.anim-ws-work,#anim-status,.anim-ws-resize){display:none!important}
+@media(max-width:1150px){.anim-ws-title,#anim-recovery-status{display:none!important}.anim-ws-readout{padding:0 2px}.anim-ws-context{display:none}.anim-ws-tabs button{padding-inline:6px!important}.anim-ws-inspector{flex-basis:280px}}
+@media(max-width:850px){.anim-ws-inspector{flex-basis:240px}#art-animation-timeline.anim-professional-workspace .anim-track-label{width:138px;min-width:138px;flex-basis:138px}.anim-ws-scene #anim-dirty{display:none}.anim-ws-project{gap:2px}}
