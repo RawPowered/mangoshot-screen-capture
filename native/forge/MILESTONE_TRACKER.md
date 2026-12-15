@@ -18,3 +18,5 @@ Initial sampler test detected a 0.000004px floating-point discrepancy for one lo
 - P0.2b preparation: alternate FIFO and cursor-local refresh service, including across frames, to avoid starvation; finalize gestures before layer addition, deletion prompt, visibility or opacity changes. Independent raster worker remains outstanding. No GitHub Actions; compile and GUI verification pending.
 
 - P0.3a: reuse up to 64 zeroed coverage masks (1 MiB retained); recycle on finish/cancel/begin; exclude absent tiles from eraser allocation preflight. Added pointer reuse, opacity/cancel and pool-bound regressions. Independent raster worker still outstanding. No GitHub Actions; compile/test qualification pending.
+
+- P0.3b foundation: document-owning raster thread, bounded command channel, ordered begin/dabs/finish/cancel/undo/redo, nonblocking submission returning original command on backpressure, explicit join returning document. Added direct equivalence and cancellation tests. GUI integration, bounded reply credits, damage transport, lifecycle barriers and qualification outstanding. No Actions used.
