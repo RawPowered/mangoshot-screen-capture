@@ -1375,3 +1375,58 @@ jobs:
             dist/MangoShot-v0.9.52-Cumulative-Overlay.zip
             dist/SHA256SUMS.txt
           retention-days: 14
+
+  modern-browser-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/browser/v0.9.52-release'
+    needs: browser-extension-unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Qualify and compile Rust raster module
+        run: |
+          rustc --edition=2021 --test engine/mango-raster-v0722.rs -o /tmp/mango-raster-tests
+          /tmp/mango-raster-tests
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type=cdylib -C opt-level=3 -C panic=abort engine/mango-raster-v0722.rs -o mango-engine-v0722.wasm
+          node tests/mango-raster-wasm-v0722.cjs mango-engine-v0722.wasm
+      - name: Build exact browser distribution
+        run: |
+          python3 tools/package-extension.py --out dist --version v0.9.52-browser-alpha.1
+          mkdir -p /tmp/mango-release
+          unzip -q dist/MangoShot-v0.9.52-browser-alpha.1-Extension.zip -d /tmp/mango-release
+          git archive --format=zip --output=dist/MangoShot-v0.9.52-browser-alpha.1-Source.zip HEAD
+          (cd dist && sha256sum MangoShot-*.zip > SHA256SUMS.txt)
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Qualify packaged creative workspaces
+        env:
+          MANGO_EXTENSION_ROOT: /tmp/mango-release
+        run: |
+          timeout 180s node tests/art-uix-polish.browser.cjs
+          timeout 180s node tests/art-creative-desktop.browser.cjs
+          timeout 180s node tests/art-creative-workspace.browser.cjs
+          timeout 180s node tests/art-animation-production.browser.cjs
+          timeout 180s node tests/art-animation-export.browser.cjs
+          timeout 180s node tests/art-brush-workbench.browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-Browser-0.9.52
+          path: |
+            dist/MangoShot-*.zip
+            dist/SHA256SUMS.txt
+      - name: Publish versioned browser alpha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v0.9.52-browser-alpha.1 >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing version'; exit 1
+          fi
+          gh release create v0.9.52-browser-alpha.1 dist/MangoShot-*.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title 'MangoShot Browser 0.9.52 — Creative Suite Alpha 1' --notes-file docs/releases/v0.9.52-browser-alpha.1.md --prerelease --latest=false

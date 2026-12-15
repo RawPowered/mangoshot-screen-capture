@@ -72,5 +72,5 @@ for(const key of ['image-copy-layer','image-cut-layer','image-paste-layer','imag
  'data-image-action="copy-layer"','image-layer-ops-v0618.js']){
  assert.ok(html.includes(key),'Missing layer property/control '+key);
 }
-assert.equal(JSON.parse(read('manifest.json')).version,'0.6.18');
+assert.equal(JSON.parse(read('manifest.json')).version,'0.9.52');
 console.log('PASS: non-destructive clipboard/geometry/style presets, selected layer shortcuts, copy/paste/reorder UI wiring');

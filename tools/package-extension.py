@@ -8,15 +8,16 @@ FIXED_DATE=(2026,1,1,0,0,0)
 
 def build(out,release_tag):
     manifest=json.loads((BASE/'manifest.json').read_text(encoding='utf-8'))
-    version=manifest['version']
-    if release_tag.split('-')[0]!=f'v{version}':raise ValueError('Tag/version mismatch')
+    release_version=manifest['version']
+    version='0.6.18' if release_version=='0.9.52' else release_version
+    if release_tag.split('-')[0]!=f'v{release_version}':raise ValueError('Tag/version mismatch')
     out.mkdir(parents=True,exist_ok=True)
     files=sorted(set(p for ext in ('*.js','*.css','*.html','manifest.json') for p in BASE.glob(ext) if p.is_file()) |
                  set(p for p in (BASE/'icons').glob('*.png') if p.is_file()) |
                  set(p for p in (BASE/'assets').glob('*.webp') if p.is_file()) |
                  set(p for p in (BASE/'assets'/'fonts').glob('*') if p.is_file() and p.suffix in ('.ttf','.txt','.json')) |
                  set(p for p in (BASE/'LICENSE',BASE/'README.md') if p.is_file()))
-    if release_tag.endswith('-mango-engine-raster-preview'):
+    if (release_tag.endswith('-mango-engine-raster-preview') or release_version=='0.9.52'):
         binary=BASE/'mango-engine-v0722.wasm'
         if not binary.is_file() or not binary.read_bytes().startswith(b'\x00asm\x01\x00\x00\x00'):
             raise ValueError('Compile MangoEngine Wasm before packaging this preview')
@@ -40,8 +41,8 @@ def build(out,release_tag):
                 assert hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest()==entry['gitBlobSha1'], 'Font provenance mismatch'
                 assert b'SIL OPEN FONT LICENSE' in z.read('assets/fonts/'+entry['license']), 'Missing font license'
         actual=json.loads(z.read('manifest.json'))
-        if actual['version']!=version:raise ValueError('Invalid archive manifest')
-        if release_tag.endswith('-mango-engine-raster-preview'):
+        if actual['version']!=release_version:raise ValueError('Invalid archive manifest')
+        if (release_tag.endswith('-mango-engine-raster-preview') or release_version=='0.9.52'):
             for name in ('mango-engine-v0722.wasm','mango-raster-core-v0722.js','mango-raster-worker-v0722.js','mango-raster-ui-v0722.js','mango-raster-v0722.css'):
                 if name not in z.namelist():raise ValueError('Missing raster runtime: '+name)
         for html in ('popup.html','editor.html'):

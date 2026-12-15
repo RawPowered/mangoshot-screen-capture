@@ -3,7 +3,7 @@ const root=path.join(__dirname,'..');
 const read=n=>fs.readFileSync(path.join(root,n),'utf8');
 const manifest=JSON.parse(read('manifest.json'));
 assert.equal(manifest.manifest_version,3);
-assert.equal(manifest.version,'0.6.18');
+assert.equal(manifest.version,'0.9.52');
 assert.deepEqual(manifest.permissions,['activeTab','scripting','clipboardWrite','nativeMessaging']);
 assert.ok(!manifest.optional_permissions?.includes('nativeMessaging'));assert.match(manifest.version_name,/^\d+\.\d+\.\d+(?:\.\d+)?\s+.+preview$/i);assert.ok(!manifest.externally_connectable&&!manifest.host_permissions);
 assert.equal(manifest.background.service_worker,'background.js');
