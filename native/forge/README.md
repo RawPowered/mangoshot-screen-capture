@@ -24,3 +24,5 @@ The Windows workflow tests core, builds executable, creates per-user Inno Setup 
 3. Legacy .mango project importer and exact roundtrip fixtures, vector and typography parity. New native format is not an automatic migration.
 4. Port animation scene model/exposure/onion/rig, audio/video export via Media Foundation or qualified codecs; timeline and unified history.
 5. Native capture/record (Windows Graphics Capture, Desktop Duplication, Media Foundation) and native updater with signature verification. Go not introduced: Rust already covers UI, native services and math without a second runtime. No feature parity or native upgrade claims until qualified.
+
+The native startup test now exercises the installed executable, transitions from the Prism home to a real painted canvas, and asserts that tile textures have been uploaded. Pointer movement outside the artwork bounds breaks stroke interpolation to prevent long unintended connecting strokes. Modal confirmations block the underlying workspace.

@@ -46,7 +46,8 @@ jobs:
       - name: Native GPU window smoke
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath 'native\forge\target\release\MangoShot-Forge.exe' -ArgumentList '--smoke-gui' -PassThru
+          $app = Join-Path $env:RUNNER_TEMP 'MangoShot-Forge-Test\MangoShot-Forge.exe'
+          $p = Start-Process -FilePath $app -ArgumentList '--smoke-gui' -PassThru
           if (!$p.WaitForExit(45000)) { Stop-Process -Id $p.Id -Force; throw 'Native GPU smoke timed out' }
           if ($p.ExitCode -ne 0) { throw "Native GPU smoke failed: $($p.ExitCode)" }
       - uses: actions/upload-artifact@v4
