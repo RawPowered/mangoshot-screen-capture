@@ -1540,29 +1540,62 @@ pub struct TimelineUi {
    if ($proc.ExitCode -ne 0) { throw "Cannot read pinned source: $relative" }
   } finally { $proc.Dispose() }
   $actual=[IO.File]::ReadAllText($path).Replace($crlf,$lf)
-  # Recognize exact earlier overlays or unmodified source, never overwrite other edits.
-  $expected=$base
-  $variants=@($base)
+  # Build non-overlapping spans in pinned source order. Recognize prior overlays
+  # at their exact positions, without generating combinations of entire files.
+  $segments=@()
   foreach ($edit in $edits) {
    if ($edit['Path'] -cne $relative) { continue }
    $old=$edit.Old.Replace($crlf,$lf).TrimEnd([char]10)
    $new=$edit.New.Replace($crlf,$lf).TrimEnd([char]10)
-   if ([regex]::Matches($base,[regex]::Escape($old)).Count -ne 1) { throw "Pinned anchor changed: $relative" }
-   $expected=$expected.Replace($old,$new)
-   $next=@()
-   foreach ($v in $variants) {
-    $next+=@($v,$v.Replace($old,$new))
-    foreach ($priorKey in @('Previous','Earlier')) {
-     if ($edit.ContainsKey($priorKey)) {
-      $prior=$edit[$priorKey].Replace($crlf,$lf).TrimEnd([char]10)
-      $next+=@($v.Replace($old,$prior))
-     }
+   $at=$base.IndexOf($old,[StringComparison]::Ordinal)
+   if ($old.Length -eq 0 -or $at -lt 0 -or $base.IndexOf($old,($at+1),[StringComparison]::Ordinal) -ge 0) { throw "Pinned anchor changed: $relative" }
+   $choices=@($old,$new)
+   foreach ($priorKey in @('Previous','Earlier')) {
+    if ($edit.ContainsKey($priorKey)) {
+     $choices+= $edit[$priorKey].Replace($crlf,$lf).TrimEnd([char]10)
     }
    }
-   $variants=$next
+   $segments+= @{Start=$at;Length=$old.Length;New=$new;Choices=$choices}
   }
+  $ordered=@($segments | Sort-Object { [int]$_['Start'] })
+  $builder=New-Object System.Text.StringBuilder
+  $baseAt=0
+  $actualAt=0
+  for ($i=0; $i -lt $ordered.Count; $i++) {
+   $segment=$ordered[$i]
+   $start=[int]$segment['Start']
+   $end=$start+[int]$segment['Length']
+   if ($start -lt $baseAt) { throw "Overlapping source overlays: $relative" }
+   $unchanged=$start-$baseAt
+   if ($actualAt+$unchanged -gt $actual.Length -or [string]::CompareOrdinal($actual,$actualAt,$base,$baseAt,$unchanged) -ne 0) {
+    throw "Refusing to overwrite a local modification: $relative"
+   }
+   [void]$builder.Append($base,$baseAt,$unchanged)
+   $actualAt+=$unchanged
+   $following=if ($i+1 -lt $ordered.Count) { [int]$ordered[$i+1]['Start']-$end } else { $base.Length-$end }
+   if ($following -lt 0) { throw "Overlapping source overlays: $relative" }
+   $match=$null
+   foreach ($candidate in @($segment['Choices'] | Sort-Object { $_.Length } -Descending)) {
+    $len=$candidate.Length
+    if ($actualAt+$len+$following -le $actual.Length -and
+        [string]::CompareOrdinal($actual,$actualAt,$candidate,0,$len) -eq 0 -and
+        [string]::CompareOrdinal($actual,($actualAt+$len),$base,$end,$following) -eq 0) {
+     $match=$candidate
+     break
+    }
+   }
+   if ($null -eq $match) { throw "Unrecognized source overlay or local modification: $relative at offset $start" }
+   $actualAt+=$match.Length
+   $baseAt=$end
+   [void]$builder.Append([string]$segment['New'])
+  }
+  $tail=$base.Length-$baseAt
+  if ($actualAt+$tail -ne $actual.Length -or [string]::CompareOrdinal($actual,$actualAt,$base,$baseAt,$tail) -ne 0) {
+   throw "Refusing to overwrite a local modification: $relative"
+  }
+  [void]$builder.Append($base,$baseAt,$tail)
+  $expected=$builder.ToString()
   if ($actual -ceq $expected) { continue }
-  if ($variants -cnotcontains $actual) { throw "Refusing to overwrite a local modification: $relative" }
   $planned+= @{Path=$path;Content=$expected}
  }
  # All pinned anchors and existing overlays have now been checked.
