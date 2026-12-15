@@ -1,7 +1,7 @@
 //! Ordered raster worker foundation. The worker owns the document; callers never share mutable pixels.
 use crate::{Brush,Document,Coord,damage::Damage};
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap,BTreeSet};
 use std::sync::mpsc::{self,Receiver,SyncSender,TrySendError};
 use std::thread::{self,JoinHandle};
 
@@ -37,6 +37,7 @@ impl RasterWorker {
   let (replies,rx)=mpsc::channel();
   let thread=thread::spawn(move||{
    let mut dirty:BTreeMap<Coord,Damage>=BTreeMap::new();
+   let mut previewed=BTreeSet::new();
    while let Ok(command)=commands.recv(){
     let reply=match command{
      Command::Begin=>Reply::Applied(document.begin()),
@@ -52,16 +53,17 @@ impl RasterWorker {
      Command::Preview=>{
       for (key,damage) in document.take_damage(){dirty.entry(key).and_modify(|r|*r=r.union(damage)).or_insert(damage);}
       let keys:Vec<_>=dirty.keys().take(MAX_PREVIEW_TILES).copied().collect();
-      let tiles=keys.into_iter().map(|key|{dirty.remove(&key);TilePatch{key,rgba:document.composite_tile_if_present(key)}}).collect();
+      let tiles=keys.into_iter().map(|key|{dirty.remove(&key);previewed.insert(key);TilePatch{key,rgba:document.composite_tile_if_present(key)}}).collect();
       Reply::Preview{tiles,remaining:dirty.len()}
      },
     };
     if replies.send(reply).is_err(){break}
    }
    document.finish();
-   // Recovered owner must refresh tiles already consumed by preview, including removals.
-   // The UI must clear its texture cache when taking ownership back.
-   document.invalidate_all();document
+   // Revalidate all previewed and pending tiles, including transparent removals.
+   // This permits the UI to retain unaffected textures after ownership recovery.
+   previewed.extend(dirty.into_keys());
+   document.invalidate_tiles(previewed);document
   });
   Self{tx:Some(tx),rx,thread:Some(thread),outstanding:Cell::new(0)}
  }
@@ -73,6 +75,8 @@ impl RasterWorker {
  }
  pub fn try_reply(&self)->Result<Reply,mpsc::TryRecvError>{let reply=self.rx.try_recv()?;self.outstanding.set(self.outstanding.get().saturating_sub(1));Ok(reply)}
  pub fn outstanding(&self)->usize{self.outstanding.get()}
+ pub fn close_input(&mut self){self.tx.take();}
+ pub fn is_finished(&self)->bool{self.thread.as_ref().is_some_and(|t|t.is_finished())}
  /// Drain accepted commands and recover authoritative document ownership.
  pub fn join(mut self)->thread::Result<Document>{
   self.tx.take();self.thread.take().unwrap().join()
