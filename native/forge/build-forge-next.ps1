@@ -1,0 +1,103 @@
+# Forge Next native derivative developer preview. No GitHub Actions.
+[CmdletBinding()]
+param(
+ [ValidateSet('Default','WindowsInk','WinTab')][string]$Tablet='Default',
+ [switch]$NoLaunch,
+ [switch]$CheckOnly,
+ [switch]$NoVsync
+)
+$ErrorActionPreference='Stop'
+$version='0.24.6'
+$revision='3d66f4ef4448acd3ff969884df052d4b8cacf2f7'
+$root=Join-Path $env:LOCALAPPDATA "MangoShot\ForgeNext\$version"
+$source=Join-Path $root 'mangoshot-source-preview'
+$env:Path="$env:USERPROFILE\.cargo\bin;$env:Path"
+New-Item -ItemType Directory -Path $root -Force | Out-Null
+function Invoke-Checked {
+ param([string]$Program,[string[]]$Arguments)
+ & $Program @Arguments
+ if ($LASTEXITCODE -ne 0) { throw "$Program failed ($LASTEXITCODE)" }
+}
+foreach ($cmd in @('git','cargo')) {
+ if (!(Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Missing $cmd. Install the Windows Rust/MSVC development prerequisites." }
+}
+if (!(Test-Path (Join-Path $source '.git'))) {
+ if (Test-Path $source) { throw "Unexpected source directory: $source" }
+ Invoke-Checked git @('clone','--depth','1','--branch',"v$version",'https://github.com/storytold/photocraft.git',$source)
+}
+Push-Location $source
+try {
+ $head=(git rev-parse HEAD | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $head -ne $revision) { throw 'Pinned upstream HEAD mismatch.' }
+ $edits=@(
+  @{
+   Path='crates/ui-egui/src/panels/options_bar.rs'
+   Old='set.wheel = Some(WheelScope::Bar)'
+   New='set.wheel = Some(WheelScope::Free)'
+  },
+  @{
+   Path='apps/photocraft/src/main.rs'
+   Old='let wintab = app.session.prefs().tools.tablet_input == photocraft_engine::prefs::TabletInput::WinTab;'
+   New=@'
+let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::prefs::TabletInput::WinTab;
+            // MangoShot preview: override input backend for this process only.
+            let wintab = if cfg!(windows) {
+                match std::env::var("MANGO_FORGE_TABLET").as_deref() {
+                    Ok("wintab") => true,
+                    Ok("windows-ink") => false,
+                    _ => saved_wintab,
+                }
+            } else {
+                saved_wintab
+            };
+'@
+  }
+ )
+ $allowed=@($edits | ForEach-Object { $_.Path })
+ $changed=@(git diff --name-only HEAD)
+ if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect source tree.' }
+ foreach ($path in $changed) {
+  if ($allowed -notcontains $path) { throw "Unexpected source modification: $path" }
+ }
+ $encoding=New-Object System.Text.UTF8Encoding($false)
+ $lf=[string][char]10
+ $crlf=[string][char]13+$lf
+ foreach ($edit in $edits) {
+  $relative=$edit.Path
+  $path=Join-Path $source $relative
+  $lines=@(git -c core.quotepath=false show "HEAD:$relative")
+  if ($LASTEXITCODE -ne 0) { throw "Cannot read pinned source: $relative" }
+  $base=($lines -join $lf)+$lf
+  $actual=[IO.File]::ReadAllText($path).Replace($crlf,$lf)
+  $old=$edit.Old
+  $new=$edit.New.Replace($crlf,$lf).TrimEnd([char]10)
+  if ([regex]::Matches($base,[regex]::Escape($old)).Count -ne 1) { throw "Pinned anchor changed: $relative" }
+  $expected=$base.Replace($old,$new)
+  if ($actual -ceq $expected) { continue }
+  if ($actual -cne $base) { throw "Refusing to overwrite a local modification: $relative" }
+  [IO.File]::WriteAllText($path,$expected,$encoding)
+ }
+ Invoke-Checked git @('diff','--check')
+ if ($CheckOnly) {
+  Invoke-Checked cargo @('check','--locked','-p','photocraft')
+  return
+ }
+ Invoke-Checked cargo @('build','--locked','--release','-p','photocraft')
+ $exe=Join-Path $source 'target\release\photocraft.exe'
+ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Executable missing: $exe" }
+ Get-FileHash -LiteralPath $exe -Algorithm SHA256
+ if (!$NoLaunch) {
+  $env:PHOTOCRAFT_CONFIG_DIR=Join-Path $root 'mangoshot-source-settings'
+  New-Item -ItemType Directory -Path $env:PHOTOCRAFT_CONFIG_DIR -Force | Out-Null
+  $env:MANGO_FORGE_TABLET=switch ($Tablet) {
+   'WinTab' { 'wintab' }
+   'WindowsInk' { 'windows-ink' }
+   default { '' }
+  }
+  $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
+  $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
+  Write-Host "Source preview: $exe"
+  Write-Host "Tablet override: $Tablet; trace: $trace"
+  Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList @('--new-instance','--frame-latency','1','--present-mode',$mode,'--stroke-trace',('"'+$trace+'"'))
+ }
+} finally { Pop-Location }
