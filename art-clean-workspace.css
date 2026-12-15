@@ -480,3 +480,5 @@ body.studio-image.art-clean-shell #stroke-list .image-object-select .art-layer-t
 .art-layer-context-menu button:not(:disabled):hover,.art-layer-context-menu button:focus-visible{background:var(--carbon-active,#34482e);border-color:var(--carbon-accent,#a4d85f)}
 .art-layer-rename-dialog{width:min(350px,calc(100vw - 24px));padding:15px;border-radius:6px;background:var(--carbon-panel,#20262c);color:var(--carbon-text,#edf1f3);border:1px solid var(--carbon-line,#46515b)}
 .art-layer-rename-dialog h2{font-size:16px;margin:0 0 10px}.art-layer-rename-dialog input{width:100%;box-sizing:border-box}.art-layer-rename-dialog button{margin-right:5px}
+
+body.studio-image.art-clean-shell #stroke-list .image-layer-edit{border-color:transparent;background:transparent}body.studio-image.art-clean-shell #stroke-list .image-layer-edit:hover{border-color:var(--carbon-accent,#a4d85f)}

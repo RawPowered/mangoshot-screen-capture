@@ -990,6 +990,7 @@ if(ts){
  document.getElementById('ts-clear-selection-v0711')?.addEventListener('click',()=>setBatch([]));
  for(const b of document.querySelectorAll?.('[data-ts-batch]')||[])b.addEventListener('click',()=>batchCommit(b.dataset.tsBatch));
 }
+let layerNameClick=null;
 function renderStrokeList(){
  const list=document.getElementById('stroke-list');
  if(!list||typeof document.createElement!=='function'||typeof list.replaceChildren!=='function')return;
@@ -1032,7 +1033,8 @@ function renderStrokeList(){
   title.textContent=(stroke.type==='image'?'▣ ':stroke.type==='text'?'T ':'◇ ')+name;
   title.title='Select '+name+' layer';title.setAttribute('aria-label','Select '+name+' layer');
   title.addEventListener('click',event=>{
-   if(ts&&(event.ctrlKey||event.metaKey||event.shiftKey)){toggleBatchLayer(i,event);return;}
+   if(ts&&(event.ctrlKey||event.metaKey||event.shiftKey)){layerNameClick=null;toggleBatchLayer(i,event);return;}
+   const clean=document.body.classList.contains('art-clean-shell'),now=performance.now();if(clean&&event.detail>0&&layerNameClick?.id===stroke.id&&now-layerNameClick.time<400){layerNameClick=null;globalThis.MangoArtCreativeDock?.renameLayer?.(stroke.id);return;}layerNameClick=clean&&event.detail>0?{id:stroke.id,time:now}:null;
    clearBatch();tool.value='select';syncTool();
    if(stroke.type==='text'){selectText(i);switchInspectorTab('type');}
    else if(stroke.type==='image'){selectImage(i);switchInspectorTab('layers');}
