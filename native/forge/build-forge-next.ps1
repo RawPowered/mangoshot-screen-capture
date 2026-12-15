@@ -25,7 +25,8 @@ function Invoke-Checked {
  & $Program @Arguments
  if ($LASTEXITCODE -ne 0) { throw "$Program failed ($LASTEXITCODE)" }
 }
-$exe=Join-Path $source 'target\release\photocraft.exe'
+$cargoExe=Join-Path $source 'target\release\photocraft.exe'
+$exe=Join-Path $source 'target\release\MangoShot-Art-Studio.exe'
 $receipt=Join-Path $root 'source-build.json'
 function Start-ForgePreview {
   if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Build the source preview before launching: $exe" }
@@ -56,7 +57,7 @@ function Start-ForgePreview {
   $env:MANGO_FORGE_ORIGINAL_PEN_RELEASE=if ($OriginalPenRelease) { '1' } else { '0' }
   $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
   $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
-  Write-Host "Source preview: $exe"
+  Write-Host "MangoShot Art Studio Pro 2027 (developer preview): $exe"
   Write-Host "Tablet override: $Tablet; experimental hover wheel: $HoverWheel; trace: $trace"
   Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList @('--new-instance','--frame-latency','1','--present-mode',$mode,'--stroke-trace',('"'+$trace+'"'))
 }
@@ -559,6 +560,17 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
 '@
   },
   @{
+   Path='apps/photocraft/build.rs'
+   Old=@'
+        .set("OriginalFilename", "photocraft.exe")
+        .set("InternalName", "photocraft");
+'@
+   New=@'
+        .set("OriginalFilename", if nightly { "photocraft.exe" } else { "MangoShot-Art-Studio.exe" })
+        .set("InternalName", if nightly { "photocraft" } else { "mangoshot-art-studio" });
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -654,6 +666,20 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
   return
  }
  Invoke-Checked cargo @('build','--locked','--release','-p','photocraft')
+ if (!(Test-Path -LiteralPath $cargoExe -PathType Leaf)) { throw "Cargo executable missing: $cargoExe" }
+ # Keep the upstream Cargo binary name internal; launch the separately named derivative.
+ # Stage the file on the same volume so a failed copy cannot destroy the last successful build.
+ $stage="$exe.staging"
+ try {
+  Copy-Item -LiteralPath $cargoExe -Destination $stage -Force
+  if (Test-Path -LiteralPath $exe) {
+   [IO.File]::Replace($stage,$exe,$null)
+  } else {
+   [IO.File]::Move($stage,$exe)
+  }
+ } finally {
+  if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Force }
+ }
  if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Executable missing: $exe" }
  $buildHash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
  $mangoRev=(git -C $PSScriptRoot rev-parse HEAD | Out-String).Trim()
