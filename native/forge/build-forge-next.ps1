@@ -938,6 +938,177 @@ const EXPANDED_GROUPS: [&str; 3] = ["color", "properties", "layers"];
 '@
   },
   @{
+   Path='crates/ui-egui/src/panels/swatches_ui.rs'
+   Old=@'
+pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+    let foreground = Srgba::from_array(app.session.tools.foreground);
+'@
+   New=@'
+pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+    if crate::os_window::mango_preview() {
+        mango_palettes(app, ui);
+    }
+    let foreground = Srgba::from_array(app.session.tools.foreground);
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/swatches_ui.rs'
+   Old=@'
+/// A swatch was clicked: select it and set the foreground, or the background with Alt or Cmd/Ctrl held.
+'@
+   New=@'
+/// Install original MangoShot palettes by explicit artist request. No automatic
+/// replacement of existing swatches, no foreground change and no document edit.
+fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+    use craft::ui::buttons::Button;
+    use craft::ui::contract::clicked;
+    const GROUPS: [&str; 6] = [
+        "Mango Artist Neutrals", "Mango Portrait", "Mango Landscape",
+        "Mango Editorial", "Mango Animation", "Mango Pixel",
+    ];
+    let complete = GROUPS.iter().all(|name| app.session.presets().swatches.iter()
+        .any(|g| g.name == *name && g.entries.len() >= 8));
+    if complete { return; }
+    if !clicked(&Button::new("Add Artist Palettes").show(ui)) { return; }
+    let result = (|| -> Result<usize, String> {
+        let pack: Vec<Value> = serde_json::from_str(include_str!("../../../../apps/photocraft/src/mango-palettes-v1.json"))
+            .map_err(|e| e.to_string())?;
+        let mut names: std::collections::BTreeSet<String> = app.session.presets().swatches.iter()
+            .flat_map(|g| g.entries.iter().map(|e| e.name.to_ascii_lowercase())).collect();
+        let mut added = 0;
+        for swatch in pack {
+            let name = swatch["name"].as_str().ok_or("Missing palette name")?.to_ascii_lowercase();
+            if names.contains(&name) { continue; }
+            app.run("swatches.add", swatch)?;
+            names.insert(name);
+            added += 1;
+        }
+        Ok(added)
+    })();
+    match result {
+        Ok(added) => {
+            app.ui.status = format!("{added} artist swatches added");
+            app.ui.status_error = false;
+        }
+        Err(e) => {
+            app.ui.status = e;
+            app.ui.status_error = true;
+        }
+    }
+}
+
+/// A swatch was clicked: select it and set the foreground, or the background with Alt or Cmd/Ctrl held.
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+                Text::new(tl!("30 frames @ 30 fps")).shade(Shade::Muted).show(ui);
+'@
+   New=@'
+                Text::new(tl!("30 frames @ 30 fps")).shade(Shade::Muted).show(ui);
+                if crate::os_window::mango_preview() {
+                    for fps in [12, 24] {
+                        if clicked(&Button::new(format!("Drawing Timeline · {fps} fps")).show(ui)) {
+                            act = Some(("timeline.create", json!({"duration": 1, "fps": fps})));
+                        }
+                    }
+                }
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+    // Scrubber: the playhead across the duration.
+'@
+   New=@'
+    // Drawing frames use the native editable video-layer stack, not a
+    // separate simulated animation model. Never operate on imported footage here.
+    if crate::os_window::mango_preview() {
+        let frame_count = app.session.active().and_then(|st| st.active_layer
+            .and_then(|id| st.doc.layer(id)))
+            .and_then(|layer| layer.video.as_ref())
+            .filter(|v| matches!(v.source, photocraft_doc::VideoSource::Blank))
+            .map(|v| v.frames.len());
+        let frame_in_layer = frame_count.is_some_and(|n| current >= 0 && (current as usize) < n);
+        Row::new().fill_width().show(ui, |ui, _| {
+            for (label, cmd, available) in [
+                ("Drawing Layer", "layer.videoLayers.newBlankVideoLayer", tl.duration <= 10_000),
+                ("Blank Frame", "layer.videoLayers.insertBlankFrame", frame_in_layer),
+                ("Duplicate Frame", "layer.videoLayers.duplicateFrame", frame_in_layer),
+                ("Delete Frame", "layer.videoLayers.deleteFrame", frame_in_layer && frame_count.is_some_and(|n| n > 1)),
+            ] {
+                let enabled = !playing && available && app.session.is_enabled(cmd);
+                ui.add_enabled_ui(enabled, |ui| {
+                    if clicked(&Button::new(label).show(ui)) {
+                        stop = true;
+                        act = Some((cmd, json!({})));
+                    }
+                });
+            }
+        });
+    }
+
+    // Scrubber: the playhead across the duration.
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+    track_rows(app, ui, tl.duration, current.max(0) as usize);
+'@
+   New=@'
+    egui::ScrollArea::vertical().id_salt("mango-timeline-tracks").show(ui, |ui| {
+        track_rows(app, ui, tl.duration, current.max(0) as usize);
+    });
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+    if let Some((cmd, p)) = act {
+        let _ = app.run(cmd, p);
+    }
+}
+'@
+   New=@'
+    if let Some((cmd, p)) = act {
+        match app.run(cmd, p) {
+            Ok(_) if crate::os_window::mango_preview() && matches!(cmd, "layer.videoLayers.insertBlankFrame" | "layer.videoLayers.duplicateFrame") => {
+                if let Err(e) = app.run("timeline.nextFrame", json!({})) {
+                    app.ui.status = e;
+                    app.ui.status_error = true;
+                }
+            }
+            Ok(_) => {}
+            Err(e) => {
+                app.ui.status = e;
+                app.ui.status_error = true;
+            }
+        }
+    }
+}
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+        if let Some((cmd, p)) = act {
+            let _ = app.run(cmd, p);
+        }
+        return;
+'@
+   New=@'
+        if let Some((cmd, p)) = act {
+            if let Err(e) = app.run(cmd, p) {
+                app.ui.status = e;
+                app.ui.status_error = true;
+            }
+        }
+        return;
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -1026,7 +1197,7 @@ const EXPANDED_GROUPS: [&str; 3] = ["color", "properties", "layers"];
  foreach ($write in $planned) {
   [IO.File]::WriteAllText($write['Path'],$write['Content'],$encoding)
  }
- foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json')) {
+ foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json','mango-palettes-v1.json')) {
   $packSource=Join-Path $PSScriptRoot $packName
   $packTarget=Join-Path $source "apps\photocraft\src\$packName"
   if (Test-Path -LiteralPath $packTarget) {
