@@ -1089,6 +1089,19 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                     app.ui.status_error = true;
                 }
             }
+            Ok(result) if crate::os_window::mango_preview() && cmd == "layer.videoLayers.deleteFrame" => {
+                // The native timeline can remain longer than this layer. Keep the
+                // playhead on an existing drawing after deleting its last frame.
+                if let Some(n) = result["frames"].as_u64().filter(|n| *n > 0) {
+                    let frame = (current.max(0) as u64).min(n - 1);
+                    if frame != current.max(0) as u64
+                        && let Err(e) = app.run("timeline.setFrame", json!({"frame": frame}))
+                    {
+                        app.ui.status = e;
+                        app.ui.status_error = true;
+                    }
+                }
+            }
             Ok(_) => {}
             Err(e) => {
                 app.ui.status = e;
