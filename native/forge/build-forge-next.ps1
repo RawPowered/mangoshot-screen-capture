@@ -4,6 +4,7 @@ param(
  [ValidateSet('Default','WindowsInk','WinTab')][string]$Tablet='Default',
  [ValidateSet('Current','Essentials','Photography','Painting','PixelArt','GraphicAndWeb','Motion')][string]$Workspace='Current',
  [switch]$NoLaunch,
+ [switch]$LaunchOnly,
  [switch]$CheckOnly,
  [switch]$Qualify,
  [switch]$HoverWheel,
@@ -23,6 +24,47 @@ function Invoke-Checked {
  param([string]$Program,[string[]]$Arguments)
  & $Program @Arguments
  if ($LASTEXITCODE -ne 0) { throw "$Program failed ($LASTEXITCODE)" }
+}
+$exe=Join-Path $source 'target\release\photocraft.exe'
+$receipt=Join-Path $root 'source-build.json'
+function Start-ForgePreview {
+  if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Build the source preview before launching: $exe" }
+  if (!(Test-Path -LiteralPath $receipt -PathType Leaf)) { throw 'No build receipt; run the normal build first.' }
+  $built=Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+  if ($built.upstream -ne $revision) { throw 'Build receipt upstream mismatch; rebuild first.' }
+  if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $built.sha256) { throw 'Preview executable differs from build receipt; rebuild first.' }
+  Write-Host "MangoShot source revision: $($built.mangoshot)"
+  $env:PHOTOCRAFT_CONFIG_DIR=Join-Path $root 'mangoshot-source-settings'
+  New-Item -ItemType Directory -Path $env:PHOTOCRAFT_CONFIG_DIR -Force | Out-Null
+  $env:MANGO_FORGE_TABLET=switch ($Tablet) {
+   'WinTab' { 'wintab' }
+   'WindowsInk' { 'windows-ink' }
+   default { '' }
+  }
+  $env:MANGO_FORGE_WORKSPACE=switch ($Workspace) {
+   'Essentials' { 'essentials' }
+   'Photography' { 'photography' }
+   'Painting' { 'painting' }
+   'PixelArt' { 'pixelArt' }
+   'GraphicAndWeb' { 'graphicAndWeb' }
+   'Motion' { 'motion' }
+   default { '' }
+  }
+  $env:MANGO_FORGE_HOVER_WHEEL=if ($HoverWheel) { '1' } else { '0' }
+  $env:MANGO_FORGE_BRUSH_PACK=if ($NoBrushPack) { '0' } else { '1' }
+  $env:MANGO_FORGE_SHAPE_PACK=if ($NoShapePack) { '0' } else { '1' }
+  $env:MANGO_FORGE_ORIGINAL_PEN_RELEASE=if ($OriginalPenRelease) { '1' } else { '0' }
+  $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
+  $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
+  Write-Host "Source preview: $exe"
+  Write-Host "Tablet override: $Tablet; experimental hover wheel: $HoverWheel; trace: $trace"
+  Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList @('--new-instance','--frame-latency','1','--present-mode',$mode,'--stroke-trace',('"'+$trace+'"'))
+}
+
+if ($LaunchOnly) {
+ if ($NoLaunch -or $CheckOnly -or $Qualify) { throw '-LaunchOnly cannot be combined with build or qualification modes.' }
+ Start-ForgePreview
+ return
 }
 foreach ($cmd in @('git','cargo')) {
  if (!(Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Missing $cmd. Install the Windows Rust/MSVC development prerequisites." }
@@ -430,34 +472,17 @@ app.min_frame_ms = uncapped.then_some(1000.0 / 240.0);
   return
  }
  Invoke-Checked cargo @('build','--locked','--release','-p','photocraft')
- $exe=Join-Path $source 'target\release\photocraft.exe'
  if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Executable missing: $exe" }
- Get-FileHash -LiteralPath $exe -Algorithm SHA256
- if (!$NoLaunch) {
-  $env:PHOTOCRAFT_CONFIG_DIR=Join-Path $root 'mangoshot-source-settings'
-  New-Item -ItemType Directory -Path $env:PHOTOCRAFT_CONFIG_DIR -Force | Out-Null
-  $env:MANGO_FORGE_TABLET=switch ($Tablet) {
-   'WinTab' { 'wintab' }
-   'WindowsInk' { 'windows-ink' }
-   default { '' }
-  }
-  $env:MANGO_FORGE_WORKSPACE=switch ($Workspace) {
-   'Essentials' { 'essentials' }
-   'Photography' { 'photography' }
-   'Painting' { 'painting' }
-   'PixelArt' { 'pixelArt' }
-   'GraphicAndWeb' { 'graphicAndWeb' }
-   'Motion' { 'motion' }
-   default { '' }
-  }
-  $env:MANGO_FORGE_HOVER_WHEEL=if ($HoverWheel) { '1' } else { '0' }
-  $env:MANGO_FORGE_BRUSH_PACK=if ($NoBrushPack) { '0' } else { '1' }
-  $env:MANGO_FORGE_SHAPE_PACK=if ($NoShapePack) { '0' } else { '1' }
-  $env:MANGO_FORGE_ORIGINAL_PEN_RELEASE=if ($OriginalPenRelease) { '1' } else { '0' }
-  $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
-  $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
-  Write-Host "Source preview: $exe"
-  Write-Host "Tablet override: $Tablet; experimental hover wheel: $HoverWheel; trace: $trace"
-  Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList @('--new-instance','--frame-latency','1','--present-mode',$mode,'--stroke-trace',('"'+$trace+'"'))
- }
+ $buildHash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+ $mangoRev=(git -C $PSScriptRoot rev-parse HEAD | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $mangoRev -notmatch '^[0-9a-f]{40}
+ if (!$NoLaunch) { Start-ForgePreview }
+} finally { Pop-Location }
+) { throw 'Cannot identify MangoShot source revision.' }
+ $mangoDirty=@(git -C $PSScriptRoot status --porcelain)
+ if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect MangoShot source state.' }
+ [ordered]@{upstream=$revision;mangoshot=$mangoRev;dirty=($mangoDirty.Count -gt 0);sha256=$buildHash;builtUtc=[DateTime]::UtcNow.ToString('o')} |
+  ConvertTo-Json | Set-Content -LiteralPath $receipt -Encoding UTF8
+ Write-Host "Executable SHA256: $buildHash"
+ if (!$NoLaunch) { Start-ForgePreview }
 } finally { Pop-Location }
