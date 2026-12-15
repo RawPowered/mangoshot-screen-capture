@@ -359,3 +359,25 @@ body.studio-image.art-clean-shell .art-dock-layer-first:not(.art-dock-show-props
 body.studio-image.art-clean-shell .art-dock-layer-first .image-layer-toolbar{order:3}
 body.studio-image.art-clean-shell .art-fixed-rail .art-clean-collections button{min-height:28px!important}
 @media(max-height:650px){body.studio-image .art-mixer-surface{height:64px}body.studio-image.art-animation-workspace .art-mixer-surface{height:42px}}
+
+/* Visual refinement after 1600×900 Art/Animation browser screenshots. */
+body.studio-image.art-clean-shell{--art-rail-width:76px}
+body.studio-image.art-clean-shell.art-single-rail{--art-rail-width:43px}
+body.studio-image.art-clean-shell .art-fixed-rail{gap:5px;padding:3px 2px}
+body.studio-image.art-clean-shell .art-rail-section{border-bottom:1px solid var(--carbon-line,#46515b);padding-bottom:4px}
+body.studio-image.art-clean-shell :is(.art-rail-section h3,.art-clean-collections h3){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.studio-image.art-clean-shell :is(.art-rail-button,.art-clean-collections button){display:flex;align-items:center;justify-content:center;min-height:32px!important;height:32px!important;padding:3px!important}
+body.studio-image.art-clean-shell .art-rail-button span,body.studio-image.art-clean-shell .art-clean-collections button span{display:none!important}
+body.studio-image.art-clean-shell .art-fixed-rail :is(.art-rail-button,.art-clean-collections button) svg{width:19px;height:19px;flex:none}
+body.studio-image.art-clean-shell .art-rail-variant-slot .art-rail-button{padding-right:4px!important;padding-bottom:4px!important}
+body.studio-image.art-clean-shell .art-rail-more{background:transparent!important;width:12px;min-width:12px!important;right:0;bottom:0}
+body.studio-image.art-clean-shell #art-context-bar[data-context=drawing] .art-context-fields{flex:0 1 auto}
+body.studio-image.art-clean-shell #art-context-bar[data-context=drawing] #art-context-more{margin-left:auto}
+body.studio-image.art-clean-shell .art-mixer-bottom{gap:4px}
+body.studio-image.art-clean-shell .art-mixer-bottom input[type=color]{width:23px!important;height:23px!important;min-width:23px;min-height:23px!important;padding:1px;border:1px solid var(--carbon-line-strong,#46515b);background:transparent}
+body.studio-image.art-clean-shell .art-mixer-bottom :is(#art-context-swap,#art-context-reset){width:24px;min-width:24px!important;padding:2px}
+body.studio-image.art-clean-shell .art-mixer-bottom .art-mixer-hex{font-size:10px;min-width:46px}
+body.studio-image.art-clean-shell .art-mixer-sample[hidden]{display:none}
+body.studio-image.art-clean-shell .art-dock-modern>.panel-heading #image-inspector-state{display:none}
+body.studio-image.art-clean-shell #workspace{background:#25282b!important}
+body.studio-image.art-clean-shell #canvas-wrap{background:repeating-conic-gradient(#c8c8c8 0% 25%,#e6e6e6 0% 50%) 50%/16px 16px}
