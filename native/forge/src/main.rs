@@ -17,17 +17,17 @@ struct Perf{paint_ms:f64,compose_ms:f64,dabs:u32,tiles:u32,upload_bytes:usize,fr
 impl Perf{
  fn begin(&mut self){self.paint_ms=0.;self.compose_ms=0.;self.dabs=0;self.tiles=0;self.upload_bytes=0;}
  fn end(&mut self,start:Instant){let ms=start.elapsed().as_secs_f64()*1000.;self.frame_ms+=ms;self.peak_ms=self.peak_ms.max(ms);self.frames+=1;
- let epoch=*self.epoch.get_or_insert(start);if epoch.elapsed().as_secs_f64()>=0.5||self.shown.is_empty(){self.shown=format!("CPU UI {:.1} ms avg / {:.1} peak · brush {:.1} · tiles {:.1} ms ({}, {:.1} KiB)",self.frame_ms/self.frames.max(1) as f64,self.peak_ms,self.paint_ms,self.compose_ms,self.tiles,self.upload_bytes as f64/1024.);self.epoch=Some(Instant::now());self.frame_ms=0.;self.peak_ms=0.;self.frames=0;}}
+ let epoch=*self.epoch.get_or_insert(start);if epoch.elapsed().as_secs_f64()>=0.5||self.shown.is_empty(){self.shown=format!("CPU UI {:.1} ms avg / {:.1} peak · UI raster {:.1} · tiles {:.1} ms ({}, {:.1} KiB)",self.frame_ms/self.frames.max(1) as f64,self.peak_ms,self.paint_ms,self.compose_ms,self.tiles,self.upload_bytes as f64/1024.);self.epoch=Some(Instant::now());self.frame_ms=0.;self.peak_ms=0.;self.frames=0;}}
 }
 struct Forge{
- doc:Document,worker:Option<RasterWorker>,worker_pending:VecDeque<Command>,worker_preview:bool,tex:BTreeMap<Coord,TextureHandle>,pending_damage:BTreeMap<Coord,mangoshot_forge::damage::Damage>,damage_order:VecDeque<Coord>,prefer_oldest:bool,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
+ doc:Document,worker:Option<RasterWorker>,worker_pending:VecDeque<Command>,worker_preview:bool,worker_finishing:bool,tex:BTreeMap<Coord,TextureHandle>,pending_damage:BTreeMap<Coord,mangoshot_forge::damage::Damage>,damage_order:VecDeque<Coord>,prefer_oldest:bool,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
 }
 impl Forge{
  fn new(cc:&eframe::CreationContext<'_>,smoke:bool)->Self{
   let ctx=&cc.egui_ctx;ui::theme(ctx);
   let image=image::load_from_memory(include_bytes!("../../../desktop/prism.webp")).expect("Bundled Prism artwork").to_rgba8();let art=ctx.load_texture("Prism",ColorImage::from_rgba_unmultiplied([image.width() as usize,image.height() as usize],image.as_raw()),TextureOptions::LINEAR);
   let checker=ctx.load_texture("transparency-checker",ColorImage{size:[2,2],pixels:vec![Color32::from_gray(171),Color32::from_gray(192),Color32::from_gray(192),Color32::from_gray(171)]},TextureOptions::NEAREST_REPEAT);
-  Self{doc:Document::new(1920,1080).unwrap(),worker:None,worker_pending:VecDeque::new(),worker_preview:false,tex:BTreeMap::new(),pending_damage:BTreeMap::new(),damage_order:VecDeque::new(),prefer_oldest:true,art,checker,perf:Perf::default(),home:true,tool:Tool::Brush,color:[245,176,80],background:[255,255,255],stroke_brush:None,fit_pending:true,size:32.,hardness:0.8,opacity:1.,zoom:0.5,pan:Vec2::ZERO,sampler:Sampler::default(),stroke:false,panning:false,status:"Native Rust raster engine ready".into(),file:None,confirm:None,close_gate:CloseGate::default(),smoke,started:Instant::now()}
+  Self{doc:Document::new(1920,1080).unwrap(),worker:None,worker_pending:VecDeque::new(),worker_preview:false,worker_finishing:false,tex:BTreeMap::new(),pending_damage:BTreeMap::new(),damage_order:VecDeque::new(),prefer_oldest:true,art,checker,perf:Perf::default(),home:true,tool:Tool::Brush,color:[245,176,80],background:[255,255,255],stroke_brush:None,fit_pending:true,size:32.,hardness:0.8,opacity:1.,zoom:0.5,pan:Vec2::ZERO,sampler:Sampler::default(),stroke:false,panning:false,status:"Native Rust raster engine ready".into(),file:None,confirm:None,close_gate:CloseGate::default(),smoke,started:Instant::now()}
  }
  fn replace(&mut self,d:Document,path:Option<PathBuf>){self.end();self.doc=d;self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.prefer_oldest=true;self.file=path;self.pan=Vec2::ZERO;self.zoom=0.5;self.fit_pending=true;self.home=false;}
  fn new_document(&mut self){self.replace(Document::new(1920,1080).unwrap(),None);self.status="New 1920 × 1080 artwork".into();}
@@ -42,6 +42,7 @@ impl Forge{
  fn save(&mut self,as_new:bool)->bool{self.end();let p=if as_new||self.file.is_none(){rfd::FileDialog::new().add_filter("Forge project",&["mforge"]).set_file_name("Untitled.mforge").save_file()}else{self.file.clone()};let Some(p)=p else{return false};let p=if p.extension().is_none(){p.with_extension("mforge")}else{p};let result=(||->Result<(),Box<dyn std::error::Error>>{let mut tmp=tempfile::NamedTempFile::new_in(p.parent().unwrap_or(std::path::Path::new(".")))?;{let mut w=BufWriter::new(tmp.as_file_mut());self.doc.write(&mut w)?;w.flush()?;}tmp.as_file().sync_all()?;tmp.persist(&p)?;Ok(())})();match result{Ok(())=>{self.file=Some(p);self.doc.modified=false;self.status="Project saved".into();true},Err(e)=>{self.status=format!("Save failed: {e}");false}}}
  fn export(&mut self){self.end();let Some(p)=rfd::FileDialog::new().add_filter("PNG image",&["png"]).set_file_name("Artwork.png").save_file()else{return};let p=if p.extension().is_none(){p.with_extension("png")}else{p};let result=(||->Result<(),Box<dyn std::error::Error>>{let mut tmp=tempfile::NamedTempFile::new_in(p.parent().unwrap_or(std::path::Path::new(".")))?;let pixels=self.doc.flatten();use image::ImageEncoder;image::codecs::png::PngEncoder::new(tmp.as_file_mut()).write_image(&pixels,self.doc.width,self.doc.height,image::ExtendedColorType::Rgba8)?;tmp.as_file().sync_all()?;tmp.persist(&p)?;Ok(())})();self.status=match result{Ok(())=>"Transparent PNG exported".into(),Err(e)=>format!("Export failed: {e}")};}
  fn begin_worker(&mut self)->bool{
+  if self.worker_finishing{self.recover_worker(false);}
   if self.worker.is_some()||!self.doc.layers[self.doc.active].visible{return false}
   let mut placeholder=Document::new(self.doc.width,self.doc.height).unwrap();
   // Keep lightweight layer metadata available to UI; no pixel buffers are cloned.
@@ -50,7 +51,7 @@ impl Forge{
    dst.name=src.name.clone();dst.visible=src.visible;dst.opacity=src.opacity;
   }
   placeholder.active=self.doc.active;placeholder.modified=self.doc.modified;
-  if !self.pending_damage.is_empty(){self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.doc.invalidate_all();}
+  self.doc.invalidate_tiles(self.pending_damage.keys().copied());self.pending_damage.clear();self.damage_order.clear();
   let document=std::mem::replace(&mut self.doc,placeholder);
   self.worker=Some(RasterWorker::spawn(document));self.worker_pending.push_back(Command::Begin);true
  }
@@ -70,12 +71,18 @@ impl Forge{
    Ok(())=>{},Err(TrySendError::Full(c))=>{self.worker_pending.push_front(c);break},
    Err(TrySendError::Disconnected(_))=>{self.status="Raster worker disconnected".into();break}
   }}
-  if !self.worker_preview&&self.worker_pending.is_empty()&&worker.try_submit(Command::Preview).is_ok(){self.worker_preview=true;}
+  if self.worker_finishing&&self.worker_pending.is_empty(){
+   if let Some(w)=self.worker.as_mut(){w.close_input();}
+   if self.worker.as_ref().is_some_and(|w|w.is_finished()){
+    self.doc=self.worker.take().unwrap().join().expect("Raster worker panicked");
+    self.worker_finishing=false;self.worker_preview=false;
+   }
+  }else if !self.worker_preview&&self.worker_pending.is_empty()&&worker.try_submit(Command::Preview).is_ok(){self.worker_preview=true;}
   ctx.request_repaint();
  }
  fn recover_worker(&mut self,cancel:bool){
   if let Some(worker)=self.worker.take(){
-   self.worker_pending.push_back(if cancel{Command::Cancel}else{Command::Finish});
+   if !self.worker_finishing{self.worker_pending.push_back(if cancel{Command::Cancel}else{Command::Finish});}
    // Document mutation, save, export and close are explicit ownership barriers.
    while let Some(mut command)=self.worker_pending.pop_front(){loop{match worker.try_submit(command){
     Ok(())=>break,
@@ -83,9 +90,13 @@ impl Forge{
     Err(TrySendError::Disconnected(_))=>break,
    }}}
    self.doc=worker.join().expect("Raster worker panicked; refusing to overwrite authoritative artwork");
-   self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.prefer_oldest=true;
-   self.worker_preview=false;
+   self.pending_damage.clear();self.damage_order.clear();self.prefer_oldest=true;
+   self.worker_preview=false;self.worker_finishing=false;
   }
+ }
+ fn finish_gesture(&mut self){
+  if self.stroke&&!self.worker_finishing{self.worker_pending.push_back(Command::Finish);self.worker_finishing=true;}
+  self.stroke=false;self.stroke_brush=None;self.panning=false;self.sampler.reset();
  }
  fn end(&mut self){self.recover_worker(false);if self.stroke{self.doc.finish();}self.stroke=false;self.stroke_brush=None;self.panning=false;self.sampler.reset();}
  fn brush(&self)->Brush{Brush{rgba:[self.color[0],self.color[1],self.color[2],255],diameter:self.size,hardness:self.hardness,opacity:self.opacity,erase:self.tool==Tool::Eraser}}
@@ -140,12 +151,12 @@ impl Forge{
     if canvas.contains(pos)&&self.begin_worker(){ctx.memory_mut(|mem|{if let Some(id)=mem.focused(){mem.surrender_focus(id);}});self.stroke=true;self.stroke_brush=Some(self.brush());self.sampler.reset();self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}
    },
    egui::Event::PointerMoved(pos)=>{if self.stroke{if rect.contains(pos)&&canvas.expand(self.size*self.zoom/2.).contains(pos){self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}else{self.sampler.reset();}}},
-   egui::Event::PointerButton{pos,button:egui::PointerButton::Primary,pressed:false,..}=>{if self.stroke&&rect.contains(pos)&&canvas.expand(self.size*self.zoom/2.).contains(pos){self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}if !middle{self.end();}},
-   egui::Event::PointerGone=>{self.end();},
+   egui::Event::PointerButton{pos,button:egui::PointerButton::Primary,pressed:false,..}=>{if self.stroke&&rect.contains(pos)&&canvas.expand(self.size*self.zoom/2.).contains(pos){self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}if !middle{self.finish_gesture();}},
+   egui::Event::PointerGone=>{self.finish_gesture();},
    _=>{}
   }}
-  if !down&&!middle{self.end();}
- }else{self.end();}
+  if !down&&!middle{self.finish_gesture();}
+ }else{self.finish_gesture();}
 
  let focus=pointer.map(|p|Pos2::new((p.x-canvas.left())/self.zoom,(p.y-canvas.top())/self.zoom));if self.worker.is_some(){self.pump_worker(&ctx);}else{self.refresh(&ctx,focus);}let painter=ui.painter().with_clip_rect(rect);painter.rect_filled(rect,0.,BG);
  let visible=canvas.intersect(rect);if visible.is_positive(){let step=(16.*self.zoom).max(8.);let uv=Rect::from_min_max(Pos2::new((visible.left()-canvas.left())/(2.*step),(visible.top()-canvas.top())/(2.*step)),Pos2::new((visible.right()-canvas.left())/(2.*step),(visible.bottom()-canvas.top())/(2.*step)));painter.image(self.checker.id(),visible,uv,Color32::WHITE);
