@@ -1,4 +1,4 @@
-# Forge Next native derivative developer preview. No GitHub Actions.
+﻿# Forge Next native derivative developer preview. No GitHub Actions.
 [CmdletBinding()]
 param(
  [ValidateSet('Default','WindowsInk','WinTab')][string]$Tablet='Default',
@@ -683,10 +683,7 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
  if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Executable missing: $exe" }
  $buildHash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
  $mangoRev=(git -C $PSScriptRoot rev-parse HEAD | Out-String).Trim()
- if ($LASTEXITCODE -ne 0 -or $mangoRev -notmatch '^[0-9a-f]{40}
- if (!$NoLaunch) { Start-ForgePreview }
-} finally { Pop-Location }
-) { throw 'Cannot identify MangoShot source revision.' }
+ if ($LASTEXITCODE -ne 0 -or $mangoRev -notmatch '^[0-9a-f]{40}$') { throw 'Cannot identify MangoShot source revision.' }
  $mangoDirty=@(git -C $PSScriptRoot status --porcelain)
  if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect MangoShot source state.' }
  [ordered]@{upstream=$revision;mangoshot=$mangoRev;dirty=($mangoDirty.Count -gt 0);sha256=$buildHash;builtUtc=[DateTime]::UtcNow.ToString('o')} |
