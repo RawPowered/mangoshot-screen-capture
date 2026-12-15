@@ -20,3 +20,12 @@ q=run(1,1,()=>clear,[0,0],{gap:8});assert.equal(q.a(0,0),255);
 assert.throws(()=>run(3,3,()=>white,[3,0]),/outside/);assert.throws(()=>run(3,3,()=>white,[0,0],{gap:9}),/gap/);
 assert.throws(()=>run(3,3,()=>white,[0,0],{edge:1.5}),/edge/);
 console.log('MangoFill alpha matching, gap closing, contiguous/global fill, bounded edge treatment and source immutability passed');
+
+const src=new Uint8ClampedArray(11*9*4),dst=new Uint8ClampedArray(src.length),visited=new Uint8Array(11*9);
+for(let y=0;y<9;y++)for(let x=0;x<11;x++)src.set(barrier(x,y),(y*11+x)*4);
+const opts={tolerance:0,visited};
+assert.ok(P.smartFill(src,dst,11,9,1,4,[240,90,30],opts));assert.equal(visited[4*11+4],1);assert.equal(visited[4*11+6],0);
+assert.equal(P.smartFill(src,dst,11,9,3,4,[0,0,0],opts),null);
+assert.ok(P.smartFill(src,dst,11,9,8,4,[240,90,30],opts));assert.equal(visited[4*11+8],1);
+assert.throws(()=>P.smartFill(src,dst,11,9,1,4,[0,0,0],{visited:new Uint8Array(1)}),/gesture/);
+console.log('MangoPaint gesture component deduplication passed');

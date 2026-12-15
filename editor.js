@@ -2227,7 +2227,11 @@ globalThis.MangoImageDocumentV0723=Object.freeze({
 /* Pixel retouching commits a cropped, transparent image layer through the same
  * registry/history as imported images. The composed reference is read-only. */
 globalThis.MangoPixelImageV0741=Object.freeze({
- state(){const s=globalThis.MangoLayerImageV0712.state();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height,selectedId:selectedAnyStroke()?.id||null};},
+ state(){const s=globalThis.MangoLayerImageV0712.state();return {ready:s.ready&&!documentLoadPending,stamp:s.stamp,width:base.width,height:base.height,selectedId:selectedAnyStroke()?.id||null,referenceId:s.selection.length===1&&this.referenceEligible(selectedAnyStroke())?selectedAnyStroke().id:null};},
+ referenceEligible(l){return !!(l&&effectiveLayerVisible(l)&&!['adjustment','eraser','erase-brush','erase-stroke'].includes(l.type));},
+ captureReference(stamp,id){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy.');const l=strokes.find(x=>x.id===id);if(!this.referenceEligible(l))throw Error('Reference layer is unavailable.');globalThis.MangoPixelToolsV0741.dimensions(s.width,s.height);
+  const c=document.createElement('canvas');c.width=s.width;c.height=s.height;try{paintCompositorStroke(c.getContext('2d'),l);return c;}catch(e){c.width=c.height=1;throw e;}
+ },
  capture(stamp){const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed or is busy.');globalThis.MangoPixelToolsV0741.dimensions(s.width,s.height);return flatten(true,false);},
  async commit(canvas,x,y,name,stamp,belowId=null){
   const guard=()=>{const s=this.state();if(!s.ready||s.stamp!==stamp)throw Error('Image changed. Cancel the pixel draft and reopen.');return s;},s=guard(),D=globalThis.MangoImageDocumentCoreV0723;

@@ -28,3 +28,5 @@ body.studio-image.ux41-editing .ux41-launch[aria-pressed=true]{color:var(--carbo
 body.studio-image .ux41-fill-number input,body.studio-image .ux41-fill-number select{height:23px;min-height:22px;font-size:11px;padding:1px 4px;box-sizing:border-box}
 body.studio-image .ux41-fill-number input{width:64px;text-align:right;font-variant-numeric:tabular-nums}
 body.studio-image .ux41-fill-number select{max-width:130px}
+
+body.studio-image .ux41-knobs[inert]{opacity:.75}

@@ -61,12 +61,14 @@
   const gap=whole(opts.gap??0,0,8,'gap radius'),edge=whole(opts.edge??0,-16,16,'edge adjustment'),feather=whole(opts.feather??0,0,8,'feather radius');
   if(!opacity)return null;
   const seed=y*w+x,j=seed*4,a=src[j+3],r=src[j]*a/255,g=src[j+1]*a/255,b=src[j+2]*a/255;
+  const visited=opts.visited;if(visited!==undefined&&(!(visited instanceof Uint8Array)||visited.length!==w*h))throw Error('Invalid gesture region mask.');
+  if(visited?.[seed])return null;
   const raw=new Uint8Array(w*h);
   for(let p=0;p<raw.length;p++){const i=p*4,aa=src[i+3];raw[p]=+(Math.max(Math.abs(aa-a),Math.abs(src[i]*aa/255-r),Math.abs(src[i+1]*aa/255-g),Math.abs(src[i+2]*aa/255-b))<=tolerance+1e-9);}
   // Opening the passable region is dual to closing the barrier. Intersect with raw
   // to ensure the synthetic barrier never makes a nonmatching pixel traversable.
   let pass=mode==='contiguous'&&gap?squareFilter(squareFilter(raw,w,h,gap,true),w,h,gap,false):raw;
-  if(!pass[seed])return null;
+  if(!pass[seed]){if(visited)visited[seed]=1;return null;}
   let mask;
   if(mode==='global')mask=raw.slice();
   else{
@@ -75,6 +77,7 @@
    add(seed);while(head<tail){const p=queue[head++],xx=p%w; if(xx)add(p-1);if(xx+1<w)add(p+1);if(p>=w)add(p-w);if(p+w<mask.length)add(p+w);}
   }
   pass=null;
+  if(visited)for(let p=0;p<mask.length;p++)if(mask[p])visited[p]=1;
   if(edge>0){const dist=distances(mask,w,h,1,edge+1);for(let p=0;p<mask.length;p++)if(!raw[p]&&dist[p]<=edge)mask[p]=1;}
   else if(edge<0){const dist=distances(mask,w,h,0,1-edge);for(let p=0;p<mask.length;p++)if(dist[p]<=-edge)mask[p]=0;}
   const fade=feather?distances(mask,w,h,0,feather+1):null;
