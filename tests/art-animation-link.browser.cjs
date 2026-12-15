@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright');
+(async()=>{const dir=path.resolve(process.env.MANGO_EXTENSION_ROOT||path.resolve(__dirname,'..'));const ctx=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--disable-extensions-except='+dir,'--load-extension='+dir,'--no-sandbox']});try{
+let [bg]=ctx.serviceWorkers();if(!bg)bg=await ctx.waitForEvent('serviceworker',{timeout:20000});const p=await ctx.newPage();await p.setViewportSize({width:1600,height:900});await p.goto('chrome-extension://'+new URL(bg.url()).host+'/editor.html?animation=1&artnew=1&w=400&h=300&bg=transparent');await p.waitForFunction(()=>MangoArtAnimationUI?.state()?.tracks.length&&document.getElementById('art-startup').hidden);
+const draw=()=>p.evaluate(async()=>{const c=document.createElement('canvas');c.width=400;c.height=300;c.getContext('2d').fillRect(50,50,100,100);await MangoPixelImageV0741.commit(c,0,0,'Bucket Fill',MangoPixelImageV0741.state().stamp);});
+await draw();await p.locator('#anim-link-options').click();await p.locator('#anim-link-insert').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().cels.length===2&&!MangoArtAnimationUI.state().busy);
+assert.equal(await p.evaluate(()=>MangoArtAnimationUI.state().cels[0].drawingId),await p.evaluate(()=>MangoArtAnimationUI.state().cels[1].drawingId));await draw();
+await p.locator('#anim-prev').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().frame===1&&!MangoArtAnimationUI.state().busy);assert.equal(await p.evaluate(()=>MangoImageActions.state().layerCount),2);
+await p.locator('#anim-link-independent').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().cels[0].drawingId!==MangoArtAnimationUI.state().cels[1].drawingId);await draw();
+await p.locator('#anim-next').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().frame===2&&!MangoArtAnimationUI.state().busy);assert.equal(await p.evaluate(()=>MangoImageActions.state().layerCount),2);
+const dl=p.waitForEvent('download');await p.locator('#anim-save').click();const file=await (await dl).path();const raw=JSON.parse(require('node:fs').readFileSync(file,'utf8'));assert.equal(raw.version,5);assert.equal(raw.drawings.length,2);assert.equal(Object.hasOwn(raw.tracks[0].cels[0],'art'),false);
+console.log('MangoLink live propagation, make independent, native save passed');
+}finally{await ctx.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),C=require('../art-animation-core.js')
 const cel=(id,hold=1)=>({id,name:id,hold,art:{width:400,height:300},preview:'data:image/png;base64,AAAA'});
 let s=T.create(400,300,24,'Scene',cel('a',8));s=T.edit(s,'seek',{frame:3});s=T.edit(s,'trackAdd',{id:'ink',name:'Ink',start:3,cel:cel('b',4)});assert.equal(T.total(s),8);assert.deepEqual(T.composite(s,1).map(x=>x.cel.id),['a']);assert.deepEqual(T.composite(s,3).map(x=>x.cel.id),['a','b']);assert.deepEqual(T.composite(s,7).map(x=>x.cel.id),['a']);
 s=T.edit(s,'seek',{frame:5});s=T.edit(s,'split',{id:'c'});assert.deepEqual(T.active(s).cels.map(x=>x.hold),[2,2]);assert.equal(T.total(s),8);assert.equal(s.currentId,'c');assert.equal(s.frame,5);s=T.edit(s,'trackMove',{delta:-1});assert.deepEqual(T.composite(s,5).map(x=>x.cel.id),['c','a']);s=T.edit(s,'trackVisibility',{id:'track-1',visible:false});assert.deepEqual(T.composite(s,5).map(x=>x.cel.id),['c']);assert.throws(()=>T.edit(s,'trackVisibility',{id:'ink',visible:false}));s=T.edit(s,'trackStart',{start:10});assert.equal(s.frame,12);assert.equal(T.total(s),13);assert.deepEqual(T.composite(s,9),[]);s=T.edit(s,'seek',{frame:9});assert.equal(s.frame,9);assert.equal(s.activeTrackId,'ink');assert.equal(s.currentId,null);assert.equal(s.tracks.find(t=>t.id==='track-1').visible,false);
-assert.deepEqual(T.check(JSON.parse(JSON.stringify(s))),s);assert.equal(T.check(C.create(400,300,24,'Legacy',cel('old'))).version,4);assert.throws(()=>T.check({...s,frame:3600}));assert.throws(()=>T.check({...s,tracks:[s.tracks[0],s.tracks[0]]}));assert.throws(()=>T.edit(s,'trackStart',{start:3600}));console.log('Multi-track exposures, split, order, visibility, gaps, migration, validation passed');
+assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(s)))),s);assert.equal(T.check(C.create(400,300,24,'Legacy',cel('old'))).version,5);assert.throws(()=>T.check({...s,frame:3600}));assert.throws(()=>T.check({...s,tracks:[s.tracks[0],s.tracks[0]]}));assert.throws(()=>T.edit(s,'trackStart',{start:3600}));console.log('Multi-track exposures, split, order, visibility, gaps, migration, validation passed');
 let v=T.create(400,300,24,'Sparse',cel('one',2));
 v=T.edit(v,'duration',{duration:24});v=T.seek(v,12);assert.equal(v.currentId,null);
 v=T.edit(v,'insert',{cel:cel('two',3)});assert.equal(v.frame,12);assert.deepEqual(T.timing(T.active(v)).map(r=>[r.start,r.end]),[[1,2],[12,14]]);
@@ -10,9 +10,9 @@ v=T.edit(v,'relocate',{id:'two',start:7});assert.equal(v.frame,7);
 v=T.edit(v,'resize',{id:'two',hold:5});assert.deepEqual(T.timing(T.active(v)).map(r=>[r.start,r.end]),[[1,2],[7,11]]);
 assert.throws(()=>T.edit(v,'relocate',{id:'two',start:2}),/overlap/);assert.equal(T.at(T.active(v),3),null);
 assert.throws(()=>T.edit(v,'duration',{duration:8}),/shorter/);
-v=T.seek(v,5);assert.equal(v.currentId,null);assert.deepEqual(T.composite(v,5),[]);assert.deepEqual(T.check(JSON.parse(JSON.stringify(v))),v);
-const old={...T.create(400,300,24,'Old',cel('old',3)),version:2};delete old.duration;delete old.tracks[0].cels[0].start;delete old.tracks[0].mode;delete old.tracks[0].locked;delete old.tracks[0].group;assert.equal(T.check(old).version,4);
-const bad=JSON.parse(JSON.stringify(v));bad.tracks[0].cels[1].start=2;assert.throws(()=>T.check(bad),/overlap/);
+v=T.seek(v,5);assert.equal(v.currentId,null);assert.deepEqual(T.composite(v,5),[]);assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(v)))),v);
+const old={...T.create(400,300,24,'Old',cel('old',3)),version:2};delete old.duration;delete old.tracks[0].cels[0].drawingId;delete old.tracks[0].cels[0].start;delete old.tracks[0].mode;delete old.tracks[0].locked;delete old.tracks[0].group;assert.equal(T.check(old).version,5);
+const bad=JSON.parse(JSON.stringify(T.serialize(v)));bad.tracks[0].cels[1].start=2;assert.throws(()=>T.check(bad),/overlap/);
 v=T.seek(v,8);v=T.edit(v,'delete');assert.equal(v.frame,8);assert.equal(v.currentId,null);assert.equal(T.total(v),24);
 console.log('Sparse exposures, independent empty playhead, non-ripple relocation and resize, v2 migration passed');
 
@@ -21,9 +21,9 @@ a=T.edit(a,'trackAdd',{id:'bg',name:'Background',mode:'static',start:20,cel:cel(
 assert.equal(a.frame,20);assert.equal(a.currentId,'background');assert.equal(T.at(T.active(a),40).id,'background');assert.deepEqual(T.composite(a,40).map(x=>x.cel.id),['background']);
 a=T.edit(a,'trackGroup',{group:'Character A'});a=T.edit(a,'trackLock',{locked:true});assert.throws(()=>T.edit(a,'replace',{cel:cel('background')}),/Unlock/);
 a=T.edit(a,'trackDuplicate',{id:'copy',ids:['background-copy']});assert.equal(T.active(a).locked,false);assert.equal(T.active(a).group,'Character A');assert.equal(T.active(a).mode,'static');
-assert.throws(()=>T.edit(a,'hold',{hold:4}),/Static/);assert.deepEqual(T.check(JSON.parse(JSON.stringify(a))),a);
+assert.throws(()=>T.edit(a,'hold',{hold:4}),/Static/);assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(a)))),a);
 a=T.edit(a,'trackMode',{mode:'drawing'});assert.equal(a.frame,1);assert.equal(T.at(T.active(a),40),null);
-const v3=JSON.parse(JSON.stringify(a));v3.version=3;for(const tr of v3.tracks){delete tr.mode;delete tr.locked;delete tr.group;}const migrated=T.check(v3);assert.equal(migrated.version,4);assert.ok(migrated.tracks.every(tr=>tr.mode==='drawing'&&!tr.locked));
+const v3=JSON.parse(JSON.stringify(a));v3.version=3;for(const tr of v3.tracks){delete tr.mode;delete tr.locked;delete tr.group;for(const c of tr.cels)delete c.drawingId;}const migrated=T.check(v3);assert.equal(migrated.version,5);assert.ok(migrated.tracks.every(tr=>tr.mode==='drawing'&&!tr.locked));
 console.log('Static layers, locks, grouping labels, duplication and v3 migration passed');
 
 let o=T.create(400,300,24,'Ghosts',cel('prev',2));o=T.edit(o,'duration',{duration:20});o=T.seek(o,8);o=T.edit(o,'insert',{cel:cel('next',3)});o=T.seek(o,5);
@@ -39,3 +39,19 @@ const rgba=new Uint8ClampedArray(5*5*4);for(let y=1;y<4;y++)for(let x=1;x<4;x++)
 const outline=T.onionOutline(rgba,5,5,[5,6,7]);assert.deepEqual(Array.from(outline.slice((1*5+1)*4,(1*5+1)*4+4)),[5,6,7,255]);assert.equal(outline[(2*5+2)*4+3],0);assert.equal(rgba[(2*5+2)*4+3],255);
 assert.equal(T.onionPreferences({previous:'bad',strength:999}).previous,'#ff555f');assert.equal(T.onionPreferences({strength:999}).strength,3);
 console.log('MangoOnion sparse gap neighbors, group scope, pins, falloff, outline alpha passed');
+
+let l=T.create(400,300,24,'Link',cel('original',2));
+l=T.edit(l,'linkInsert',{id:'second-use',drawingId:'original',hold:2});
+assert.equal(T.library(T.active(l)).length,1);assert.equal(T.library(T.active(l))[0].uses,2);
+const replacement={...cel('second-use'),art:{width:400,height:300,changed:true}};
+l=T.edit(l,'replace',{cel:replacement});
+assert.equal(T.active(l).cels[0].art,T.active(l).cels[1].art);assert.equal(T.active(l).cels[0].art.changed,true);
+const packed=T.serialize(l);assert.equal(packed.drawings.length,1);assert.equal(Object.hasOwn(packed.tracks[0].cels[0],'art'),false);
+let round=T.check(JSON.parse(JSON.stringify(packed)));assert.equal(T.active(round).cels[0].art,T.active(round).cels[1].art);assert.deepEqual(T.serialize(round),packed);
+assert.deepEqual(T.onionPlan(l),[]);
+l=T.edit(l,'independent',{drawingId:'independent'});assert.equal(T.library(T.active(l)).length,2);
+l=T.edit(l,'replace',{cel:{...replacement,art:{width:400,height:300,changed:false}}});assert.equal(T.active(l).cels[0].art.changed,true);assert.equal(T.active(l).cels[1].art.changed,false);
+l=T.edit(l,'substitute',{drawingId:'original'});assert.equal(T.serialize(l).drawings.length,1);assert.equal(T.active(l).cels[1].art.changed,true);
+let broken=JSON.parse(JSON.stringify(T.serialize(l)));broken.tracks[0].cels[0].drawingId='missing';assert.throws(()=>T.check(broken),/reference/);
+l=T.edit(l,'trackDuplicate',{id:'copy-track',ids:['copy-1','copy-2']});assert.equal(T.serialize(l).drawings.length,2);assert.equal(T.active(l).cels[0].drawingId,'copy-1');assert.equal(T.active(l).cels[1].drawingId,'copy-1');
+console.log('Linked drawing propagation, independence, substitution, packed storage, validation and copy isolation passed');
