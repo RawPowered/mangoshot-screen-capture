@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright');
+(async()=>{const dir=path.resolve(process.env.MANGO_EXTENSION_ROOT||path.resolve(__dirname,'..'));const ctx=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--disable-extensions-except='+dir,'--load-extension='+dir,'--no-sandbox']});try{
+let [bg]=ctx.serviceWorkers();if(!bg)bg=await ctx.waitForEvent('serviceworker',{timeout:20000});const p=await ctx.newPage();await p.setViewportSize({width:1600,height:900});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+for(const animation of [false,true]){await p.goto('chrome-extension://'+new URL(bg.url()).host+'/editor.html?artnew=1&w=800&h=600&bg=transparent'+(animation?'&animation=1':''));await p.waitForFunction(()=>window.MangoArtCreativeDock&&document.getElementById('art-startup').hidden&&MangoImageActions.state().ready);
+assert.equal(await p.locator('#stroke-list').isVisible(),true);assert.equal(await p.locator('.image-inspector-tabs').isVisible(),false);
+await p.locator('[data-art-tool="brush"]').click();await p.waitForFunction(()=>MangoBrushImageV0725.state().tool==='pen');
+assert.equal(await p.locator('#art-brush-quick').isVisible(),false);assert.equal(await p.locator('#stroke-list').isVisible(),true);
+await p.locator('#art-brush-popup-open').click();await p.locator('#art-quick-brush').waitFor({state:'visible'});await p.locator('#art-quick-hardness').fill('45');await p.locator('#art-quick-hardness').press('Tab');await p.waitForFunction(()=>Math.round(MangoBrushImageV0725.state().preference.hardness*100)===45);await p.keyboard.press('Escape');
+await p.locator('#art-context-brush-flow').fill('65');await p.locator('#art-context-brush-flow').press('Tab');await p.waitForFunction(()=>Math.round(MangoBrushImageV0725.state().preference.flow*100)===65);
+await p.locator('#art-mixer-sv').click({position:{x:50,y:15}});await p.locator('#art-dock-properties').click();assert.equal(await p.locator('.image-inspector-tabs').isVisible(),true);await p.locator('#art-dock-layers').click();assert.equal(await p.locator('.image-inspector-tabs').isVisible(),false);
+await p.screenshot({path:animation?'creative-dock-animation.png':'creative-dock-art.png'});}
+assert.deepEqual(errors,[]);console.log('Layer-first dock, shared brush controls and compact mixer passed');
+}finally{await ctx.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

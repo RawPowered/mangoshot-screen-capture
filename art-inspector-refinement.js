@@ -4,7 +4,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 function sideWidth(start,delta,viewport){return clamp(Math.round(start-delta),260,Math.max(260,Math.min(520,viewport-330)));}
 function layerShare(start,delta,height){return clamp(start-delta/Math.max(1,height),.22,.65);}
 const core={sideWidth,layerShare};if(typeof module==='object'&&module.exports)module.exports=core;
-const d=root.document,b=d?.body;if(!b?.classList.contains('studio-image')||b.classList.contains('art-animation-workspace'))return;
+const d=root.document,b=d?.body;if(!b?.classList.contains('studio-image'))return;
 const q=s=>d.querySelector(s),by=id=>d.getElementById(id),inspector=q('.image-inspector'),dock=q('.ci-layer-dock-v0720'),layout=root.MangoProfessionalUIV070,color=by('art-color-hub'),toolbar=q('.image-layer-toolbar'),clipboard=q('.image-layer-clipboard-tools');
 if(!inspector||!dock||!layout||!color||!toolbar||!clipboard)return;
 const enabled=()=>b.classList.contains('art-clean-shell');

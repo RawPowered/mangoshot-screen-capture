@@ -323,3 +323,39 @@ body.studio-image.art-clean-shell #art-library-content[data-art-library-page=set
 #art-gradient-canvas-overlay [data-gradient-handle]{cursor:move;outline:none}#art-gradient-canvas-overlay [data-gradient-handle]:focus{stroke:#b7ff3c;stroke-width:3}
 body.art-gradient-canvas-editing #art-context-bar{display:none!important}
 body.art-gradient-canvas-editing :is(#ts-selection-overlay-v0711,#vector-selection-box,#text-selection-box,#image-layer-selection-box){visibility:hidden!important}
+
+/* v0.9.45 — shared creative desktop. Layers dominate, advanced controls disclose. */
+body.studio-image.art-clean-shell .image-inspector.art-dock-modern{gap:0}
+.art-dock-mode[hidden],.art-dock-mixer[hidden],.art-dock-flow[hidden]{display:none!important}
+.art-dock-mode{display:flex;flex:none;gap:3px;padding:4px 6px;border-bottom:1px solid var(--carbon-line,#46515b)}
+body.studio-image .art-dock-mode button{flex:1;min-width:0;min-height:26px;font-size:11px;padding:3px 5px}
+body.studio-image .art-dock-mode button[aria-pressed=true]{border-color:var(--carbon-accent,#a4d85f);background:var(--carbon-active,#34482e)}
+body.studio-image.art-clean-shell .art-dock-layer-first:not(.art-dock-show-props)>.image-inspector-tabs,
+body.studio-image.art-clean-shell .art-dock-layer-first:not(.art-dock-show-props)>.image-inspector-page{display:none!important}
+body.studio-image.art-clean-shell .art-dock-layer-first:not(.art-dock-show-props)>.ci-layer-dock-v0720:not([hidden]){flex:1 1 0;min-height:70px;max-height:none;border-top:1px solid var(--carbon-line,#46515b)}
+body.studio-image.art-clean-shell .art-dock-layer-first.art-dock-show-props>.image-inspector-page:not([hidden]){flex:1 1 0;min-height:65px;overflow:auto}
+body.studio-image.art-clean-shell .art-dock-layer-first.art-dock-show-props>.ci-layer-dock-v0720{flex:0 1 var(--art-layer-share,36%);min-height:90px}
+body.studio-image.art-clean-shell .art-dock-modern>#art-color-hub:not([open]){display:none!important}
+body.studio-image.art-clean-shell .art-dock-modern>#art-navigator:not([open]){display:none!important}
+body.studio-image.art-clean-shell .art-dock-modern>#art-color-hub[open]{flex:0 1 210px;min-height:70px;max-height:34%}
+body.studio-image.art-clean-shell .art-dock-modern>#art-navigator[open]{max-height:28%;min-height:55px}
+.art-dock-mixer{display:grid;gap:5px;flex:none;padding:6px 8px 7px;background:var(--carbon-panel,#20262c);border-bottom:1px solid var(--carbon-line,#46515b)}
+.art-mixer-title,.art-mixer-bottom{display:flex;gap:6px;align-items:center;min-width:0;font-size:11px}
+.art-mixer-title strong{font-size:12px}.art-mixer-target{flex:1;color:var(--carbon-secondary,#a9b4bf);font-size:10px}
+.art-mixer-title button,.art-mixer-bottom button{min-height:23px!important;height:23px;font-size:10px;padding:2px 6px}
+.art-mixer-surface{display:grid;grid-template-columns:minmax(0,1fr) 19px;gap:6px;height:112px}
+.art-mixer-sv{position:relative;min-width:0;min-height:0;cursor:crosshair;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,var(--mixer-hue,red));border:1px solid #101418;border-radius:2px}
+.art-mixer-sv[aria-disabled=true]{opacity:.6;cursor:not-allowed}
+.art-mixer-cursor{position:absolute;width:10px;height:10px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;transform:translate(-50%,-50%);pointer-events:none}
+body.studio-image input.art-mixer-hue{writing-mode:vertical-lr;direction:rtl;appearance:none;width:17px!important;height:100%;min-width:0!important;min-height:0!important;margin:0;background:linear-gradient(to top,red,#ff0,#0f0,#0ff,#00f,#f0f,red);border-radius:2px;cursor:ns-resize}
+.art-mixer-hue::-webkit-slider-thumb{appearance:none;width:17px;height:5px;border:1px solid white;background:#20262c;box-shadow:0 0 1px #000}
+.art-mixer-sample{width:23px;height:19px;border:1px solid #7d8993;border-radius:2px}.art-mixer-hex{flex:1;font:11px ui-monospace,monospace}
+body.studio-image.art-animation-workspace .art-mixer-surface{height:68px}
+body.studio-image.art-clean-shell .art-dock-modern:has(#art-library-dock:not([hidden]))>.art-dock-mixer{display:none}
+body.studio-image.art-clean-shell #art-brush-inspector-home:empty{display:none}
+.art-dock-flow{flex:none!important}.art-dock-flow input{width:48px!important;min-width:0}
+body.studio-image.art-clean-shell .art-dock-layer-first .ci-dock-title-v0720{padding:5px 8px}
+body.studio-image.art-clean-shell .art-dock-layer-first:not(.art-dock-show-props) .art-layer-resize{display:none}
+body.studio-image.art-clean-shell .art-dock-layer-first .image-layer-toolbar{order:3}
+body.studio-image.art-clean-shell .art-fixed-rail .art-clean-collections button{min-height:28px!important}
+@media(max-height:650px){body.studio-image .art-mixer-surface{height:64px}body.studio-image.art-animation-workspace .art-mixer-surface{height:42px}}

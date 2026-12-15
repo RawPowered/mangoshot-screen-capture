@@ -39,7 +39,7 @@
  toggle.id='ci-pin-layers-v0720';toggle.title='Keep layers visible while editing Type, Tools or Mask on a wide right-docked workspace';
  aside.querySelector('.panel-heading').append(toggle);
  function syncDock(){
-  const l=layout.layout(),wide=root.innerWidth>=1100&&root.innerHeight>=660;
+  const l=layout.layout(),wide=root.innerWidth>=900&&root.innerHeight>=560;
   const active=pin&&wide&&l.properties&&l.dock==='right';
   if(active&&home.parentNode!==dock)dock.append(home);
   if(!active&&home.parentNode!==panel)anchor.after(home);
