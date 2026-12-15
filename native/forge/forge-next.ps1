@@ -55,7 +55,7 @@ if ($BuildSource) {
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Executable missing: $exe" }
 $env:PHOTOCRAFT_CONFIG_DIR = Join-Path $root 'settings'
 New-Item -ItemType Directory -Path $env:PHOTOCRAFT_CONFIG_DIR -Force | Out-Null
-$trace = Join-Path $root ("stroke-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.jsonl')
+$trace = Join-Path $root ("stroke-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.csv')
 $mode = if ($NoVsync) { 'novsync' } else { 'autovsync' }
 Write-Host "PhotoCraft upstream evaluation: $version / $revision" -ForegroundColor Cyan
 Write-Host "Executable: $exe"
