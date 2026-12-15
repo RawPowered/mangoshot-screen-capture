@@ -4,10 +4,10 @@
  const by=id=>d.getElementById(id),el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
  const action=(id,text,fn)=>{const b=el('button','ci-action-v0720',text);if(id)b.id=id;b.type='button';b.addEventListener('click',fn);return b;};
  let name='Untitled image',session=null,working=false,returnFocus=null,desktopSaved=null;
- const desktop=!!root.MangoDesktopHost&&!d.body.classList.contains('art-animation-workspace');
+ const desktop=!!root.MangoDesktopHost&&new URLSearchParams(root.location.search).get('animation')!=='1'&&!d.body.classList.contains('art-animation-workspace');
  function desktopCheckpoint(){if(desktop&&H.state().ready)desktopSaved=H.state().stamp;}
  function desktopDirty(){const s=H.state();return desktop&&s.hasDocument&&(desktopSaved===null||s.stamp!==desktopSaved||working||!s.ready);}
- if(desktop){root.addEventListener('beforeunload',e=>{if(desktopDirty()){e.preventDefault();e.returnValue='';}});root.MangoDesktopArtClose=Object.freeze({dirty:desktopDirty,checkpoint:desktopCheckpoint});}
+ if(desktop){const params=new URLSearchParams(root.location.search);if(params.get('artnew')==='1'){const startup=by('art-startup');function initialCheckpoint(){if(startup?.hidden&&H.state().ready){desktopCheckpoint();return;}if(!startup||!by('art-startup-retry')?.hidden)return;root.requestAnimationFrame(initialCheckpoint);}root.requestAnimationFrame(initialCheckpoint);}root.addEventListener('beforeunload',e=>{if(desktopDirty()){e.preventDefault();e.returnValue='';}});root.MangoDesktopArtClose=Object.freeze({dirty:desktopDirty,checkpoint:desktopCheckpoint});}
  const dialog=el('dialog','md-dialog-v0723');dialog.id='md-dialog-v0723';dialog.setAttribute('aria-labelledby','md-title-v0723');
  const header=el('header'),title=el('strong','','IMAGE DOCUMENT');title.id='md-title-v0723';const close=action('md-close-v0723','Close ×',()=>{if(!working)dialog.close();});header.append(title,close);
  const body=el('div','md-body-v0723'),note=el('p','md-warning-v0723','Editable projects contain the original screenshot and imported image pixels, including pixels covered by editable redactions or masks. Keep project files private. Use ordinary flattened export for sharing and inspect it before distribution.');
