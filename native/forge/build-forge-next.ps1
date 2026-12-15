@@ -277,7 +277,7 @@ fn preset_panels(name: &str) -> Vec<&'static str> {
     shown
 }
 '@
-   New=@'
+   Previous=@'
 fn full_layout(name: &str) -> Layout<String> {
     let toolbar = Column::new(vec![Group::new(vec![TOOLBAR.to_owned()], 0)]).with_steps(1);
     // Put the working tools in the expanded dock; secondary panels stay one click away.
@@ -348,6 +348,79 @@ fn preset_panels(name: &str) -> Vec<&'static str> {
     shown
 }
 '@
+   New=@'
+fn full_layout(name: &str) -> Layout<String> {
+    let toolbar = Column::new(vec![Group::new(vec![TOOLBAR.to_owned()], 0)]).with_steps(1);
+    // Put the working tools in the expanded dock; secondary panels stay one click away.
+    let expanded_keys: &[&str] = match name {
+        "Painting" | "Motion" => &["color", "brushes", "layers"],
+        "Graphic and Web" => &["color", "properties", "layers"],
+        "Photography" => &["properties", "navigator", "layers"],
+        "Pixel Art" => &["color", "navigator", "layers"],
+        _ => &EXPANDED_GROUPS,
+    };
+    let shape_host = match name {
+        "Painting" => Some("brushes"),
+        "Graphic and Web" => Some("properties"),
+        _ => None,
+    };
+    let make_group = |key: &str| {
+        if shape_host == Some(key) {
+            let mut panels: Vec<String> = LEGACY_GROUPS.iter()
+                .find(|(group, _)| *group == key)
+                .map_or(&[] as &[&str], |(_, panels)| *panels)
+                .iter().map(|panel| (*panel).to_owned()).collect();
+            panels.push("shapes".to_owned());
+            Group::new(panels, 0)
+        } else {
+            legacy_group(key)
+        }
+    };
+    let expanded = Column::new(expanded_keys.iter().map(|key| make_group(key)).collect());
+    let icons = Column::new(LEGACY_GROUPS.iter().map(|(key, _)| *key)
+        .filter(|key| !expanded_keys.contains(key)).map(make_group).collect()).with_iconic(true);
+    let canvas =
+        Node::split(Axis::Y, SplitSize::FixedSecond(TIMELINE_HEIGHT), Node::tabs(vec![CANVAS.to_owned()], 0), Node::tabs(vec!["timeline".to_owned()], 0));
+    let beside = Node::split(Axis::X, SplitSize::Ratio(0.8), canvas, Node::dock(DockEdge::End, vec![expanded, icons]));
+    let root = Node::split(Axis::X, SplitSize::FixedFirst(TOOLBAR_DOCK_WIDTH), Node::dock(DockEdge::Start, vec![toolbar]), beside);
+    // Ids from the table order, so the built-in layout's windows are the same on every build of it.
+    let floating = PANELS
+        .iter()
+        .filter_map(|panel| panel.float_size.map(|size| (panel.id, size)))
+        .zip(1_u64..)
+        .filter(|((id, _), _)| !(*id == "shapes" && shape_host.is_some()))
+        .map(|((id, size), window)| Floating::single(window, vec![id.to_owned()], 0, float_rect(id, size)))
+        .collect();
+    Layout::new(Some(root), floating)
+}
+
+/// The panels a built-in workspace shows, by name; any other name is Essentials.
+fn preset_panels(name: &str) -> Vec<&'static str> {
+    let groups: &[&str] = match name {
+        "Photography" => &["color", "navigator", "history", "properties", "layers"],
+        "Painting" => &["color", "brushes", "layers", "properties", "navigator"],
+        // Room for typography beside Properties and Layers.
+        "Graphic and Web" => &["color", "properties", "character", "layers"],
+        // Color includes Swatches; the Navigator keeps the pixel canvas easy to inspect.
+        "Pixel Art" => &["color", "navigator", "layers"],
+        "Motion" => &["color", "brushes", "properties", "layers"],
+        _ => &["color", "properties", "layers", "navigator", "history", "brushes"],
+    };
+    let mut shown: Vec<&'static str> = vec![TOOLBAR];
+    // Brush Settings shares the Brushes tab group but starts closed: `load_at_launch` still treats it as a
+    // transient panel and closes it on a fresh launch, and Window › Brush Settings (F5) opens it into that group.
+    shown.extend(
+        LEGACY_GROUPS.iter().filter(|(key, _)| groups.contains(key)).flat_map(|(_, panels)| panels.iter().copied()).filter(|panel| *panel != "brushSettings"),
+    );
+    if matches!(name, "Painting" | "Graphic and Web") {
+        shown.push("shapes");
+    }
+    if name == "Motion" {
+        shown.push("timeline");
+    }
+    shown
+}
+'@
   },
   @{
    Path='crates/ui-egui/src/panels/registry.rs'
@@ -382,12 +455,24 @@ const PRESETS: [(&str, &str, &[&str], bool); 6] = [
     ("motion", "Motion", &["properties", "layers"], true),
 ];
 '@
-   New=@'
+   Previous=@'
 const PANELS: [&str; 8] = ["color", "properties", "navigator", "history", "character", "layers", "brushes", "shapes"];
 
 const PRESETS: [(&str, &str, &[&str], bool); 6] = [
     ("essentials", "Essentials", &["color", "properties", "navigator", "history", "layers", "brushes"], false),
     ("photography", "Photography", &["properties", "navigator", "history", "layers"], false),
+    ("painting", "Painting", &["color", "properties", "navigator", "layers", "brushes", "shapes"], false),
+    ("graphicAndWeb", "Graphic and Web", &["color", "properties", "character", "layers", "shapes"], false),
+    ("pixelArt", "Pixel Art", &["color", "navigator", "layers"], false),
+    ("motion", "Motion", &["color", "properties", "layers", "brushes"], true),
+];
+'@
+   New=@'
+const PANELS: [&str; 8] = ["color", "properties", "navigator", "history", "character", "layers", "brushes", "shapes"];
+
+const PRESETS: [(&str, &str, &[&str], bool); 6] = [
+    ("essentials", "Essentials", &["color", "properties", "navigator", "history", "layers", "brushes"], false),
+    ("photography", "Photography", &["color", "properties", "navigator", "history", "layers"], false),
     ("painting", "Painting", &["color", "properties", "navigator", "layers", "brushes", "shapes"], false),
     ("graphicAndWeb", "Graphic and Web", &["color", "properties", "character", "layers", "shapes"], false),
     ("pixelArt", "Pixel Art", &["color", "navigator", "layers"], false),
@@ -795,6 +880,64 @@ pub fn url_for(id: &str) -> Option<&'static str> {
 '@
   },
   @{
+   Path='crates/ui-egui/src/panels/options_bar.rs'
+   Old=@'
+    let workspaces = crate::workspace_ui::switcher_entries(&app.workspaces.set);
+'@
+   New=@'
+    let workspaces = crate::workspace_ui::switcher_entries(&app.workspaces.set);
+    let workspace_name = app.workspaces.set.find(&app.workspaces.set.current)
+        .map(|w| w.name.clone()).unwrap_or_default();
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/options_bar.rs'
+   Old=@'
+        right_end(ui, searching, &workspaces, &mut ends);
+'@
+   New=@'
+        right_end(ui, searching, &workspaces, &workspace_name, &mut ends);
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/options_bar.rs'
+   Old=@'
+fn right_end(ui: &mut egui::Ui, searching: bool, workspaces: &[Entry<crate::workspace_ui::SwitcherPick>], ends: &mut Vec<RightEnd>) {
+'@
+   New=@'
+fn right_end(ui: &mut egui::Ui, searching: bool, workspaces: &[Entry<crate::workspace_ui::SwitcherPick>], workspace_name: &str, ends: &mut Vec<RightEnd>) {
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/options_bar.rs'
+   Old=@'
+    let tip = tl!("Choose a Workspace");
+    let switcher = IconButton::new(IconId::new("app_window")).label(tip.to_owned()).tooltip(tip).popup(PopupKind::Menu).popup_mark(PopupMark::Menu).show(ui);
+'@
+   New=@'
+    let tip = tl!("Choose a Workspace");
+    // Compact workspace identity, with the existing native menu as the sole switcher.
+    // Bound custom names to avoid stealing the active tool's controls.
+    let name = if workspace_name == "Graphic and Web" { "Graphic Design" } else { workspace_name };
+    if crate::os_window::mango_preview() && !name.is_empty() {
+        let mut compact: String = name.chars().take(18).collect();
+        if name.chars().count() > 18 { compact.push('…'); }
+        ui.label(compact).on_hover_text(name);
+    }
+    let tooltip = if workspace_name.is_empty() { tip.to_owned() } else { format!("{tip}: {workspace_name}") };
+    let switcher = IconButton::new(IconId::new("app_window")).label(tip.to_owned()).tooltip(tooltip).popup(PopupKind::Menu).popup_mark(PopupMark::Menu).show(ui);
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/registry.rs'
+   Old=@'
+const EXPANDED_GROUPS: [&str; 4] = ["color", "properties", "character", "layers"];
+'@
+   New=@'
+const EXPANDED_GROUPS: [&str; 3] = ["color", "properties", "layers"];
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -868,7 +1011,10 @@ pub fn url_for(id: &str) -> Option<&'static str> {
    $next=@()
    foreach ($v in $variants) {
     $next+=@($v,$v.Replace($old,$new))
-    if ($edit.ContainsKey('Previous')) { $next+=@($v.Replace($old,$edit.Previous)) }
+    if ($edit.ContainsKey('Previous')) {
+     $prior=$edit.Previous.Replace($crlf,$lf).TrimEnd([char]10)
+     $next+=@($v.Replace($old,$prior))
+    }
    }
    $variants=$next
   }
