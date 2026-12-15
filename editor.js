@@ -1077,7 +1077,7 @@ const toolControlFields=[
  ['image-shape-line-style','lineStyle'],['image-shape-radius','cornerRadius'],
  ['image-shape-points','starPoints'],['image-shape-heads','arrowHead']
 ];
-function cleanVectorWorkflow(){return !!document.body?.classList?.contains('art-clean-shell')&&!document.body?.classList?.contains('art-animation-workspace');}
+function cleanVectorWorkflow(){return !!document.body?.classList?.contains('art-clean-shell');}
 function vectorEditTarget(){return !cleanVectorWorkflow()||tool.value==='select'?selectedAnyStroke():null;}
 function currentVectorSettings(){
  const selected=vectorEditTarget();

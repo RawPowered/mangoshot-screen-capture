@@ -1251,3 +1251,44 @@ jobs:
             dist/MangoShot-v0.9.49-Cumulative-Overlay.zip
             dist/SHA256SUMS.txt
           retention-days: 14
+
+  creative-workspace-browser-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.50-creative-workspace'
+    runs-on: ubuntu-latest
+    needs: browser-extension-unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: timeout 180s node tests/art-creative-workspace.browser.cjs
+      - run: timeout 180s node tests/art-creative-dock.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-creative-ergonomics.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-production.browser.cjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Creative-Workspace-Screenshots
+          path: creative-workspace-*.png
+  creative-workspace-overlay:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.50-creative-workspace'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/package-extension.py --out dist --version v0.6.18-creative-workspace-preview
+          mv dist/MangoShot-v0.6.18-creative-workspace-preview-Extension.zip dist/MangoShot-v0.9.50-Cumulative-Overlay.zip
+          unzip -t dist/MangoShot-v0.9.50-Cumulative-Overlay.zip
+          sha256sum dist/MangoShot-v0.9.50-Cumulative-Overlay.zip > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-v0.9.50-Cumulative-Overlay
+          path: |
+            dist/MangoShot-v0.9.50-Cumulative-Overlay.zip
+            dist/SHA256SUMS.txt
+          retention-days: 14

@@ -318,7 +318,7 @@
   if(isOpen(modal))return;
   if(event.target?.closest?.('dialog[open],.v06-menu-pop'))return;
   if(core.eventEditable(event))return;
-  if(image&&(root.MangoBrushWorkbench?.state().open||document.getElementById('art-quick-brush')?.hidden===false))return;
+  if(image&&(root.MangoBrushWorkbench?.state().open||document.getElementById('art-quick-brush')?.hidden===false||document.getElementById('art-layer-context-menu')?.hidden===false))return;
   // Layer rows may retain focus after canvas selection; preserve native
   // button activation with Space/Enter and route other tools as commands.
   const selected=image&&root.MangoImageActions?.state?.().layerSelected===true;
