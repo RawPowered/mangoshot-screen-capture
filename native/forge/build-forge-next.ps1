@@ -6,6 +6,8 @@ param(
  [switch]$CheckOnly,
  [switch]$Qualify,
  [switch]$HoverWheel,
+ [switch]$NoBrushPack,
+ [switch]$OriginalPenRelease,
  [switch]$NoVsync
 )
 $ErrorActionPreference='Stop'
@@ -54,6 +56,59 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
                 saved_wintab
             };
 '@
+  },
+  @{
+   Path='apps/photocraft/src/main.rs'
+   Old='let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services);'
+   New=@'
+let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services);
+            // Import only missing artist presets, once per isolated MangoShot profile.
+            if std::env::var_os("MANGO_FORGE_BRUSH_PACK").as_deref() == Some(std::ffi::OsStr::new("1"))
+                && let Some(dir) = services::config_dir()
+            {
+                let marker = dir.join("mango-artist-essentials-v1.installed");
+                if !marker.exists() {
+                    match serde_json::from_str::<serde_json::Value>(include_str!("mango-brush-pack-v1.pcpresets")) {
+                        Ok(mut data) => {
+                            if let Some(brushes) = data.get_mut("brushes").and_then(serde_json::Value::as_array_mut) {
+                                brushes.retain(|b| b.get("name").and_then(serde_json::Value::as_str).is_some_and(|name|
+                                    !app.session.tools.presets.iter().any(|p| p.name.eq_ignore_ascii_case(name))));
+                            }
+                            match app.run("edit.presets.exportImportPresets", serde_json::json!({"action":"import","kinds":["brushes"],"data":data})) {
+                                Ok(_) => {
+                                    if let Err(e) = std::fs::write(&marker, b"v1\n") {
+                                        log::warn!("MangoShot artist preset marker: {e}");
+                                    }
+                                }
+                                Err(e) => log::warn!("MangoShot artist preset import: {e}"),
+                            }
+                        }
+                        Err(e) => log::warn!("MangoShot artist preset data: {e}"),
+                    }
+                }
+            }
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/canvas/paint_tool.rs'
+   Old=@'
+            app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
+            stroke.track(pointer.mods);
+            // A pen tap paints at its peak pressure; a mouse is unchanged.
+'@
+   New=@'
+            // Do not let a synthesized mouse release inject a full-pressure sample
+            // or a stray endpoint into a genuine pen stroke. Keep the last pen pose.
+            let pen_handoff = stroke.pen && matches!(stroke.tool, Tool::Brush | Tool::Eraser)
+                && pointer.kind == PointerKind::Mouse
+                && std::env::var_os("MANGO_FORGE_ORIGINAL_PEN_RELEASE").as_deref() != Some(std::ffi::OsStr::new("1"));
+            if !pen_handoff {
+                app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
+            }
+            let at = if pen_handoff { None } else { at };
+            stroke.track(pointer.mods);
+            // A pen tap paints at its peak pressure; a mouse is unchanged.
+'@
   }
  )
  $allowed=@($edits | ForEach-Object { $_.Path })
@@ -65,8 +120,8 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
  $encoding=New-Object System.Text.UTF8Encoding($false)
  $lf=[string][char]10
  $crlf=[string][char]13+$lf
- foreach ($edit in $edits) {
-  $relative=$edit.Path
+ foreach ($group in ($edits | Group-Object Path)) {
+  $relative=$group.Name
   $path=Join-Path $source $relative
   $psi=New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName=(Get-Command git -CommandType Application).Source
@@ -82,16 +137,35 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
    if ($proc.ExitCode -ne 0) { throw "Cannot read pinned source: $relative" }
   } finally { $proc.Dispose() }
   $actual=[IO.File]::ReadAllText($path).Replace($crlf,$lf)
-  $old=$edit.Old
-  $new=$edit.New.Replace($crlf,$lf).TrimEnd([char]10)
-  if ([regex]::Matches($base,[regex]::Escape($old)).Count -ne 1) { throw "Pinned anchor changed: $relative" }
-  $expected=$base.Replace($old,$new)
+  # Recognize exact earlier overlays or unmodified source, never overwrite other edits.
+  $expected=$base
+  $variants=@($base)
+  foreach ($edit in $group.Group) {
+   $old=$edit.Old.Replace($crlf,$lf).TrimEnd([char]10)
+   $new=$edit.New.Replace($crlf,$lf).TrimEnd([char]10)
+   if ([regex]::Matches($base,[regex]::Escape($old)).Count -ne 1) { throw "Pinned anchor changed: $relative" }
+   $expected=$expected.Replace($old,$new)
+   $next=@()
+   foreach ($v in $variants) {
+    $next+=@($v,$v.Replace($old,$new))
+    if ($edit.ContainsKey('Previous')) { $next+=@($v.Replace($old,$edit.Previous)) }
+   }
+   $variants=$next
+  }
   if ($actual -ceq $expected) { continue }
-  $previous=if ($edit.ContainsKey('Previous')) { $base.Replace($old,$edit.Previous) } else { $base }
-  if ($actual -cne $base -and $actual -cne $previous) { throw "Refusing to overwrite a local modification: $relative" }
+  if ($variants -cnotcontains $actual) { throw "Refusing to overwrite a local modification: $relative" }
   [IO.File]::WriteAllText($path,$expected,$encoding)
  }
+ $packName='mango-brush-pack-v1.pcpresets'
+ $packSource=Join-Path $PSScriptRoot $packName
+ $packTarget=Join-Path $source "apps\photocraft\src\$packName"
+ if (Test-Path -LiteralPath $packTarget) {
+  if ((Get-FileHash -LiteralPath $packSource).Hash -ne (Get-FileHash -LiteralPath $packTarget).Hash) { throw 'Existing brush pack differs; refusing to overwrite.' }
+ } else {
+  Copy-Item -LiteralPath $packSource -Destination $packTarget
+ }
  Invoke-Checked git @('diff','--check')
+ & (Join-Path $PSScriptRoot 'sync-private-state.ps1')
  if ($Qualify) {
   # AGENTS.md checks for the two changed crates; no CI workflows.
   Invoke-Checked cargo @('test','--locked','-p','photocraft')
@@ -120,6 +194,8 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
    default { '' }
   }
   $env:MANGO_FORGE_HOVER_WHEEL=if ($HoverWheel) { '1' } else { '0' }
+  $env:MANGO_FORGE_BRUSH_PACK=if ($NoBrushPack) { '0' } else { '1' }
+  $env:MANGO_FORGE_ORIGINAL_PEN_RELEASE=if ($OriginalPenRelease) { '1' } else { '0' }
   $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
   $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
   Write-Host "Source preview: $exe"
