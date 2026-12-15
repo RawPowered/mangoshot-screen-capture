@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows,not(debug_assertions)),windows_subsystem="windows")]
 use eframe::egui::{self,Color32,ColorImage,Context,Pos2,Rect,RichText,Sense,TextureHandle,TextureOptions,Vec2};
 use mangoshot_forge::{Brush,CloseGate,Coord,Document,TILE,input::Sampler};
+use mangoshot_forge::worker::{RasterWorker,Command,Reply,MAX_BATCH_DABS};
+use std::sync::mpsc::TrySendError;
 mod ui;
 mod presentation;
 use std::{collections::{BTreeMap,VecDeque},fs::File,io::{BufReader,BufWriter,Write},path::PathBuf,time::Instant};
@@ -18,14 +20,14 @@ impl Perf{
  let epoch=*self.epoch.get_or_insert(start);if epoch.elapsed().as_secs_f64()>=0.5||self.shown.is_empty(){self.shown=format!("CPU UI {:.1} ms avg / {:.1} peak · brush {:.1} · tiles {:.1} ms ({}, {:.1} KiB)",self.frame_ms/self.frames.max(1) as f64,self.peak_ms,self.paint_ms,self.compose_ms,self.tiles,self.upload_bytes as f64/1024.);self.epoch=Some(Instant::now());self.frame_ms=0.;self.peak_ms=0.;self.frames=0;}}
 }
 struct Forge{
- doc:Document,tex:BTreeMap<Coord,TextureHandle>,pending_damage:BTreeMap<Coord,mangoshot_forge::damage::Damage>,damage_order:VecDeque<Coord>,prefer_oldest:bool,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
+ doc:Document,worker:Option<RasterWorker>,worker_pending:VecDeque<Command>,worker_preview:bool,tex:BTreeMap<Coord,TextureHandle>,pending_damage:BTreeMap<Coord,mangoshot_forge::damage::Damage>,damage_order:VecDeque<Coord>,prefer_oldest:bool,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
 }
 impl Forge{
  fn new(cc:&eframe::CreationContext<'_>,smoke:bool)->Self{
   let ctx=&cc.egui_ctx;ui::theme(ctx);
   let image=image::load_from_memory(include_bytes!("../../../desktop/prism.webp")).expect("Bundled Prism artwork").to_rgba8();let art=ctx.load_texture("Prism",ColorImage::from_rgba_unmultiplied([image.width() as usize,image.height() as usize],image.as_raw()),TextureOptions::LINEAR);
   let checker=ctx.load_texture("transparency-checker",ColorImage{size:[2,2],pixels:vec![Color32::from_gray(171),Color32::from_gray(192),Color32::from_gray(192),Color32::from_gray(171)]},TextureOptions::NEAREST_REPEAT);
-  Self{doc:Document::new(1920,1080).unwrap(),tex:BTreeMap::new(),pending_damage:BTreeMap::new(),damage_order:VecDeque::new(),prefer_oldest:true,art,checker,perf:Perf::default(),home:true,tool:Tool::Brush,color:[245,176,80],background:[255,255,255],stroke_brush:None,fit_pending:true,size:32.,hardness:0.8,opacity:1.,zoom:0.5,pan:Vec2::ZERO,sampler:Sampler::default(),stroke:false,panning:false,status:"Native Rust raster engine ready".into(),file:None,confirm:None,close_gate:CloseGate::default(),smoke,started:Instant::now()}
+  Self{doc:Document::new(1920,1080).unwrap(),worker:None,worker_pending:VecDeque::new(),worker_preview:false,tex:BTreeMap::new(),pending_damage:BTreeMap::new(),damage_order:VecDeque::new(),prefer_oldest:true,art,checker,perf:Perf::default(),home:true,tool:Tool::Brush,color:[245,176,80],background:[255,255,255],stroke_brush:None,fit_pending:true,size:32.,hardness:0.8,opacity:1.,zoom:0.5,pan:Vec2::ZERO,sampler:Sampler::default(),stroke:false,panning:false,status:"Native Rust raster engine ready".into(),file:None,confirm:None,close_gate:CloseGate::default(),smoke,started:Instant::now()}
  }
  fn replace(&mut self,d:Document,path:Option<PathBuf>){self.end();self.doc=d;self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.prefer_oldest=true;self.file=path;self.pan=Vec2::ZERO;self.zoom=0.5;self.fit_pending=true;self.home=false;}
  fn new_document(&mut self){self.replace(Document::new(1920,1080).unwrap(),None);self.status="New 1920 × 1080 artwork".into();}
@@ -39,10 +41,61 @@ impl Forge{
  }
  fn save(&mut self,as_new:bool)->bool{self.end();let p=if as_new||self.file.is_none(){rfd::FileDialog::new().add_filter("Forge project",&["mforge"]).set_file_name("Untitled.mforge").save_file()}else{self.file.clone()};let Some(p)=p else{return false};let p=if p.extension().is_none(){p.with_extension("mforge")}else{p};let result=(||->Result<(),Box<dyn std::error::Error>>{let mut tmp=tempfile::NamedTempFile::new_in(p.parent().unwrap_or(std::path::Path::new(".")))?;{let mut w=BufWriter::new(tmp.as_file_mut());self.doc.write(&mut w)?;w.flush()?;}tmp.as_file().sync_all()?;tmp.persist(&p)?;Ok(())})();match result{Ok(())=>{self.file=Some(p);self.doc.modified=false;self.status="Project saved".into();true},Err(e)=>{self.status=format!("Save failed: {e}");false}}}
  fn export(&mut self){self.end();let Some(p)=rfd::FileDialog::new().add_filter("PNG image",&["png"]).set_file_name("Artwork.png").save_file()else{return};let p=if p.extension().is_none(){p.with_extension("png")}else{p};let result=(||->Result<(),Box<dyn std::error::Error>>{let mut tmp=tempfile::NamedTempFile::new_in(p.parent().unwrap_or(std::path::Path::new(".")))?;let pixels=self.doc.flatten();use image::ImageEncoder;image::codecs::png::PngEncoder::new(tmp.as_file_mut()).write_image(&pixels,self.doc.width,self.doc.height,image::ExtendedColorType::Rgba8)?;tmp.as_file().sync_all()?;tmp.persist(&p)?;Ok(())})();self.status=match result{Ok(())=>"Transparent PNG exported".into(),Err(e)=>format!("Export failed: {e}")};}
- fn end(&mut self){if self.stroke{self.doc.finish();}self.stroke=false;self.stroke_brush=None;self.panning=false;self.sampler.reset();}
+ fn begin_worker(&mut self)->bool{
+  if self.worker.is_some()||!self.doc.layers[self.doc.active].visible{return false}
+  let mut placeholder=Document::new(self.doc.width,self.doc.height).unwrap();
+  // Keep lightweight layer metadata available to UI; no pixel buffers are cloned.
+  for _ in 1..self.doc.layers.len(){placeholder.add_layer();}
+  for (dst,src) in placeholder.layers.iter_mut().zip(self.doc.layers.iter()){
+   dst.name=src.name.clone();dst.visible=src.visible;dst.opacity=src.opacity;
+  }
+  placeholder.active=self.doc.active;placeholder.modified=self.doc.modified;
+  if !self.pending_damage.is_empty(){self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.doc.invalidate_all();}
+  let document=std::mem::replace(&mut self.doc,placeholder);
+  self.worker=Some(RasterWorker::spawn(document));self.worker_pending.push_back(Command::Begin);true
+ }
+ fn pump_worker(&mut self,ctx:&Context){
+  let Some(worker)=self.worker.as_ref() else{return};
+  while let Ok(reply)=worker.try_reply(){match reply{
+   Reply::Applied(ok)=>{if !ok{self.status="Raster worker rejected an operation".into();}},
+   Reply::Preview{tiles,..}=>{self.worker_preview=false;for patch in tiles{
+    if let Some(data)=patch.rgba{
+     let image=ColorImage::from_rgba_unmultiplied([TILE,TILE],&data);
+     if let Some(t)=self.tex.get_mut(&patch.key){t.set(image,TextureOptions::LINEAR)}
+     else{self.tex.insert(patch.key,ctx.load_texture(format!("tile-{}-{}",patch.key.0,patch.key.1),image,TextureOptions::LINEAR));}
+    }else{self.tex.remove(&patch.key);}
+   }}
+  }}
+  while let Some(command)=self.worker_pending.pop_front(){match worker.try_submit(command){
+   Ok(())=>{},Err(TrySendError::Full(c))=>{self.worker_pending.push_front(c);break},
+   Err(TrySendError::Disconnected(_))=>{self.status="Raster worker disconnected".into();break}
+  }}
+  if !self.worker_preview&&self.worker_pending.is_empty()&&worker.try_submit(Command::Preview).is_ok(){self.worker_preview=true;}
+  ctx.request_repaint();
+ }
+ fn recover_worker(&mut self,cancel:bool){
+  if let Some(worker)=self.worker.take(){
+   self.worker_pending.push_back(if cancel{Command::Cancel}else{Command::Finish});
+   // Document mutation, save, export and close are explicit ownership barriers.
+   while let Some(mut command)=self.worker_pending.pop_front(){loop{match worker.try_submit(command){
+    Ok(())=>break,
+    Err(TrySendError::Full(c))=>{command=c;let _=worker.try_reply();std::thread::yield_now();},
+    Err(TrySendError::Disconnected(_))=>break,
+   }}}
+   self.doc=worker.join().expect("Raster worker panicked; refusing to overwrite authoritative artwork");
+   self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.prefer_oldest=true;
+   self.worker_preview=false;
+  }
+ }
+ fn end(&mut self){self.recover_worker(false);if self.stroke{self.doc.finish();}self.stroke=false;self.stroke_brush=None;self.panning=false;self.sampler.reset();}
  fn brush(&self)->Brush{Brush{rgba:[self.color[0],self.color[1],self.color[2],255],diameter:self.size,hardness:self.hardness,opacity:self.opacity,erase:self.tool==Tool::Eraser}}
- fn dab(&mut self,p:Pos2){let start=Instant::now();let b=self.stroke_brush.unwrap_or_else(||self.brush());if !self.doc.dab(p.x,p.y,&b){self.status="Tile or stroke memory budget reached".into();}self.perf.paint_ms+=start.elapsed().as_secs_f64()*1000.;self.perf.dabs+=1;}
- fn line(&mut self,to:Pos2){let step=(self.stroke_brush.map(|b|b.diameter).unwrap_or(self.size)*0.16).max(0.5);let mut sampler=std::mem::take(&mut self.sampler);sampler.point([to.x,to.y],step,|p|self.dab(Pos2::new(p[0],p[1])));self.sampler=sampler;}
+ fn line(&mut self,to:Pos2){
+  let b=self.stroke_brush.unwrap_or_else(||self.brush());let step=(b.diameter*0.16).max(0.5);
+  let mut points=Vec::new();self.sampler.point([to.x,to.y],step,|p|points.push(p));
+  for chunk in points.chunks(MAX_BATCH_DABS){
+   self.worker_pending.push_back(Command::Dabs{brush:b,points:chunk.to_vec()});
+  }
+ }
  fn refresh(&mut self,ctx:&Context,focus:Option<Pos2>){
  let start=Instant::now();
  for (key,damage) in self.doc.take_damage(){
@@ -70,7 +123,7 @@ impl Forge{
   if let Some(t)=self.tex.get_mut(&key){if full{t.set(image,TextureOptions::LINEAR)}else{t.set_partial([r.x0,r.y0],image,TextureOptions::LINEAR)}}else{self.tex.insert(key,ctx.load_texture(format!("tile-{}-{}",key.0,key.1),image,TextureOptions::LINEAR));}
  }if !self.pending_damage.is_empty(){ctx.request_repaint();}self.perf.compose_ms+=start.elapsed().as_secs_f64()*1000.;}
  fn shortcuts(&mut self,ctx:&Context){if self.confirm.is_some()||ctx.wants_keyboard_input(){return}let (cmd,shift,keys)=ctx.input(|i|(i.modifiers.command,i.modifiers.shift,[egui::Key::B,egui::Key::E,egui::Key::H,egui::Key::N,egui::Key::O,egui::Key::S,egui::Key::Z,egui::Key::OpenBracket,egui::Key::CloseBracket,egui::Key::Num0,egui::Key::X,egui::Key::D,egui::Key::Escape].map(|k|i.key_pressed(k))));
- if cmd{if keys[3]{self.action("new")}if keys[4]{self.action("open")}if keys[5]{self.save(shift);}if keys[6]{self.end();if shift{self.doc.redo();}else{self.doc.undo();}}if keys[9]{self.fit_pending=true;self.pan=Vec2::ZERO;}}else{if keys[0]{self.end();self.tool=Tool::Brush;}if keys[1]{self.end();self.tool=Tool::Eraser;}if keys[2]{self.end();self.tool=Tool::Hand;}if keys[7]{self.size=(self.size/1.12).max(1.)}if keys[8]{self.size=(self.size*1.12).min(512.)}if keys[10]{self.end();std::mem::swap(&mut self.color,&mut self.background);}if keys[11]{self.end();self.color=[0,0,0];self.background=[255,255,255];}if keys[12]&&self.stroke{self.doc.cancel_stroke();self.stroke=false;self.end();self.status="Stroke cancelled".into();}}}
+ if cmd{if keys[3]{self.action("new")}if keys[4]{self.action("open")}if keys[5]{self.save(shift);}if keys[6]{self.end();if shift{self.doc.redo();}else{self.doc.undo();}}if keys[9]{self.fit_pending=true;self.pan=Vec2::ZERO;}}else{if keys[0]{self.end();self.tool=Tool::Brush;}if keys[1]{self.end();self.tool=Tool::Eraser;}if keys[2]{self.end();self.tool=Tool::Hand;}if keys[7]{self.size=(self.size/1.12).max(1.)}if keys[8]{self.size=(self.size*1.12).min(512.)}if keys[10]{self.end();std::mem::swap(&mut self.color,&mut self.background);}if keys[11]{self.end();self.color=[0,0,0];self.background=[255,255,255];}if keys[12]&&self.stroke{self.recover_worker(true);self.stroke=false;self.end();self.status="Stroke cancelled".into();}}}
  fn canvas(&mut self,ui:&mut egui::Ui){let ctx=ui.ctx().clone();let(rect,response)=ui.allocate_exact_size(ui.available_size(),Sense::drag());let pointer=ctx.input(|i|i.pointer.interact_pos());let hover=response.hovered();if self.fit_pending&&rect.width()>32.&&rect.height()>32.{self.zoom=((rect.width()-28.)/self.doc.width as f32).min((rect.height()-28.)/self.doc.height as f32).clamp(0.01,8.);self.pan=Vec2::ZERO;self.fit_pending=false;}let scale=self.zoom;
  let size=Vec2::new(self.doc.width as f32,self.doc.height as f32)*scale;let mut canvas=Rect::from_center_size(rect.center()+self.pan,size);
  if hover&&!self.stroke&&!self.panning{let scroll=ctx.input(|i|i.smooth_scroll_delta.y);if scroll.abs()>0.01{if let Some(p)=pointer{let z=(scale*(scroll*0.002).exp()).clamp(0.05,8.);let rel=(p-canvas.center())/scale;self.zoom=z;self.pan=p-rect.center()-rel*z;canvas=Rect::from_center_size(rect.center()+self.pan,Vec2::new(self.doc.width as f32,self.doc.height as f32)*z);}}}
@@ -84,7 +137,7 @@ impl Forge{
    egui::Event::PointerButton{pos,button:egui::PointerButton::Primary,pressed:true,..}=>{
     if !hover||!rect.contains(pos)||self.stroke||self.panning{continue}
     if self.tool==Tool::Hand||space{self.panning=true;continue}
-    if canvas.contains(pos)&&self.doc.begin(){ctx.memory_mut(|mem|{if let Some(id)=mem.focused(){mem.surrender_focus(id);}});self.stroke=true;self.stroke_brush=Some(self.brush());self.sampler.reset();self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}
+    if canvas.contains(pos)&&self.begin_worker(){ctx.memory_mut(|mem|{if let Some(id)=mem.focused(){mem.surrender_focus(id);}});self.stroke=true;self.stroke_brush=Some(self.brush());self.sampler.reset();self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}
    },
    egui::Event::PointerMoved(pos)=>{if self.stroke{if rect.contains(pos)&&canvas.expand(self.size*self.zoom/2.).contains(pos){self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}else{self.sampler.reset();}}},
    egui::Event::PointerButton{pos,button:egui::PointerButton::Primary,pressed:false,..}=>{if self.stroke&&rect.contains(pos)&&canvas.expand(self.size*self.zoom/2.).contains(pos){self.line(Pos2::new((pos.x-canvas.left())/self.zoom,(pos.y-canvas.top())/self.zoom));}if !middle{self.end();}},
@@ -94,7 +147,7 @@ impl Forge{
   if !down&&!middle{self.end();}
  }else{self.end();}
 
- let focus=pointer.map(|p|Pos2::new((p.x-canvas.left())/self.zoom,(p.y-canvas.top())/self.zoom));self.refresh(&ctx,focus);let painter=ui.painter().with_clip_rect(rect);painter.rect_filled(rect,0.,BG);
+ let focus=pointer.map(|p|Pos2::new((p.x-canvas.left())/self.zoom,(p.y-canvas.top())/self.zoom));if self.worker.is_some(){self.pump_worker(&ctx);}else{self.refresh(&ctx,focus);}let painter=ui.painter().with_clip_rect(rect);painter.rect_filled(rect,0.,BG);
  let visible=canvas.intersect(rect);if visible.is_positive(){let step=(16.*self.zoom).max(8.);let uv=Rect::from_min_max(Pos2::new((visible.left()-canvas.left())/(2.*step),(visible.top()-canvas.top())/(2.*step)),Pos2::new((visible.right()-canvas.left())/(2.*step),(visible.bottom()-canvas.top())/(2.*step)));painter.image(self.checker.id(),visible,uv,Color32::WHITE);
  let tp=painter.with_clip_rect(visible);for (&(x,y),t) in &self.tex{let p=canvas.min+Vec2::new((x as usize*TILE) as f32,(y as usize*TILE) as f32)*self.zoom;let r=Rect::from_min_size(p,Vec2::splat(TILE as f32*self.zoom));if r.intersects(visible){tp.image(t.id(),r,Rect::from_min_max(Pos2::ZERO,Pos2::new(1.,1.)),Color32::WHITE);}}
  if hover&&self.tool!=Tool::Hand&&!space{if let Some(p)=pointer.filter(|p|visible.contains(*p)){ctx.set_cursor_icon(egui::CursorIcon::None);let r=(self.size*self.zoom/2.).max(2.);painter.circle_stroke(p,r,egui::Stroke::new(3.,Color32::BLACK));painter.circle_stroke(p,r,egui::Stroke::new(1.,Color32::WHITE));}}
