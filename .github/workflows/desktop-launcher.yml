@@ -1,7 +1,7 @@
 name: MangoShot Desktop launcher and installer
 on:
   push:
-    branches: [feature/desktop-alpha-02-launcher]
+    branches: [feature/desktop-alpha-03-prism]
   workflow_dispatch:
 permissions:
   contents: write
@@ -26,6 +26,8 @@ jobs:
       - working-directory: desktop
         run: npm test
       - working-directory: desktop
+        env:
+          MANGO_SCREENSHOTS: ${{ github.workspace }}/desktop-screenshots
         run: npm run smoke
       - working-directory: desktop
         run: npm run portable
@@ -35,38 +37,54 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
           & $iscc 'desktop\installer.iss'
           if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
-      - name: Install and qualify packaged application
+      - name: Install previous published version and qualify upgrade
         shell: pwsh
         run: |
-          $setup = Resolve-Path 'desktop\dist\MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe'
+          $setup = Resolve-Path 'desktop\dist\MangoShot-Desktop-0.1.0-alpha.3-Setup-x64.exe'
           $target = Join-Path $env:RUNNER_TEMP 'MangoShot-Installed-Test'
+          $old = Join-Path $env:RUNNER_TEMP 'MangoShot-Alpha2.exe'
+          Invoke-WebRequest -Uri 'https://github.com/RawPowered/mangoshot-screen-capture/releases/download/desktop-v0.1.0-alpha.2/MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe' -OutFile $old
+          if ((Get-FileHash $old -Algorithm SHA256).Hash -ne 'df3faa51e51a1387f1787db34d392bd7b7cd5b45aaabfdde96496c2bd23de064') { throw 'Previous installer checksum mismatch' }
+          $p = Start-Process -FilePath $old -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Previous version installation failed' }
+          $marker = Join-Path $env:APPDATA 'MangoShot Desktop\upgrade-test.txt'
+          New-Item -ItemType Directory -Path (Split-Path $marker) -Force | Out-Null
+          Set-Content $marker 'preserve-local-data'
           $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
           $app = Join-Path $target 'MangoShot.exe'
           if (!(Test-Path $app)) { throw 'Installed executable missing' }
+          if ((Get-Content $marker) -ne 'preserve-local-data') { throw 'Upgrade modified local data' }
+          Remove-Item $marker
           $p = Start-Process -FilePath $app -ArgumentList '--smoke' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installed application smoke failed $($p.ExitCode)" }
       - name: Package installer ZIP
         shell: pwsh
         run: |
-          $setup = 'desktop\dist\MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe'
+          $setup = 'desktop\dist\MangoShot-Desktop-0.1.0-alpha.3-Setup-x64.exe'
           $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-          "$sha  MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe" | Set-Content -Encoding ascii desktop/dist/SHA256SUMS.txt
+          "$sha  MangoShot-Desktop-0.1.0-alpha.3-Setup-x64.exe" | Set-Content -Encoding ascii desktop/dist/SHA256SUMS.txt
           @('Extract the ZIP, run the Setup EXE, and open MangoShot Desktop.','Unsigned alpha: Windows may show a publisher warning.','Save artwork and animations before installing later updates.','Updates are checked from the launcher. No GitHub login is required.') | Set-Content -Encoding ascii desktop/dist/INSTALL.txt
-          Compress-Archive -Path $setup,desktop/dist/SHA256SUMS.txt,desktop/dist/INSTALL.txt -DestinationPath desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Windows-x64.zip
+          Compress-Archive -Path $setup,desktop/dist/SHA256SUMS.txt,desktop/dist/INSTALL.txt -DestinationPath desktop/dist/MangoShot-Desktop-0.1.0-alpha.3-Windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: MangoShot-Desktop-0.1.0-alpha.2-Installer
-          path: desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Windows-x64.zip
+          name: MangoShot-Desktop-0.1.0-alpha.3-Installer
+          path: desktop/dist/MangoShot-Desktop-0.1.0-alpha.3-Windows-x64.zip
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MangoShot-Prism-Screenshots
+          path: desktop-screenshots/*.png
+          if-no-files-found: warn
       - name: Publish qualified alpha to GitHub Releases
-        if: github.ref == 'refs/heads/feature/desktop-alpha-02-launcher'
+        if: github.ref == 'refs/heads/feature/desktop-alpha-03-prism'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'desktop-v0.1.0-alpha.2'
+          $tag = 'desktop-v0.1.0-alpha.3'
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Release tag exists. Bump the desktop alpha version instead of replacing a published installer.' }
-          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'MangoShot Desktop Alpha 2' --prerelease --notes 'Windows x64 per-user installer, launcher, verified GitHub Releases update channel, Art and Animation Studio. Unsigned early access. Setup and installed application smoke tested in CI.' desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Windows-x64.zip desktop/dist/SHA256SUMS.txt
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'MangoShot Desktop Alpha 3' --prerelease --notes 'Prism visual identity, actual startup splash, streamlined desktop home, separate updates view and automatic read-only release check. Windows x64. Alpha 2 to Alpha 3 installer upgrade and installed application smoke tested in CI. Unsigned early access.' desktop/dist/MangoShot-Desktop-0.1.0-alpha.3-Setup-x64.exe desktop/dist/MangoShot-Desktop-0.1.0-alpha.3-Windows-x64.zip desktop/dist/SHA256SUMS.txt
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed' }

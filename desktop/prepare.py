@@ -55,13 +55,13 @@ s=s.replace("if(animation&&!checked?.ok){","if(animation&&!checked?.ok&&!root.Ma
 p.write_text(s,encoding='utf-8')
 # Do not navigate to unsupported extension HTML routes. Main process additionally
 # rejects any navigation outside the validated editor route.
-for name in ('runtime-adapter.js','desktop-ui.js','desktop.css','launcher.html','launcher.css','launcher.js','launcher-art.svg'):
+for name in ('runtime-adapter.js','desktop-ui.js','desktop.css','launcher.html','launcher.css','launcher.js','launcher-art.svg','prism.webp','splash.html','splash.css'):
     shutil.copy2(HERE/name,DEST/name)
 p=DEST/'editor.html';s=p.read_text(encoding='utf-8')
 s=s.replace('<script src="pdf-export.js">','<script src="runtime-adapter.js"></script><script src="pdf-export.js">',1)
 s=s.replace('</head>','<link rel="stylesheet" href="desktop.css"></head>',1)
 s=s.replace('</body>','<script src="desktop-ui.js"></script></body>',1)
 p.write_text(s,encoding='utf-8')
-allowed=sorted(p.relative_to(DEST).as_posix() for p in DEST.rglob('*') if p.is_file() and (p.suffix!='.html' or p.name in ('editor.html','launcher.html')))
+allowed=sorted(p.relative_to(DEST).as_posix() for p in DEST.rglob('*') if p.is_file() and (p.suffix!='.html' or p.name in ('editor.html','launcher.html','splash.html')))
 (HERE/'runtime-files.json').write_text(json.dumps(allowed),encoding='utf-8')
 print('Staged',len(allowed),'allowed local assets')

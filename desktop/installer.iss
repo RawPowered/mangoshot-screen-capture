@@ -1,4 +1,4 @@
-#define MyVersion "0.1.0-alpha.2"
+#define MyVersion "0.1.0-alpha.3"
 [Setup]
 AppId={{BB472A37-AE0A-4E98-99B1-7323B03736F8}
 AppName=MangoShot Desktop
@@ -19,9 +19,9 @@ WizardStyle=modern
 UninstallDisplayIcon={app}\MangoShot.exe
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.1.0.2
+VersionInfoVersion=0.1.0.3
 [Files]
-Source: "dist\MangoShot-Desktop-alpha.2\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\MangoShot-Desktop-alpha.3\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
 [Icons]
