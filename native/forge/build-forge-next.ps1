@@ -379,6 +379,186 @@ app.min_frame_ms = uncapped.then_some(1000.0 / 240.0);
 '@
   },
   @{
+   Path='crates/ui-egui/src/os_window.rs'
+   Old=@'
+pub fn app_id() -> &'static str {
+    id_for(identity())
+}
+'@
+   New=@'
+/// The locally built MangoShot derivative selects Stable before creating the UI.
+pub fn mango_preview() -> bool {
+    matches!(selected_identity(), Some(LaunchIdentity::Stable))
+}
+
+pub fn app_id() -> &'static str {
+    if mango_preview() { "dev.rawpowered.mangoshot.studio" } else { id_for(identity()) }
+}
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/os_window.rs'
+   Old=@'
+pub const fn name_for(identity: LaunchIdentity) -> &'static str {
+    match identity {
+'@
+   New=@'
+pub fn name_for(identity: LaunchIdentity) -> &'static str {
+    if identity == LaunchIdentity::Stable && mango_preview() {
+        return "MangoShot Art Studio Pro 2027 — Forge Preview";
+    }
+    match identity {
+'@
+  },
+  @{
+   Path='apps/photocraft/src/app_icon.rs'
+   Old=@'
+    if flavor != crate::build_flavor::BuildFlavor::NightlyV1 {
+        PNG
+'@
+   New=@'
+    if crate::os_window::mango_preview() {
+        include_bytes!("../../../assets/mangoshot-preview/mango-128.png")
+    } else if flavor != crate::build_flavor::BuildFlavor::NightlyV1 {
+        PNG
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/brand.rs'
+   Old=@'
+    let rgba = photocraft_codecs::decode(ICON_PNG).ok().map(|img| img.convert(ChannelLayout::Rgba, SampleType::U8));
+'@
+   New=@'
+    let png = if crate::os_window::mango_preview() {
+        include_bytes!("../../../../assets/mangoshot-preview/mango-128.png").as_slice()
+    } else {
+        ICON_PNG
+    };
+    let rgba = photocraft_codecs::decode(png).ok().map(|img| img.convert(ChannelLayout::Rgba, SampleType::U8));
+'@
+  },
+  @{
+   Path='apps/photocraft/build.rs'
+   Old=@'
+    res.set_icon(build_channel::windows_icon_path(nightly))
+        .set("ProductName", if nightly { "PhotoCraft Nightly" } else { "PhotoCraft" })
+        .set("FileDescription", if nightly { "PhotoCraft Nightly image editor" } else { "PhotoCraft image editor" })
+        .set("CompanyName", "Learning Machines LLC")
+'@
+   New=@'
+    println!("cargo:rerun-if-changed=../../assets/mangoshot-preview/mango.ico");
+    let icon = if nightly { build_channel::windows_icon_path(nightly) } else { "../../assets/mangoshot-preview/mango.ico" };
+    res.set_icon(icon)
+        .set("ProductName", if nightly { "PhotoCraft Nightly" } else { "MangoShot Art Studio Pro 2027" })
+        .set("FileDescription", if nightly { "PhotoCraft Nightly image editor" } else { "MangoShot Forge developer preview" })
+        .set("CompanyName", if nightly { "Learning Machines LLC" } else { "MangoShot" })
+'@
+  },
+  @{
+   Path='apps/photocraft/src/main.rs'
+   Old=@'
+    if !launch_profile::current().is_nightly()
+        && let Some(done) = craft_update::self_update::finish
+'@
+   New=@'
+    if !os_window::mango_preview() && !launch_profile::current().is_nightly()
+        && let Some(done) = craft_update::self_update::finish
+'@
+  },
+  @{
+   Path='apps/photocraft/src/main.rs'
+   Old=@'
+            if !launch_profile::current().is_nightly() {
+                app.services.agent_switch =
+'@
+   New=@'
+            if !os_window::mango_preview() && !launch_profile::current().is_nightly() {
+                app.services.agent_switch =
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/updates_ui.rs'
+   Old=@'
+            updater: stable_updater(crate::os_window::selected_identity(), || {
+                craft::update::updater::Updater::new(&crate::UPDATE_APP, photocraft_engine::build_info::VERSION)
+            }),
+'@
+   New=@'
+            updater: if crate::os_window::mango_preview() {
+                None
+            } else {
+                stable_updater(crate::os_window::selected_identity(), || {
+                    craft::update::updater::Updater::new(&crate::UPDATE_APP, photocraft_engine::build_info::VERSION)
+                })
+            },
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/updates_ui.rs'
+   Old=@'
+    let updater = app.updates_rt.updater.as_mut().ok_or_else(|| {
+        if crate::os_window::stable_services_allowed()
+'@
+   New=@'
+    let updater = app.updates_rt.updater.as_mut().ok_or_else(|| {
+        if crate::os_window::mango_preview() { "MangoShot preview updates use the local build script" } else if crate::os_window::stable_services_allowed()
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/app/prefs.rs'
+   Old=@'
+    pub fn open_suite(&mut self, ctx: &egui::Context) {
+        self.framework.open_suite(ctx);
+    }
+'@
+   New=@'
+    pub fn open_suite(&mut self, ctx: &egui::Context) {
+        if !crate::os_window::mango_preview() {
+            self.framework.open_suite(ctx);
+        }
+    }
+'@
+  },
+  @{
+   Path='apps/photocraft/src/app_dirs.rs'
+   Old=@'
+            None => resolve(|k| std::env::var_os(k), exe.as_deref().and_then(Path::parent)),
+'@
+   New=@'
+            None if cfg!(windows) && photocraft_ui_egui::os_window::mango_preview() && std::env::var_os("PHOTOCRAFT_CONFIG_DIR").is_none() => {
+                DataDir {
+                    dir: std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("MangoShot").join("ForgeNext").join("0.24.6").join("mangoshot-source-settings")),
+                    mode: Mode::Override,
+                    warning: None,
+                }
+            }
+            None => resolve(|k| std::env::var_os(k), exe.as_deref().and_then(Path::parent)),
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/dialogs/credits.rs'
+   Old=@'
+    let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
+    let mut links = vec![
+'@
+   New=@'
+    if crate::os_window::mango_preview() {
+        return AboutInfo::new(
+            crate::os_window::name_for(identity),
+            "MangoShot developer preview, derived from PhotoCraft. Upstream code and contributor credits retained under MIT OR Apache-2.0.",
+            format!("Forge Next P7 · PhotoCraft engine {version}"),
+        )
+        .links(vec![
+            AboutLink::new("MangoShot source", "https://github.com/RawPowered/mangoshot-screen-capture"),
+            AboutLink::new("PhotoCraft upstream", crate::links::GITHUB),
+        ])
+        .built_with("egui · wgpu · photocraft-engine");
+    }
+    let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
+    let mut links = vec![
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -454,6 +634,8 @@ app.min_frame_ms = uncapped.then_some(1000.0 / 240.0);
    Copy-Item -LiteralPath $packSource -Destination $packTarget
   }
  }
+ & (Join-Path $PSScriptRoot 'prepare-mango-brand.ps1') -SourceRoot (Join-Path $PSScriptRoot '../..') -Destination (Join-Path $source 'assets/mangoshot-preview')
+ $env:PHOTOCRAFT_REQUIRE_WINRES='1'
  Invoke-Checked git @('diff','--check')
  & (Join-Path $PSScriptRoot 'sync-private-state.ps1')
  if ($Qualify) {
