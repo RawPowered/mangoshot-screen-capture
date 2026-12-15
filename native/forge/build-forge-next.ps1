@@ -571,6 +571,108 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
 '@
   },
   @{
+   Path='crates/ui-egui/src/canvas/start_screen.rs'
+   Old=@'
+.home_layout(Label::from(crate::native_menu::APP_NAME), &footer[..])
+'@
+   New=@'
+.home_layout(Label::from(if crate::os_window::mango_preview() { "MangoShot Art Studio Pro 2027" } else { crate::native_menu::APP_NAME }), &footer[..])
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/canvas/start_screen.rs'
+   Old=@'
+fn links() -> [StartLink; 2] {
+    [
+'@
+   New=@'
+fn links() -> Vec<StartLink> {
+    if crate::os_window::mango_preview() {
+        return vec![
+            StartLink::command("Home", Some(IconId::new("home")), "window.home").selected(true),
+            StartLink::command("Painting", Some(IconId::new("brush")), "window.workspace.painting"),
+            StartLink::command("Photography", Some(IconId::new("adjustments")), "window.workspace.photography"),
+            StartLink::command("Graphic Design", Some(IconId::new("pen_tool")), "window.workspace.graphicAndWeb"),
+            StartLink::command("Motion", Some(IconId::new("split_horizontal")), "window.workspace.motion"),
+            StartLink::command("Pixel Art", Some(IconId::new("grid")), "window.workspace.pixelArt"),
+        ];
+    }
+    vec![
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/canvas/start_screen.rs'
+   Old=@'
+fn footer_links() -> [StartLink; 3] {
+    [
+'@
+   New=@'
+fn footer_links() -> Vec<StartLink> {
+    if crate::os_window::mango_preview() {
+        return vec![
+            StartLink::url("Studio Guide", Some(IconId::new("link")), crate::links::MANGO_GUIDE),
+            StartLink::url("GitHub", Some(IconId::new("link_layers")), crate::links::MANGO_GITHUB),
+            StartLink::url("Report an Issue", Some(IconId::new("note")), crate::links::MANGO_ISSUES),
+        ];
+    }
+    vec![
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/links.rs'
+   Old=@'
+pub fn url_for(id: &str) -> Option<&'static str> {
+'@
+   New=@'
+pub const MANGO_GITHUB: &str = "https://github.com/RawPowered/mangoshot-screen-capture";
+pub const MANGO_GUIDE: &str = "https://github.com/RawPowered/mangoshot-screen-capture/blob/feature/forge-engine-overhaul/native/forge/FORGE_NEXT.md";
+pub const MANGO_ISSUES: &str = "https://github.com/RawPowered/mangoshot-screen-capture/issues";
+
+pub fn url_for(id: &str) -> Option<&'static str> {
+    if crate::os_window::mango_preview() {
+        return match id {
+            "help.discord" | "help.artcraftWebsite" => Some(MANGO_GUIDE),
+            "help.website" | "help.github" => Some(MANGO_GITHUB),
+            "help.reportIssue" => Some(MANGO_ISSUES),
+            _ => None,
+        };
+    }
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/dialogs/new_doc_ui.rs'
+   Old=@'
+.app_name("PhotoCraft")
+'@
+   New=@'
+.app_name(if crate::os_window::mango_preview() { "MangoShot" } else { "PhotoCraft" })
+'@
+  },
+  @{
+   Path='crates/engine-core/src/shell_commands.rs'
+   Old=@'
+("help.discord", "Join the ArtCraft Discord…", &["Help"], None),
+    ("help.website", "PhotoCraft Website", &["Help"], None),
+    ("help.artcraftWebsite", "ArtCraft Website", &["Help"], None),
+    ("help.github", "PhotoCraft on GitHub", &["Help"], None),
+'@
+   New=@'
+("help.discord", "Studio Guide", &[], None),
+    ("help.website", "Project Home", &[], None),
+    ("help.artcraftWebsite", "Studio Guide", &["Help"], None),
+    ("help.github", "MangoShot on GitHub", &["Help"], None),
+'@
+  },
+  @{
+   Path='crates/engine-core/src/shell_commands.rs'
+   Old=@'
+("help.about", "About PhotoCraft", &["Help"], None),
+'@
+   New=@'
+("help.about", "About MangoShot", &["Help"], None),
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
