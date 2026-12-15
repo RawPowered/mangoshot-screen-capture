@@ -15,11 +15,12 @@ type Delta=BTreeMap<Coord,Option<Tile>>;
 #[derive(Clone)]
 pub struct Layer { pub name:String, pub visible:bool, pub opacity:u8, tiles:Tiles }
 impl Layer { fn new(name:String)->Self{Self{name,visible:true,opacity:255,tiles:Tiles::new()}} }
+#[derive(Clone,Copy)]
 pub struct Brush {pub rgba:[u8;4],pub diameter:f32,pub hardness:f32,pub opacity:f32,pub erase:bool}
 struct Edit{layer:usize,tiles:Delta}
 pub struct Document {
  pub width:u32,pub height:u32,pub layers:Vec<Layer>,pub active:usize,
- dirty:BTreeSet<Coord>,stroke:Option<Edit>,undo:VecDeque<Edit>,redo:Vec<Edit>,
+ dirty:BTreeSet<Coord>,stroke:Option<Edit>,coverage:BTreeMap<Coord,Box<[u8]>>,undo:VecDeque<Edit>,redo:Vec<Edit>,
  pub modified:bool,
 }
 fn invalid(msg:&str)->io::Error{io::Error::new(io::ErrorKind::InvalidData,msg)}
@@ -35,13 +36,13 @@ pub fn over(dst:[u8;4],src:[u8;4])->[u8;4]{
 impl Document{
  pub fn new(width:u32,height:u32)->io::Result<Self>{
   if !dimensions(width,height){return Err(invalid("Document dimensions exceed native preview limits"))}
-  let mut s=Self{width,height,layers:vec![Layer::new("Artwork 1".into())],active:0,dirty:BTreeSet::new(),stroke:None,undo:VecDeque::new(),redo:vec![],modified:false};s.invalidate_all();Ok(s)
+  let mut s=Self{width,height,layers:vec![Layer::new("Artwork 1".into())],active:0,dirty:BTreeSet::new(),stroke:None,coverage:BTreeMap::new(),undo:VecDeque::new(),redo:vec![],modified:false};s.invalidate_all();Ok(s)
  }
  pub fn tile_count(&self)->usize{self.layers.iter().map(|l|l.tiles.len()).sum()}
  pub fn tile_grid(&self)->(u32,u32){(self.width.div_ceil(TILE as u32),self.height.div_ceil(TILE as u32))}
  pub fn invalidate_all(&mut self){let (w,h)=self.tile_grid();for y in 0..h{for x in 0..w{self.dirty.insert((x,y));}}}
  pub fn take_dirty(&mut self)->BTreeSet<Coord>{std::mem::take(&mut self.dirty)}
- pub fn begin(&mut self)->bool{if self.stroke.is_some()||!self.layers[self.active].visible{return false}self.stroke=Some(Edit{layer:self.active,tiles:Delta::new()});true}
+ pub fn begin(&mut self)->bool{if self.stroke.is_some()||!self.layers[self.active].visible{return false}self.coverage.clear();self.stroke=Some(Edit{layer:self.active,tiles:Delta::new()});true}
  pub fn dab(&mut self,x:f32,y:f32,b:&Brush)->bool{
   if !x.is_finite()||!y.is_finite()||!b.diameter.is_finite()||!b.hardness.is_finite()||!b.opacity.is_finite(){return false}
   let Some(edit)=self.stroke.as_ref() else{return false};let layer=edit.layer;
@@ -57,7 +58,8 @@ impl Document{
   for key in keys{
    if b.erase&&!self.layers[layer].tiles.contains_key(&key){continue}
    let tiles=&mut self.layers[layer].tiles;let journal=&mut self.stroke.as_mut().unwrap().tiles;
-   journal.entry(key).or_insert_with(||tiles.get(&key).cloned());
+   let original=journal.entry(key).or_insert_with(||tiles.get(&key).cloned());
+   let coverage_mask=self.coverage.entry(key).or_insert_with(||vec![0;TILE*TILE].into_boxed_slice());
    let tile=tiles.entry(key).or_insert_with(||vec![0;TILE_BYTES].into_boxed_slice());
    let ox=key.0 as i32*TILE as i32;let oy=key.1 as i32*TILE as i32;
    for py in y0.max(oy)..y1.min(oy+TILE as i32){for px in x0.max(ox)..x1.min(ox+TILE as i32){
@@ -65,18 +67,21 @@ impl Document{
     let feather=(r*(1.-hard)).max(1.);let coverage=((r+0.5-distance)/feather).clamp(0.,1.);
     let a=(coverage*opacity*b.rgba[3] as f32).round() as u8;if a==0{continue}
     let i=((py-oy) as usize*TILE+(px-ox) as usize)*4;
-    let d:[u8;4]=tile[i..i+4].try_into().unwrap();
+    // Maximum coverage of a single gesture, against its original tile. A 25% stroke remains 25% at overlapping dabs; a separate stroke can build opacity.
+    if a<=coverage_mask[i/4]{continue}coverage_mask[i/4]=a;
+    let d:[u8;4]=original.as_ref().map(|t|t[i..i+4].try_into().unwrap()).unwrap_or([0;4]);
     let v=if b.erase{let a=div255(d[3] as u32*(255-a as u32)) as u8;if a==0{[0;4]}else{[d[0],d[1],d[2],a]}}else{over(d,[b.rgba[0],b.rgba[1],b.rgba[2],a])};
     tile[i..i+4].copy_from_slice(&v);
    }}self.dirty.insert(key);
   }true
  }
  fn prune_empty(&mut self,layer:usize,keys:impl Iterator<Item=Coord>){for k in keys{if self.layers[layer].tiles.get(&k).is_some_and(|t|t.chunks_exact(4).all(|p|p[3]==0)){self.layers[layer].tiles.remove(&k);}}}
- pub fn finish(&mut self){let Some(e)=self.stroke.take()else{return};if e.tiles.is_empty(){return}
-  self.prune_empty(e.layer,e.tiles.keys().copied());self.redo.clear();self.undo.push_back(e);
+ pub fn finish(&mut self){let Some(mut e)=self.stroke.take()else{return};self.coverage.clear();if e.tiles.is_empty(){return}
+  self.prune_empty(e.layer,e.tiles.keys().copied());e.tiles.retain(|k,old|self.layers[e.layer].tiles.get(k)!=old.as_ref());if e.tiles.is_empty(){return}self.redo.clear();self.undo.push_back(e);
   while self.undo.iter().map(|e|e.tiles.len()).sum::<usize>()>MAX_HISTORY||self.undo.len()>64{self.undo.pop_front();}
   self.modified=true;
  }
+ pub fn cancel_stroke(&mut self)->bool{let Some(e)=self.stroke.take()else{return false};self.coverage.clear();for (key,old) in e.tiles{self.layers[e.layer].tiles.remove(&key);if let Some(v)=old{self.layers[e.layer].tiles.insert(key,v);}self.dirty.insert(key);}true}
  fn swap(&mut self,mut e:Edit)->Edit{for (key,old) in &mut e.tiles{let cur=self.layers[e.layer].tiles.remove(key);if let Some(v)=old.take(){self.layers[e.layer].tiles.insert(*key,v);}*old=cur;self.dirty.insert(*key);}self.modified=true;e}
  pub fn undo(&mut self)->bool{self.finish();if let Some(e)=self.undo.pop_back(){let e=self.swap(e);self.redo.push(e);true}else{false}}
  pub fn redo(&mut self)->bool{self.finish();if let Some(e)=self.redo.pop(){let e=self.swap(e);self.undo.push_back(e);true}else{false}}
@@ -106,5 +111,7 @@ fn get(r:&mut impl Read)->io::Result<u32>{let mut x=[0;4];r.read_exact(&mut x)?;
  #[test]fn alpha_math(){assert_eq!(over([0;4],[255,0,0,128]),[255,0,0,128]);assert_eq!(over([0,0,255,255],[255,0,0,128]),[128,0,127,255]);assert_eq!(over([50,60,70,123],[0,0,0,0]),[50,60,70,123]);}
  #[test]fn tile_seams_undo_redo(){let mut d=Document::new(260,260).unwrap();d.take_dirty();assert!(d.begin());assert!(d.dab(128.,128.,&brush(false)));d.finish();assert_eq!(d.tile_count(),4);assert_eq!(d.take_dirty().len(),4);let bytes=d.flatten();assert_eq!(&bytes[(128*260+128)*4..(128*260+128)*4+4],&[255,0,0,255]);assert!(d.undo());assert_eq!(d.tile_count(),0);assert!(d.redo());assert_eq!(bytes,d.flatten());}
  #[test]fn layers_erase_project_roundtrip(){let mut d=Document::new(257,129).unwrap();d.begin();d.dab(20.,20.,&brush(false));d.finish();d.add_layer();d.begin();let mut blue=brush(false);blue.rgba=[0,0,255,255];d.dab(20.,20.,&blue);d.finish();d.set_opacity(1,128);let mut buf=vec![];d.write(&mut buf).unwrap();let mut copy=Document::read(&buf[..]).unwrap();assert_eq!(copy.flatten(),d.flatten());copy.set_visible(1,false);assert_eq!(&copy.flatten()[(20*257+20)*4..(20*257+20)*4+4],&[255,0,0,255]);d.begin();d.dab(20.,20.,&brush(true));d.finish();assert_eq!(&d.flatten()[(20*257+20)*4..(20*257+20)*4+4],&[255,0,0,255]);buf.push(1);assert!(Document::read(&buf[..]).is_err());}
+ #[test]fn stroke_opacity_invariant(){let mut d=Document::new(32,32).unwrap();let mut b=brush(false);b.opacity=0.25;d.begin();for _ in 0..20{assert!(d.dab(16.5,16.5,&b));}d.finish();let i=(16*32+16)*4;assert_eq!(&d.flatten()[i..i+4],&[255,0,0,64]);d.begin();d.dab(16.5,16.5,&b);d.finish();assert_eq!(&d.flatten()[i..i+4],&[255,0,0,112]);assert!(d.undo());assert_eq!(d.flatten()[i+3],64);assert!(d.redo());assert_eq!(d.flatten()[i+3],112);}
+ #[test]fn erase_and_cancel_invariants(){let mut d=Document::new(256,256).unwrap();let b=brush(false);d.begin();d.dab(127.5,127.5,&b);d.finish();let original=d.flatten();let mut eraser=brush(true);eraser.opacity=0.5;d.begin();for _ in 0..10{d.dab(127.5,127.5,&eraser);}let i=(127*256+127)*4;assert_eq!(d.flatten()[i+3],127);assert!(d.cancel_stroke());assert_eq!(d.flatten(),original);assert_eq!(d.history(),(1,0));d.begin();d.dab(127.5,127.5,&b);d.finish();assert_eq!(d.history(),(1,0));}
  #[test]fn bounds(){assert!(Document::new(u32::MAX,4).is_err());assert!(Document::new(8192,8192).is_err());assert!(Document::read(&b"MNGFORG1"[..]).is_err());let mut d=Document::new(10,10).unwrap();d.begin();assert!(!d.dab(f32::NAN,0.,&brush(false)));assert_eq!(d.tile_count(),0);}
 }
