@@ -28,3 +28,12 @@ body.art-animation-workspace #canvas-wrap .image-text-selection,body.art-animati
 .anim-exposure.anim-dragging{z-index:6;opacity:.8;border-style:dashed!important;cursor:grabbing}
 #anim-zoom{width:92px;accent-color:var(--carbon-accent,#a4d85f)}#anim-duration{width:62px}
 body.anim-empty-frame #canvas-wrap{cursor:not-allowed}
+
+/* Static tracks, lock state and character grouping labels. */
+#art-animation-timeline .anim-static-track .anim-exposure{background:#34465d;border-color:#7799bc}
+#art-animation-timeline .anim-track-locked .anim-exposure{border-style:dashed;cursor:default}
+#art-animation-timeline .anim-solo-muted .anim-lane{opacity:.25}
+#art-animation-timeline [data-track-lock]{font-size:10px;min-width:19px}
+#anim-track-mode{font-size:11px;max-width:90px}#anim-track-group{max-width:96px}
+.anim-exposure img,.anim-exposure span:not(.anim-exposure-edge){pointer-events:none;user-select:none}
+body.anim-locked-track #canvas-wrap{cursor:not-allowed}

@@ -1,0 +1,7 @@
+# MangoAnimation Layers v0.9.37
+
+Scene v4 adds drawing/static track type, lock state and flat character group labels. Static tracks contain one editable MangoImage drawing visible throughout the scene, without duplicating cels. They follow scene duration automatically. Convert a single drawing track to static, or convert back to one frame at frame 1. Conversion retains minimum scene duration; older v1–v3 migrate as drawing tracks. Older builds cannot load v4.
+
+Lock blocks artwork and timing edits in normal UI and the timeline engine. Copy track creates independent drawing IDs, preserves group/type/timing and unlocks the copy. Solo is a temporary preview filter; switching tracks exits solo. Group is a flat metadata label, not a nested transform/compositor group. Tracks still open existing Art Studio layered documents; no automatic extraction of image layers into tracks.
+
+Timeline undo/redo is separate from artwork undo. Buttons or Ctrl+Alt+Z / Ctrl+Alt+Shift+Z; up to 12 undo snapshots and a conservative 64 MiB serialized-text budget on the undo stack when recording. Artwork changes invalidate timeline history at next capture rather than rolling back unrelated drawing edits. History is session-local. No project-wide unified undo. Fixed native thumbnail drag interference and suppression of post-drag clicks, and revised browser test to wait for current geometry. v0.9.36 unit and old multitrack browser tests passed; sparse move test timed out, repair not verified until new browser gate completes. Windows pending.
