@@ -12,8 +12,16 @@ $entries=@(foreach ($size in @(16,32,48,128)) {
  if ($w -ne $size -or $h -ne $size) { throw "Unexpected icon dimensions: $path" }
  [pscustomobject]@{Size=$size;Bytes=$bytes}
 })
+# Do not change resource timestamps if the bytes already match.
+function Write-ChangedBytes([string]$Path,[byte[]]$Bytes) {
+ if (Test-Path -LiteralPath $Path -PathType Leaf) {
+  $existing=[IO.File]::ReadAllBytes($Path)
+  if ([Convert]::ToBase64String($existing) -ceq [Convert]::ToBase64String($Bytes)) { return }
+ }
+ [IO.File]::WriteAllBytes($Path,$Bytes)
+}
 $png=Join-Path $Destination 'mango-128.png'
-[IO.File]::WriteAllBytes($png,($entries | Where-Object Size -eq 128).Bytes)
+Write-ChangedBytes $png ($entries | Where-Object Size -eq 128).Bytes
 $stream=New-Object IO.MemoryStream
 $writer=New-Object IO.BinaryWriter($stream)
 try {
@@ -28,5 +36,5 @@ try {
  }
  foreach ($entry in $entries) { $writer.Write([byte[]]$entry.Bytes) }
  $writer.Flush()
- [IO.File]::WriteAllBytes((Join-Path $Destination 'mango.ico'),$stream.ToArray())
+ Write-ChangedBytes (Join-Path $Destination 'mango.ico') ($stream.ToArray())
 } finally { $writer.Dispose();$stream.Dispose() }
