@@ -1,0 +1,110 @@
+#![forbid(unsafe_code)]
+//! Native sparse RGBA tile compositor. No windowing, IPC, JS or GPU dependency.
+use std::collections::{BTreeMap,BTreeSet,VecDeque};
+use std::io::{self,Read,Write};
+pub const TILE:usize=128;
+pub const TILE_BYTES:usize=TILE*TILE*4;
+pub const MAX_PIXELS:usize=16_000_000;
+pub const MAX_LAYERS:usize=16;
+const MAX_TILES:usize=3072; // 192 MiB of document pixels, independent of undo.
+const MAX_HISTORY:usize=1536; // 96 MiB of historical tile data.
+type Tile=Box<[u8]>;
+pub type Coord=(u32,u32);
+type Tiles=BTreeMap<Coord,Tile>;
+type Delta=BTreeMap<Coord,Option<Tile>>;
+#[derive(Clone)]
+pub struct Layer { pub name:String, pub visible:bool, pub opacity:u8, tiles:Tiles }
+impl Layer { fn new(name:String)->Self{Self{name,visible:true,opacity:255,tiles:Tiles::new()}} }
+pub struct Brush {pub rgba:[u8;4],pub diameter:f32,pub hardness:f32,pub opacity:f32,pub erase:bool}
+struct Edit{layer:usize,tiles:Delta}
+pub struct Document {
+ pub width:u32,pub height:u32,pub layers:Vec<Layer>,pub active:usize,
+ dirty:BTreeSet<Coord>,stroke:Option<Edit>,undo:VecDeque<Edit>,redo:Vec<Edit>,
+ pub modified:bool,
+}
+fn invalid(msg:&str)->io::Error{io::Error::new(io::ErrorKind::InvalidData,msg)}
+fn dimensions(w:u32,h:u32)->bool {w>0&&h>0&&w<=8192&&h<=8192&&(w as usize).checked_mul(h as usize).is_some_and(|n|n<=MAX_PIXELS)}
+fn div255(x:u32)->u32{(x+127)/255}
+// Straight-alpha Porter-Duff source-over; divide once after premultiplied accumulation.
+pub fn over(dst:[u8;4],src:[u8;4])->[u8;4]{
+ let sa=src[3] as u32;let da=dst[3] as u32;
+ if sa==0{return dst}if sa==255{return src}
+ let a=sa*255+da*(255-sa);if a==0{return [0;4]}
+ let mut out=[0u8;4];for k in 0..3{let n=src[k] as u32*sa*255+dst[k] as u32*da*(255-sa);out[k]=((n+a/2)/a) as u8;}out[3]=div255(a) as u8;out
+}
+impl Document{
+ pub fn new(width:u32,height:u32)->io::Result<Self>{
+  if !dimensions(width,height){return Err(invalid("Document dimensions exceed native preview limits"))}
+  let mut s=Self{width,height,layers:vec![Layer::new("Artwork 1".into())],active:0,dirty:BTreeSet::new(),stroke:None,undo:VecDeque::new(),redo:vec![],modified:false};s.invalidate_all();Ok(s)
+ }
+ pub fn tile_count(&self)->usize{self.layers.iter().map(|l|l.tiles.len()).sum()}
+ pub fn tile_grid(&self)->(u32,u32){(self.width.div_ceil(TILE as u32),self.height.div_ceil(TILE as u32))}
+ pub fn invalidate_all(&mut self){let (w,h)=self.tile_grid();for y in 0..h{for x in 0..w{self.dirty.insert((x,y));}}}
+ pub fn take_dirty(&mut self)->BTreeSet<Coord>{std::mem::take(&mut self.dirty)}
+ pub fn begin(&mut self)->bool{if self.stroke.is_some()||!self.layers[self.active].visible{return false}self.stroke=Some(Edit{layer:self.active,tiles:Delta::new()});true}
+ pub fn dab(&mut self,x:f32,y:f32,b:&Brush)->bool{
+  if !x.is_finite()||!y.is_finite()||!b.diameter.is_finite()||!b.hardness.is_finite()||!b.opacity.is_finite(){return false}
+  let Some(edit)=self.stroke.as_ref() else{return false};let layer=edit.layer;
+  let r=b.diameter.clamp(1.,512.)*0.5;let hard=b.hardness.clamp(0.,1.);let opacity=b.opacity.clamp(0.,1.);
+  let x0=(x-r-1.).floor().max(0.) as i32;let x1=(x+r+1.).ceil().min(self.width as f32) as i32;
+  let y0=(y-r-1.).floor().max(0.) as i32;let y1=(y+r+1.).ceil().min(self.height as f32) as i32;
+  if x0>=x1||y0>=y1||opacity==0.{return true}
+  // Allocate and journal by tile, never per-pixel. Bound memory before editing.
+  let mut keys=vec![];for ty in y0 as usize/TILE..=(y1 as usize-1)/TILE{for tx in x0 as usize/TILE..=(x1 as usize-1)/TILE{keys.push((tx as u32,ty as u32));}}
+  let new=keys.iter().filter(|k|!self.layers[layer].tiles.contains_key(k)).count();
+  let journal=keys.iter().filter(|k|!edit.tiles.contains_key(k)).count();
+  if self.tile_count()+new>MAX_TILES||edit.tiles.len()+journal>MAX_HISTORY{return false}
+  for key in keys{
+   if b.erase&&!self.layers[layer].tiles.contains_key(&key){continue}
+   let tiles=&mut self.layers[layer].tiles;let journal=&mut self.stroke.as_mut().unwrap().tiles;
+   journal.entry(key).or_insert_with(||tiles.get(&key).cloned());
+   let tile=tiles.entry(key).or_insert_with(||vec![0;TILE_BYTES].into_boxed_slice());
+   let ox=key.0 as i32*TILE as i32;let oy=key.1 as i32*TILE as i32;
+   for py in y0.max(oy)..y1.min(oy+TILE as i32){for px in x0.max(ox)..x1.min(ox+TILE as i32){
+    let dx=px as f32+0.5-x;let dy=py as f32+0.5-y;let distance=(dx*dx+dy*dy).sqrt();
+    let feather=(r*(1.-hard)).max(1.);let coverage=((r+0.5-distance)/feather).clamp(0.,1.);
+    let a=(coverage*opacity*b.rgba[3] as f32).round() as u8;if a==0{continue}
+    let i=((py-oy) as usize*TILE+(px-ox) as usize)*4;
+    let d:[u8;4]=tile[i..i+4].try_into().unwrap();
+    let v=if b.erase{let a=div255(d[3] as u32*(255-a as u32)) as u8;if a==0{[0;4]}else{[d[0],d[1],d[2],a]}}else{over(d,[b.rgba[0],b.rgba[1],b.rgba[2],a])};
+    tile[i..i+4].copy_from_slice(&v);
+   }}self.dirty.insert(key);
+  }true
+ }
+ fn prune_empty(&mut self,layer:usize,keys:impl Iterator<Item=Coord>){for k in keys{if self.layers[layer].tiles.get(&k).is_some_and(|t|t.chunks_exact(4).all(|p|p[3]==0)){self.layers[layer].tiles.remove(&k);}}}
+ pub fn finish(&mut self){let Some(e)=self.stroke.take()else{return};if e.tiles.is_empty(){return}
+  self.prune_empty(e.layer,e.tiles.keys().copied());self.redo.clear();self.undo.push_back(e);
+  while self.undo.iter().map(|e|e.tiles.len()).sum::<usize>()>MAX_HISTORY||self.undo.len()>64{self.undo.pop_front();}
+  self.modified=true;
+ }
+ fn swap(&mut self,mut e:Edit)->Edit{for (key,old) in &mut e.tiles{let cur=self.layers[e.layer].tiles.remove(key);if let Some(v)=old.take(){self.layers[e.layer].tiles.insert(*key,v);}*old=cur;self.dirty.insert(*key);}self.modified=true;e}
+ pub fn undo(&mut self)->bool{self.finish();if let Some(e)=self.undo.pop_back(){let e=self.swap(e);self.redo.push(e);true}else{false}}
+ pub fn redo(&mut self)->bool{self.finish();if let Some(e)=self.redo.pop(){let e=self.swap(e);self.undo.push_back(e);true}else{false}}
+ pub fn history(&self)->(usize,usize){(self.undo.len(),self.redo.len())}
+ pub fn add_layer(&mut self)->bool{self.finish();if self.layers.len()>=MAX_LAYERS{return false}self.layers.push(Layer::new(format!("Artwork {}",self.layers.len()+1)));self.active=self.layers.len()-1;self.undo.clear();self.redo.clear();self.modified=true;true}
+ pub fn delete_layer(&mut self)->bool{self.finish();if self.layers.len()<=1{return false}self.layers.remove(self.active);self.active=self.active.min(self.layers.len()-1);self.undo.clear();self.redo.clear();self.modified=true;self.invalidate_all();true}
+ pub fn set_visible(&mut self,index:usize,on:bool){self.finish();if self.layers[index].visible!=on{self.layers[index].visible=on;self.modified=true;self.invalidate_all();}}
+ pub fn set_opacity(&mut self,index:usize,value:u8){self.finish();if self.layers[index].opacity!=value{self.layers[index].opacity=value;self.modified=true;self.invalidate_all();}}
+ pub fn composite_tile(&self,key:Coord)->Vec<u8>{
+  let mut out=vec![0;TILE_BYTES];for l in &self.layers{if !l.visible||l.opacity==0{continue}let Some(tile)=l.tiles.get(&key)else{continue};for (d,s) in out.chunks_exact_mut(4).zip(tile.chunks_exact(4)){if s[3]==0{continue}let a=div255(s[3] as u32*l.opacity as u32) as u8;let p=over(d.try_into().unwrap(),[s[0],s[1],s[2],a]);d.copy_from_slice(&p);}}out
+ }
+ pub fn flatten(&self)->Vec<u8>{let mut out=vec![0;self.width as usize*self.height as usize*4];let(w,h)=self.tile_grid();for y in 0..h{for x in 0..w{let tile=self.composite_tile((x,y));let ox=x as usize*TILE;let oy=y as usize*TILE;let cols=TILE.min(self.width as usize-ox);let rows=TILE.min(self.height as usize-oy);for r in 0..rows{let start=((oy+r)*self.width as usize+ox)*4;out[start..start+cols*4].copy_from_slice(&tile[r*TILE*4..r*TILE*4+cols*4]);}}}out}
+ pub fn from_rgba(w:u32,h:u32,p:&[u8])->io::Result<Self>{let mut d=Self::new(w,h)?;if p.len()!=w as usize*h as usize*4{return Err(invalid("Invalid RGBA buffer"))}let(tx,ty)=d.tile_grid();for y in 0..ty{for x in 0..tx{let mut tile=vec![0;TILE_BYTES].into_boxed_slice();let ox=x as usize*TILE;let oy=y as usize*TILE;let cols=TILE.min(w as usize-ox);let rows=TILE.min(h as usize-oy);for r in 0..rows{let i=((oy+r)*w as usize+ox)*4;tile[r*TILE*4..r*TILE*4+cols*4].copy_from_slice(&p[i..i+cols*4]);}if tile.chunks_exact(4).any(|p|p[3]!=0){d.layers[0].tiles.insert((x,y),tile);}}}d.modified=true;Ok(d)}
+ // Versioned, bounded binary format. No path references or executable content.
+ pub fn write(&self,mut w:impl Write)->io::Result<()>{w.write_all(b"MNGFORG1")?;put(&mut w,self.width)?;put(&mut w,self.height)?;put(&mut w,self.layers.len() as u32)?;put(&mut w,self.active as u32)?;for l in &self.layers{let name=l.name.as_bytes();if name.len()>256{return Err(invalid("Layer name too long"))}put(&mut w,name.len() as u32)?;w.write_all(name)?;w.write_all(&[l.visible as u8,l.opacity])?;put(&mut w,l.tiles.len() as u32)?;for (&(x,y),t) in &l.tiles{put(&mut w,x)?;put(&mut w,y)?;w.write_all(t)?;}}Ok(())}
+ pub fn read(mut r:impl Read)->io::Result<Self>{let mut magic=[0;8];r.read_exact(&mut magic)?;if &magic!=b"MNGFORG1"{return Err(invalid("Not a Forge project (legacy MangoShot projects are not yet supported)"))}let(w,h,n,active)=(get(&mut r)?,get(&mut r)?,get(&mut r)? as usize,get(&mut r)? as usize);
+  let mut d=Self::new(w,h)?;if n==0||n>MAX_LAYERS||active>=n{return Err(invalid("Invalid layer count"))}d.layers.clear();let grid=d.tile_grid();let mut total=0;
+  for _ in 0..n{let len=get(&mut r)? as usize;if len>256{return Err(invalid("Layer name exceeds limit"))}let mut name=vec![0;len];r.read_exact(&mut name)?;let name=String::from_utf8(name).map_err(|_|invalid("Invalid name"))?;let mut settings=[0;2];r.read_exact(&mut settings)?;if settings[0]>1{return Err(invalid("Invalid visibility"))}let count=get(&mut r)? as usize;total+=count;if total>MAX_TILES||count>grid.0 as usize*grid.1 as usize{return Err(invalid("Tile budget exceeded"))}let mut l=Layer::new(name);l.visible=settings[0]!=0;l.opacity=settings[1];for _ in 0..count{let k=(get(&mut r)?,get(&mut r)?);if k.0>=grid.0||k.1>=grid.1||l.tiles.contains_key(&k){return Err(invalid("Invalid or duplicate tile"))}let mut t=vec![0;TILE_BYTES].into_boxed_slice();r.read_exact(&mut t)?;l.tiles.insert(k,t);}d.layers.push(l);}
+  let mut extra=[0];if r.read(&mut extra)?!=0{return Err(invalid("Unexpected trailing data"))}d.active=active;Ok(d)
+ }
+}
+fn put(w:&mut impl Write,v:u32)->io::Result<()>{w.write_all(&v.to_le_bytes())}
+fn get(r:&mut impl Read)->io::Result<u32>{let mut x=[0;4];r.read_exact(&mut x)?;Ok(u32::from_le_bytes(x))}
+#[cfg(test)]mod tests{
+ use super::*;
+ fn brush(erase:bool)->Brush{Brush{rgba:[255,0,0,255],diameter:12.,hardness:1.,opacity:1.,erase}}
+ #[test]fn alpha_math(){assert_eq!(over([0;4],[255,0,0,128]),[255,0,0,128]);assert_eq!(over([0,0,255,255],[255,0,0,128]),[128,0,127,255]);assert_eq!(over([50,60,70,123],[0,0,0,0]),[50,60,70,123]);}
+ #[test]fn tile_seams_undo_redo(){let mut d=Document::new(260,260).unwrap();d.take_dirty();assert!(d.begin());assert!(d.dab(128.,128.,&brush(false)));d.finish();assert_eq!(d.tile_count(),4);assert_eq!(d.take_dirty().len(),4);let bytes=d.flatten();assert_eq!(&bytes[(128*260+128)*4..(128*260+128)*4+4],&[255,0,0,255]);assert!(d.undo());assert_eq!(d.tile_count(),0);assert!(d.redo());assert_eq!(bytes,d.flatten());}
+ #[test]fn layers_erase_project_roundtrip(){let mut d=Document::new(257,129).unwrap();d.begin();d.dab(20.,20.,&brush(false));d.finish();d.add_layer();d.begin();let mut blue=brush(false);blue.rgba=[0,0,255,255];d.dab(20.,20.,&blue);d.finish();d.set_opacity(1,128);let mut buf=vec![];d.write(&mut buf).unwrap();let mut copy=Document::read(&buf[..]).unwrap();assert_eq!(copy.flatten(),d.flatten());copy.set_visible(1,false);assert_eq!(&copy.flatten()[(20*257+20)*4..(20*257+20)*4+4],&[255,0,0,255]);d.begin();d.dab(20.,20.,&brush(true));d.finish();assert_eq!(&d.flatten()[(20*257+20)*4..(20*257+20)*4+4],&[255,0,0,255]);buf.push(1);assert!(Document::read(&buf[..]).is_err());}
+ #[test]fn bounds(){assert!(Document::new(u32::MAX,4).is_err());assert!(Document::new(8192,8192).is_err());assert!(Document::read(&b"MNGFORG1"[..]).is_err());let mut d=Document::new(10,10).unwrap();d.begin();assert!(!d.dab(f32::NAN,0.,&brush(false)));assert_eq!(d.tile_count(),0);}
+}

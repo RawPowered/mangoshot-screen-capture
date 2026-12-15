@@ -1,0 +1,25 @@
+[package]
+name = "mangoshot-forge"
+version = "0.1.0-alpha.1"
+edition = "2021"
+publish = false
+
+[features]
+default = ["desktop"]
+desktop = ["dep:eframe", "dep:rfd", "dep:image", "dep:tempfile"]
+
+[dependencies]
+eframe = { version = "=0.31.1", default-features = false, features = ["default_fonts", "wgpu"], optional = true }
+image = { version = "=0.25.6", default-features = false, features = ["png", "webp"], optional = true }
+rfd = { version = "=0.15.3", optional = true }
+tempfile = { version = "3", optional = true }
+
+[[bin]]
+name = "MangoShot-Forge"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

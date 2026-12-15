@@ -1,0 +1,56 @@
+name: MangoShot Forge native Windows qualification
+on:
+  push:
+    branches: [feature/native-forge-alpha-01]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path native/forge/Cargo.toml --no-default-features --lib
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/forge
+      - run: cargo test --manifest-path native/forge/Cargo.toml --lib
+      - run: cargo build --release --manifest-path native/forge/Cargo.toml
+      - name: Package native Windows preview
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
+          & $iscc 'native\forge\installer.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+          $setup = 'native\forge\dist\MangoShot-Forge-0.1.0-alpha.1-Setup-x64.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'MangoShot-Forge-Test'
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $target 'MangoShot-Forge.exe'))) { throw 'Native installation failed' }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "$hash  MangoShot-Forge-0.1.0-alpha.1-Setup-x64.exe" | Set-Content -Encoding ascii native/forge/dist/SHA256SUMS.txt
+          Compress-Archive -Path $setup,native/forge/dist/SHA256SUMS.txt -DestinationPath native/forge/dist/MangoShot-Forge-0.1.0-alpha.1-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-Forge-Native-Alpha-1-Windows
+          path: native/forge/dist/MangoShot-Forge-0.1.0-alpha.1-Windows-x64.zip
+          retention-days: 14
+      - name: Native GPU window smoke
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath 'native\forge\target\release\MangoShot-Forge.exe' -ArgumentList '--smoke-gui' -PassThru
+          if (!$p.WaitForExit(45000)) { Stop-Process -Id $p.Id -Force; throw 'Native GPU smoke timed out' }
+          if ($p.ExitCode -ne 0) { throw "Native GPU smoke failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Forge-Cargo-Lock
+          path: native/forge/Cargo.lock
