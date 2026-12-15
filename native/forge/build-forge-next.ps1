@@ -673,6 +673,87 @@ pub fn url_for(id: &str) -> Option<&'static str> {
 '@
   },
   @{
+   Path='crates/ui-egui/src/panels/layers.rs'
+   Old=@'
+    // While the drag shows another document, its rows take no drop.
+    let foreign = crate::layer_transfer::source(app, &ctx).is_some_and(|source| source != st.doc.id);
+'@
+   New=@'
+    // MangoArtStack: compact contextual tools, only when a multi-layer selection
+    // or an isolated stack needs them. Keep the familiar Layers panel and its normal footer.
+    let selected = st.selected_layers().len();
+    let isolated = !st.isolated_layers.is_empty();
+    let mut stack_action = None;
+    if crate::os_window::mango_preview() && (selected > 1 || isolated) {
+        ui.horizontal(|ui| {
+            ui.small(format!("{selected} selected"));
+            if selected > 1 && ui.add_enabled(crate::menus::is_enabled(app, "layer.groupLayers"), egui::Button::new("Group").small()).on_hover_text("Group selected layers (Ctrl+G)").clicked() {
+                stack_action = Some("layer.groupLayers");
+            }
+            let label = if isolated { "Show All" } else { "Isolate" };
+            if ui.add_enabled(crate::menus::is_enabled(app, "select.isolateLayers"), egui::Button::new(label).small()).on_hover_text("Toggle the layer list isolation filter; does not change artwork visibility").clicked() {
+                stack_action = Some("select.isolateLayers");
+            }
+        });
+    }
+    // While the drag shows another document, its rows take no drop.
+    let foreign = crate::layer_transfer::source(app, &ctx).is_some_and(|source| source != st.doc.id);
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/layers.rs'
+   Old=@'
+    super::layers_events::apply_layers_events(app, &ctx, out.events);
+}
+'@
+   New=@'
+    super::layers_events::apply_layers_events(app, &ctx, out.events);
+    if let Some(id) = stack_action {
+        if crate::menus::is_enabled(app, id) {
+            super::layers_events::run_actions(app, &ctx, vec![(id.into(), serde_json::Value::Null)]);
+        }
+    }
+}
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/layers_panel_ui.rs'
+   Old=@'
+    let words = Env::of_root(app.ctx()).words::<LayersPanelWords>();
+    rows.extend(craft::layers::ui::panel::panel_rows(&words));
+'@
+   New=@'
+    if crate::os_window::mango_preview() {
+        rows.extend([
+            PanelRow::Submenu("Selection".to_string().into(), vec![
+                command("select.allLayers"),
+                command("select.deselectLayers"),
+                command("select.findLayers"),
+                command("select.isolateLayers"),
+                command("layer.selectLinkedLayers"),
+            ]),
+            PanelRow::Submenu("Arrange".to_string().into(), vec![
+                command("layer.arrange.bringToFront"),
+                command("layer.arrange.bringForward"),
+                command("layer.arrange.sendBackward"),
+                command("layer.arrange.sendToBack"),
+                command("layer.arrange.reverse"),
+            ]),
+            PanelRow::Submenu("Masks".to_string().into(), vec![
+                command("layer.layerMask.revealAll"),
+                command("layer.layerMask.hideAll"),
+                command("layer.layerMask.revealSelection"),
+                command("layer.layerMask.hideSelection"),
+                command("layer.layerMask.fromTransparency"),
+            ]),
+            PanelRow::Separator,
+        ]);
+    }
+    let words = Env::of_root(app.ctx()).words::<LayersPanelWords>();
+    rows.extend(craft::layers::ui::panel::panel_rows(&words));
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
