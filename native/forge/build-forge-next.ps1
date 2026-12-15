@@ -5,6 +5,7 @@ param(
  [ValidateSet('Current','Essentials','Photography','Painting','PixelArt','GraphicAndWeb','Motion')][string]$Workspace='Current',
  [switch]$NoLaunch,
  [switch]$LaunchOnly,
+ [switch]$RecoverBuild,
  [switch]$CheckOnly,
  [switch]$Qualify,
  [switch]$HoverWheel,
@@ -60,6 +61,46 @@ function Start-ForgePreview {
   Write-Host "MangoShot Art Studio Pro 2027 (developer preview): $exe"
   Write-Host "Tablet override: $Tablet; experimental hover wheel: $HoverWheel; trace: $trace"
   Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList @('--new-instance','--frame-latency','1','--present-mode',$mode,'--stroke-trace',('"'+$trace+'"'))
+}
+
+# Publish the already-built Cargo artifact without risking the previous executable.
+function Publish-ForgePreview {
+ if (!(Test-Path -LiteralPath $cargoExe -PathType Leaf)) { throw "Cargo executable missing: $cargoExe" }
+ $product=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($cargoExe).ProductName
+ if ($product -ne 'MangoShot Art Studio Pro 2027') { throw "Not a MangoShot derivative executable: $product" }
+ $hash=(Get-FileHash -LiteralPath $cargoExe -Algorithm SHA256).Hash
+ $token=[Guid]::NewGuid().ToString('N')
+ $stage="$exe.$token.staging"
+ $backup="$exe.$token.previous"
+ try {
+  Copy-Item -LiteralPath $cargoExe -Destination $stage
+  if ((Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash -ne $hash) { throw 'Staged executable hash mismatch.' }
+  if (Test-Path -LiteralPath $exe) {
+   # Windows PowerShell 5.1 can marshal $null as an empty string here.
+   # Supply a real backup path instead, preserving the last working build.
+   [IO.File]::Replace($stage,$exe,$backup)
+   Write-Host "Previous executable retained: $backup"
+  } else {
+   [IO.File]::Move($stage,$exe)
+  }
+ } finally {
+  if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Force }
+ }
+ if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $hash) { throw 'Published executable hash mismatch.' }
+ return $hash
+}
+if ($RecoverBuild) {
+ if ($LaunchOnly -or $CheckOnly -or $Qualify) { throw '-RecoverBuild cannot be combined with launch-only or qualification modes.' }
+ $head=(git -C $source rev-parse HEAD | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $head -ne $revision) { throw 'Pinned upstream checkout mismatch.' }
+ Write-Host 'Recovering existing Cargo output; no compilation. Exact MangoShot build revision is not known.'
+ $buildHash=Publish-ForgePreview
+ [ordered]@{upstream=$revision;mangoshot='unverified recovered Cargo output';sha256=$buildHash;recovered=$true;recoveredUtc=[DateTime]::UtcNow.ToString('o')} |
+  ConvertTo-Json | Set-Content -LiteralPath $receipt -Encoding UTF8
+ Write-Host "Recovered executable SHA256: $buildHash"
+ & (Join-Path $PSScriptRoot 'sync-private-state.ps1')
+ if (!$NoLaunch) { Start-ForgePreview }
+ return
 }
 
 if ($LaunchOnly) {
@@ -869,21 +910,7 @@ pub fn url_for(id: &str) -> Option<&'static str> {
  }
  Invoke-Checked cargo @('build','--locked','--release','-p','photocraft')
  if (!(Test-Path -LiteralPath $cargoExe -PathType Leaf)) { throw "Cargo executable missing: $cargoExe" }
- # Keep the upstream Cargo binary name internal; launch the separately named derivative.
- # Stage the file on the same volume so a failed copy cannot destroy the last successful build.
- $stage="$exe.staging"
- try {
-  Copy-Item -LiteralPath $cargoExe -Destination $stage -Force
-  if (Test-Path -LiteralPath $exe) {
-   [IO.File]::Replace($stage,$exe,$null)
-  } else {
-   [IO.File]::Move($stage,$exe)
-  }
- } finally {
-  if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Force }
- }
- if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Executable missing: $exe" }
- $buildHash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+ $buildHash=Publish-ForgePreview
  $mangoRev=(git -C $PSScriptRoot rev-parse HEAD | Out-String).Trim()
  if ($LASTEXITCODE -ne 0 -or $mangoRev -notmatch '^[0-9a-f]{40}$') { throw 'Cannot identify MangoShot source revision.' }
  $mangoDirty=@(git -C $PSScriptRoot status --porcelain)
