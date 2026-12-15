@@ -66,10 +66,21 @@ impl Document{
    let coverage_mask=self.coverage.entry(key).or_insert_with(||vec![0;TILE*TILE].into_boxed_slice());
    let tile=tiles.entry(key).or_insert_with(||vec![0;TILE_BYTES].into_boxed_slice());
    let ox=key.0 as i32*TILE as i32;let oy=key.1 as i32*TILE as i32;let mut changed:Option<damage::Damage>=None;
-   for py in y0.max(oy)..y1.min(oy+TILE as i32){for px in x0.max(ox)..x1.min(ox+TILE as i32){
+   // Restrict each scanline to the circular footprint, conservatively rounded.
+   // The original squared-distance test remains authoritative at the edge.
+   for py in y0.max(oy)..y1.min(oy+TILE as i32){
+    let dy=py as f32+0.5-y;
+    let span2=outer2-dy*dy;
+    if span2<=0.{continue}
+    let span=span2.sqrt();
+    let left=(x-span-0.5).floor() as i32;
+    let right=(x+span-0.5).ceil() as i32;
+    let start=x0.max(ox).max(left);
+    let end=x1.min(ox+TILE as i32).min(right.saturating_add(1));
+    for px in start..end{
     let i=((py-oy) as usize*TILE+(px-ox) as usize)*4;
     if coverage_mask[i/4]>=max_alpha{continue}
-    let dx=px as f32+0.5-x;let dy=py as f32+0.5-y;let dist2=dx*dx+dy*dy;
+    let dx=px as f32+0.5-x;let dist2=dx*dx+dy*dy;
     if dist2>=outer2{continue}
     let a=if dist2<=inner2&&outer>=feather{max_alpha}else{let coverage=((outer-dist2.sqrt())/feather).clamp(0.,1.);(coverage*opacity*b.rgba[3] as f32).round() as u8};if a==0{continue}
     // Maximum coverage of a single gesture, against its original tile. A 25% stroke remains 25% at overlapping dabs; a separate stroke can build opacity.
@@ -161,4 +172,24 @@ impl CloseGate{
  #[test]fn partial_regions_match_full_composition(){let mut d=Document::new(256,256).unwrap();d.begin();d.dab(32.5,31.5,&b(false));d.finish();let r=d.take_damage()[&(0,0)];assert!(r.area()<128);let a=d.composite_region((0,0),r).unwrap();let full=d.composite_tile((0,0));for y in r.y0..r.y1{let off=(y*TILE+r.x0)*4;let dst=(y-r.y0)*r.width()*4;assert_eq!(&full[off..off+r.width()*4],&a[dst..dst+r.width()*4]);}d.add_layer();d.begin();d.dab(32.5,31.5,&b(false));d.finish();d.set_opacity(1,128);assert_eq!(d.take_damage()[&(0,0)],Damage::FULL);}
  #[test]fn damage_union_and_undo_are_conservative(){let mut d=Document::new(256,256).unwrap();d.begin();d.dab(16.5,16.5,&b(false));d.dab(32.5,32.5,&b(false));d.finish();let r=d.take_damage()[&(0,0)];assert!(r.x0<=16&&r.y0<=16&&r.x1>32&&r.y1>32);assert!(d.undo());assert_eq!(d.take_damage()[&(0,0)],Damage::FULL);assert!(d.composite_region((0,0),r).is_none());assert!(d.redo());assert_eq!(d.take_damage()[&(0,0)],Damage::FULL);}
  #[test]fn partial_erase_preserves_untouched_pixels(){let mut d=Document::new(128,128).unwrap();d.begin();d.dab(16.5,16.5,&b(false));d.dab(96.5,96.5,&b(false));d.finish();let mut cache=d.composite_tile((0,0));d.take_damage();let mut e=b(true);e.opacity=1.;e.diameter=16.;e.hardness=1.;d.begin();d.dab(16.5,16.5,&e);d.finish();let r=d.take_damage()[&(0,0)];let patch=d.composite_region((0,0),r).unwrap_or_else(||vec![0;r.area()*4]);for y in r.y0..r.y1{let off=(y*TILE+r.x0)*4;let src=(y-r.y0)*r.width()*4;cache[off..off+r.width()*4].copy_from_slice(&patch[src..src+r.width()*4]);}assert_eq!(cache,d.composite_tile((0,0)));}
+}
+
+#[cfg(test)] mod scanline_tests {
+ use super::*;
+ #[test] fn clipped_fractional_dabs_match_reference() {
+  for (x,y) in [(-3.25,7.75),(0.1,0.2),(127.99,128.01),(258.7,129.8),(128.5,0.5)] {
+   for diameter in [1.,2.,17.,128.,512.] {
+    let mut d=Document::new(259,130).unwrap();
+    let b=Brush{rgba:[20,40,80,255],diameter,hardness:0.37,opacity:0.83,erase:false};
+    assert!(d.begin()); assert!(d.dab(x,y,&b)); d.finish();
+    let got=d.flatten(); let r=diameter*0.5; let feather=(r*(1.-b.hardness)).max(1.);
+    for py in 0..130 {for px in 0..259 {
+     let dx=px as f32+0.5-x;let dy=py as f32+0.5-y;
+     let a=(((r+0.5-(dx*dx+dy*dy).sqrt())/feather).clamp(0.,1.)*b.opacity*255.).round() as u8;
+     let i=(py*259+px)*4;
+     assert_eq!(&got[i..i+4],&if a==0{[0;4]}else{[20,40,80,a]});
+    }}
+   }
+  }
+ }
 }
