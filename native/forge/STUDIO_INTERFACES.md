@@ -28,3 +28,6 @@ Verify all six workspace selectors, resets, narrow/high-DPI display layout, save
 
 ## P11 shared color and animation controls
 All interfaces share the native Swatches panel, with explicit Add Artist Palettes installing 48 named colors in six groups without replacing existing names. Motion exposes real native drawing-layer operations and clickable track scrubbing; frame editing is gated to valid active blank-source layers and stopped playback. This is source-level implementation pending compilation and interaction verification.
+
+## P12 animation display
+Motion now has independent Previous/Next onion-skin controls, using cached tinted raw alpha from adjacent native drawing frames. Guides are session-only, off by default, hidden during playback and excluded from the document and export paths by design. This initial overlay is restricted to a visible active blank-source drawing layer and a canvas up to 4,194,304 pixels; masks, effects, multiple layers, variable exposure and advanced onion skin settings remain future work. Runtime qualification pending.
