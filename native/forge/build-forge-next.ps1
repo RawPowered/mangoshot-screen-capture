@@ -971,7 +971,7 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     if complete { return; }
     if !clicked(&Button::new("Add Artist Palettes").show(ui)) { return; }
     let result = (|| -> Result<usize, String> {
-        let pack: Vec<Value> = serde_json::from_str(include_str!("../../../../apps/photocraft/src/mango-palettes-v1.json"))
+        let pack: Vec<Value> = serde_json::from_str(include_str!("mango-palettes-v1.json"))
             .map_err(|e| e.to_string())?;
         let mut names: std::collections::BTreeSet<String> = app.session.presets().swatches.iter()
             .flat_map(|g| g.entries.iter().map(|e| e.name.to_ascii_lowercase())).collect();
@@ -1057,10 +1057,19 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
    Old=@'
     track_rows(app, ui, tl.duration, current.max(0) as usize);
 '@
-   New=@'
+   Previous=@'
     egui::ScrollArea::vertical().id_salt("mango-timeline-tracks").show(ui, |ui| {
         track_rows(app, ui, tl.duration, current.max(0) as usize);
     });
+'@
+   New=@'
+    let scrub = egui::ScrollArea::vertical().id_salt("mango-timeline-tracks").show(ui, |ui| {
+        track_rows(app, ui, tl.duration, current.max(0) as usize)
+    }).inner;
+    if let Some(frame) = scrub {
+        stop = true;
+        act = Some(("timeline.setFrame", json!({"frame": frame})));
+    }
 '@
   },
   @{
@@ -1106,6 +1115,117 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             }
         }
         return;
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+fn track_rows(app: &PhotocraftApp, ui: &mut egui::Ui, duration: usize, current: usize) {
+    let Some(doc) = app.session.active().map(|d| d.doc.clone()) else { return };
+    let tokens = crate::theme::Tokens::get(ui.ctx());
+    for track in photocraft_doc::layer_tracks(&doc) {
+        let first = track.clip_start + 1;
+        let last = track.clip_start + track.clip_len;
+        let described = crate::i18n::fmt(
+            crate::i18n::t("{name}: clip from frame {first} to {last}"),
+            &[("name", &track.name), ("first", &first.to_string()), ("last", &last.to_string())],
+        );
+        track_row(ui, &tokens, &track.name, &described, Some((track.clip_start, track.clip_len)), duration, current);
+    }
+    let audio = tl!("Audio Track");
+    let described = crate::i18n::fmt(crate::i18n::t("{name}: no clips"), &[("name", audio)]);
+    track_row(ui, &tokens, audio, &described, None, duration, current);
+}
+
+/// One track row: the name, then the lane with the clip (`start`, `len` in frames) and the playhead.
+fn track_row(ui: &mut egui::Ui, t: &crate::theme::Tokens, name: &str, described: &str, clip: Option<(usize, usize)>, duration: usize, current: usize) {
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(ui.available_width(), TRACK_HEIGHT), egui::Sense::hover());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ListItem, true, described));
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let painter = ui.painter_at(rect);
+    let split = (rect.left() + TRACK_NAME_WIDTH).min(rect.right());
+    let name_rect = egui::Rect::from_min_max(rect.min, egui::pos2(split, rect.bottom()));
+    let lane = egui::Rect::from_min_max(egui::pos2(split, rect.top() + 1.0), egui::pos2(rect.right(), rect.bottom() - 1.0));
+    let galley = painter.layout_no_wrap(name.to_owned(), egui::TextStyle::Body.resolve(ui.style()), t.text);
+    painter.with_clip_rect(name_rect.shrink2(egui::vec2(4.0, 0.0))).galley(
+        egui::pos2(name_rect.left() + 4.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        t.text,
+    );
+    painter.rect_filled(lane, t.radius_sm, t.field);
+    let frames = duration.max(1) as f32;
+    let x_of = |frame: usize| lane.left() + lane.width() * (frame as f32 / frames).min(1.0);
+    if let Some((start, len)) = clip {
+        let clip_rect = egui::Rect::from_min_max(egui::pos2(x_of(start), lane.top() + 2.0), egui::pos2(x_of(start + len), lane.bottom() - 2.0));
+        painter.rect_filled(clip_rect, t.radius_sm, t.accent_soft);
+        painter.rect_stroke(clip_rect, t.radius_sm, egui::Stroke::new(1.0, t.accent_border), egui::StrokeKind::Inside);
+    }
+    let x = x_of(current) + lane.width() / frames / 2.0;
+    painter.vline(x, lane.y_range(), egui::Stroke::new(1.0, t.accent));
+}
+'@
+   New=@'
+fn track_rows(app: &PhotocraftApp, ui: &mut egui::Ui, duration: usize, current: usize) -> Option<usize> {
+    let doc = app.session.active().map(|d| d.doc.clone())?;
+    let mut scrub = None;
+    let tokens = crate::theme::Tokens::get(ui.ctx());
+    for track in photocraft_doc::layer_tracks(&doc) {
+        let first = track.clip_start + 1;
+        let last = track.clip_start + track.clip_len;
+        let described = crate::i18n::fmt(
+            crate::i18n::t("{name}: clip from frame {first} to {last}"),
+            &[("name", &track.name), ("first", &first.to_string()), ("last", &last.to_string())],
+        );
+        if let Some(frame) = track_row(ui, &tokens, &track.name, &described, Some((track.clip_start, track.clip_len)), duration, current) {
+            scrub = Some(frame);
+        }
+    }
+    let audio = tl!("Audio Track");
+    let described = crate::i18n::fmt(crate::i18n::t("{name}: no clips"), &[("name", audio)]);
+    let _ = track_row(ui, &tokens, audio, &described, None, duration, current);
+    scrub
+}
+
+/// One track row: the name, then the lane with the clip (`start`, `len` in frames) and the playhead.
+fn track_row(ui: &mut egui::Ui, t: &crate::theme::Tokens, name: &str, described: &str, clip: Option<(usize, usize)>, duration: usize, current: usize) -> Option<usize> {
+    let interactive = crate::os_window::mango_preview() && clip.is_some();
+    let sense = if interactive { egui::Sense::click() } else { egui::Sense::hover() };
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(ui.available_width(), TRACK_HEIGHT), sense);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ListItem, true, described));
+    if !ui.is_rect_visible(rect) {
+        return None;
+    }
+    let painter = ui.painter_at(rect);
+    let split = (rect.left() + TRACK_NAME_WIDTH).min(rect.right());
+    let name_rect = egui::Rect::from_min_max(rect.min, egui::pos2(split, rect.bottom()));
+    let lane = egui::Rect::from_min_max(egui::pos2(split, rect.top() + 1.0), egui::pos2(rect.right(), rect.bottom() - 1.0));
+    let galley = painter.layout_no_wrap(name.to_owned(), egui::TextStyle::Body.resolve(ui.style()), t.text);
+    painter.with_clip_rect(name_rect.shrink2(egui::vec2(4.0, 0.0))).galley(
+        egui::pos2(name_rect.left() + 4.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        t.text,
+    );
+    painter.rect_filled(lane, t.radius_sm, t.field);
+    let frames = duration.max(1) as f32;
+    let x_of = |frame: usize| lane.left() + lane.width() * (frame as f32 / frames).min(1.0);
+    if let Some((start, len)) = clip {
+        let clip_rect = egui::Rect::from_min_max(egui::pos2(x_of(start), lane.top() + 2.0), egui::pos2(x_of(start + len), lane.bottom() - 2.0));
+        painter.rect_filled(clip_rect, t.radius_sm, t.accent_soft);
+        painter.rect_stroke(clip_rect, t.radius_sm, egui::Stroke::new(1.0, t.accent_border), egui::StrokeKind::Inside);
+    }
+    let x = x_of(current) + lane.width() / frames / 2.0;
+    painter.vline(x, lane.y_range(), egui::Stroke::new(1.0, t.accent));
+    if interactive && response.clicked() && lane.width() > 0.0
+        && let Some(at) = response.interact_pointer_pos()
+        && lane.contains(at)
+    {
+        let fraction = ((at.x - lane.left()) / lane.width()).clamp(0.0, 1.0);
+        return Some(((fraction * frames).floor() as usize).min(duration.saturating_sub(1)));
+    }
+    None
+}
 '@
   },
   @{
@@ -1199,7 +1319,11 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
  }
  foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json','mango-palettes-v1.json')) {
   $packSource=Join-Path $PSScriptRoot $packName
-  $packTarget=Join-Path $source "apps\photocraft\src\$packName"
+  $packTarget=if ($packName -eq 'mango-palettes-v1.json') {
+   Join-Path $source "crates\ui-egui\src\panels\$packName"
+  } else {
+   Join-Path $source "apps\photocraft\src\$packName"
+  }
   if (Test-Path -LiteralPath $packTarget) {
    if ((Get-FileHash -LiteralPath $packSource).Hash -ne (Get-FileHash -LiteralPath $packTarget).Hash) { throw "Existing pack differs: $packName; refusing to overwrite." }
   } else {
