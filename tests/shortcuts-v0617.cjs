@@ -141,7 +141,7 @@ assert.ok(imageHtml.includes('data-studio-action="showShortcuts"'));
 assert.ok(clipHtml.includes('data-studio-action="commandPalette"'));
 assert.ok(legacy.includes('root.MangoShortcutsV0617?.active'),'Legacy shortcut handler must yield to newer manager');
 assert.ok(read('editor.js').includes('run:imageCommand'));
-assert.equal(JSON.parse(read('manifest.json')).version,'0.6.18');
+assert.equal(JSON.parse(read('manifest.json')).version,'0.9.52');
 console.log('PASS: shared core, safe browser/typing rules, editable unique bindings, keymap migration, command palette and cross-studio menu wiring');
 
 const anim=core.defaults('animation');assert.equal(core.check(anim,'animation').ok,true);
