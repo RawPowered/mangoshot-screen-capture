@@ -1,0 +1,242 @@
+[
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Ink",
+    "color": "#17191D"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Graphite",
+    "color": "#34373D"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Slate",
+    "color": "#51565E"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Pewter",
+    "color": "#737983"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Ash",
+    "color": "#969BA3"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Mist",
+    "color": "#B8BDC4"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Paper",
+    "color": "#E6E4DF"
+  },
+  {
+    "group": "Mango Artist Neutrals",
+    "name": "Mango Artist Neutrals / Porcelain",
+    "color": "#FAF8F3"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Deep Umber",
+    "color": "#3B2524"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Burnt Sienna",
+    "color": "#744337"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Warm Shadow",
+    "color": "#955C49"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Clay",
+    "color": "#B5755F"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Ochre",
+    "color": "#CE9472"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Peach",
+    "color": "#E1AD8D"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Light Skin",
+    "color": "#F0C7AA"
+  },
+  {
+    "group": "Mango Portrait",
+    "name": "Mango Portrait / Highlight",
+    "color": "#F9E2CE"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Pine",
+    "color": "#203B32"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Forest",
+    "color": "#345644"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Moss",
+    "color": "#687C4B"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Sage",
+    "color": "#9FAF80"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Soil",
+    "color": "#795846"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Sand",
+    "color": "#C4A276"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Horizon",
+    "color": "#8EAEBB"
+  },
+  {
+    "group": "Mango Landscape",
+    "name": "Mango Landscape / Sky",
+    "color": "#BDD8E2"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Midnight",
+    "color": "#152337"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Navy",
+    "color": "#2D4563"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Steel",
+    "color": "#59758C"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Ocean",
+    "color": "#287E92"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Teal",
+    "color": "#36A69A"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Amber",
+    "color": "#D6A14B"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Coral",
+    "color": "#D36D60"
+  },
+  {
+    "group": "Mango Editorial",
+    "name": "Mango Editorial / Cream",
+    "color": "#F3E7D0"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Line",
+    "color": "#272533"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Purple Shadow",
+    "color": "#56516F"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Lavender",
+    "color": "#9B91C3"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Blush",
+    "color": "#E7A2AD"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Sun",
+    "color": "#F4CC70"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Mint",
+    "color": "#9ECBB5"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Cerulean",
+    "color": "#6CA5CF"
+  },
+  {
+    "group": "Mango Animation",
+    "name": "Mango Animation / Cloud",
+    "color": "#F5F1E8"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Obsidian",
+    "color": "#1C172B"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Indigo",
+    "color": "#42345E"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Magenta",
+    "color": "#A34E75"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Red",
+    "color": "#D55C55"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Gold",
+    "color": "#E8AA4D"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Leaf",
+    "color": "#70B879"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Aqua",
+    "color": "#65C9C7"
+  },
+  {
+    "group": "Mango Pixel",
+    "name": "Mango Pixel / Ivory",
+    "color": "#F6E6C8"
+  }
+]
