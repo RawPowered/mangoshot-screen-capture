@@ -35,6 +35,9 @@ jobs:
           node tests/art-gradient-canvas.cjs
           node tests/art-animation-core.cjs
           node tests/art-animation-tracks.cjs
+          node tests/art-recovery.cjs
+          node --check art-recovery-store.js
+          node --check tests/art-recovery.browser.cjs
           node --check tests/art-animation-timeline.browser.cjs
           for test in auto-cut auto-cut-ui sequence-media sequence-preview timeline-media-ui native-fast-render sequence-operations static routing editor-protocol timeline-camera sequence-operations recorder-controls stop-safety clip-studio-mock clip-timeline-ui clip-store-handoff repeat-recording ui-structure media-format layered-editing graphic-layer-gestures project-format studio-workspaces pdf; do
             node "tests/${test}.cjs"
@@ -848,4 +851,23 @@ jobs:
       - run: timeout 180s node tests/art-animation-tracks.browser.cjs
         if: always()
       - run: timeout 180s node tests/art-mangopaint.browser.cjs
+        if: always()
+
+  mangohistory-browser-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.39-mangohistory'
+    runs-on: ubuntu-latest
+    needs: browser-extension-unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: timeout 180s node tests/art-recovery.browser.cjs
+      - run: timeout 180s node tests/art-animation-onion.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-layers.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-timeline.browser.cjs
         if: always()

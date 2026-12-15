@@ -43,3 +43,12 @@ body.anim-locked-track #canvas-wrap{cursor:not-allowed}
 #art-animation-timeline #anim-onion-panel input[type=color]{width:26px;height:23px;min-height:23px;padding:1px 2px}
 #anim-onion-panel select{height:26px;min-height:26px;font-size:11px;max-width:140px}
 #anim-onion-pins,#anim-onion-count{white-space:nowrap;color:var(--carbon-secondary,#a9b4bf);font-variant-numeric:tabular-nums}
+
+#anim-recovery-status{font-size:10px;color:var(--carbon-secondary,#a9b4bf);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#anim-recovery-dialog{width:min(760px,92vw);max-height:80vh;overflow:auto;padding:18px;background:var(--carbon-panel,#20262c);color:var(--carbon-text,#edf1f3);border:1px solid var(--carbon-line-strong,#46515b);border-radius:8px;font-size:12px}
+#anim-recovery-dialog h2{font-size:18px;margin:0 0 8px}#anim-recovery-dialog header{padding:0;background:none}
+.anim-recovery-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#anim-recovery-list{display:grid;gap:5px;max-height:42vh;overflow:auto}
+.anim-recovery-row{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--carbon-line,#46515b);border-radius:5px;background:var(--carbon-panel-alt,#191e23)}
+.anim-recovery-row>div{flex:1;min-width:0;overflow-wrap:anywhere}.anim-recovery-row strong,.anim-recovery-row small{display:block}.anim-recovery-row small{color:var(--carbon-secondary,#a9b4bf);margin-top:3px}
+#anim-recovery-dialog footer{display:flex;justify-content:flex-end}#anim-recovery-message{overflow-wrap:anywhere}
