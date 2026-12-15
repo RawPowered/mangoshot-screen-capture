@@ -7,6 +7,6 @@ assert.equal(await p.evaluate(()=>MangoArtAnimationUI.state().cels[0].drawingId)
 await p.locator('#anim-prev').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().frame===1&&!MangoArtAnimationUI.state().busy);assert.equal(await p.evaluate(()=>MangoImageActions.state().layerCount),2);
 await p.locator('#anim-link-independent').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().cels[0].drawingId!==MangoArtAnimationUI.state().cels[1].drawingId);await draw();
 await p.locator('#anim-next').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().frame===2&&!MangoArtAnimationUI.state().busy);assert.equal(await p.evaluate(()=>MangoImageActions.state().layerCount),2);
-const dl=p.waitForEvent('download');await p.locator('#anim-save').click();const file=await (await dl).path();const raw=JSON.parse(require('node:fs').readFileSync(file,'utf8'));assert.equal(raw.version,7);assert.equal(raw.drawings.length,2);assert.equal(Object.hasOwn(raw.tracks[0].cels[0],'art'),false);
+const dl=p.waitForEvent('download');await p.locator('#anim-save').click();const file=await (await dl).path();const raw=JSON.parse(require('node:fs').readFileSync(file,'utf8'));assert.equal(raw.version,8);assert.equal(raw.drawings.length,2);assert.equal(Object.hasOwn(raw.tracks[0].cels[0],'art'),false);
 console.log('MangoLink live propagation, make independent, native save passed');
 }finally{await ctx.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

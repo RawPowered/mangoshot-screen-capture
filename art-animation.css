@@ -68,3 +68,5 @@ body.anim-locked-track #canvas-wrap{cursor:not-allowed}
 .anim-curve-values{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
 
 .anim-motion-path{fill:none;stroke:#79c7e5;stroke-width:1.5;stroke-dasharray:3 3;pointer-events:none}.anim-motion-path-key{fill:#79c7e5;stroke:#18232b;stroke-width:1;pointer-events:none}
+
+#anim-rig-details{flex:none;min-width:125px;color:var(--carbon-secondary,#a9b4bf)}#anim-rig-details[open]{width:250px;display:grid;gap:5px}#anim-rig-details summary{cursor:pointer}#anim-rig-info{font-size:10px;white-space:normal}.anim-rig-bone{stroke:#c1a5f3;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}.anim-rig-joint{fill:#c1a5f3;stroke:#20262c;stroke-width:1;pointer-events:none}

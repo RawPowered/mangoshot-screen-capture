@@ -981,3 +981,41 @@ jobs:
             dist/MangoShot-v0.9.42-Cumulative-Overlay.zip
             dist/SHA256SUMS.txt
           retention-days: 14
+
+  mangorig-browser-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.43-mangorig'
+    runs-on: ubuntu-latest
+    needs: browser-extension-unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: timeout 180s node tests/art-animation-rig.browser.cjs
+      - run: timeout 180s node tests/art-animation-motion.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-transform.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-link.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-recovery.browser.cjs
+        if: always()
+  mangorig-overlay:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.43-mangorig'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/package-extension.py --out dist --version v0.6.18-mangorig-preview
+          mv dist/MangoShot-v0.6.18-mangorig-preview-Extension.zip dist/MangoShot-v0.9.43-Cumulative-Overlay.zip
+          unzip -t dist/MangoShot-v0.9.43-Cumulative-Overlay.zip
+          sha256sum dist/MangoShot-v0.9.43-Cumulative-Overlay.zip > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-v0.9.43-Cumulative-Overlay
+          path: |
+            dist/MangoShot-v0.9.43-Cumulative-Overlay.zip
+            dist/SHA256SUMS.txt
+          retention-days: 14
