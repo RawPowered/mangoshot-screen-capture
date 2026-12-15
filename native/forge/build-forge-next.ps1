@@ -4,6 +4,8 @@ param(
  [ValidateSet('Default','WindowsInk','WinTab')][string]$Tablet='Default',
  [switch]$NoLaunch,
  [switch]$CheckOnly,
+ [switch]$Qualify,
+ [switch]$HoverWheel,
  [switch]$NoVsync
 )
 $ErrorActionPreference='Stop'
@@ -33,7 +35,8 @@ try {
   @{
    Path='crates/ui-egui/src/panels/options_bar.rs'
    Old='set.wheel = Some(WheelScope::Bar)'
-   New='set.wheel = Some(WheelScope::Free)'
+   Previous='set.wheel = Some(WheelScope::Free)'
+   New='set.wheel = Some(if std::env::var_os("MANGO_FORGE_HOVER_WHEEL").as_deref() == Some(std::ffi::OsStr::new("1")) { WheelScope::Free } else { WheelScope::Bar })'
   },
   @{
    Path='apps/photocraft/src/main.rs'
@@ -84,10 +87,22 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
   if ([regex]::Matches($base,[regex]::Escape($old)).Count -ne 1) { throw "Pinned anchor changed: $relative" }
   $expected=$base.Replace($old,$new)
   if ($actual -ceq $expected) { continue }
-  if ($actual -cne $base) { throw "Refusing to overwrite a local modification: $relative" }
+  $previous=if ($edit.ContainsKey('Previous')) { $base.Replace($old,$edit.Previous) } else { $base }
+  if ($actual -cne $base -and $actual -cne $previous) { throw "Refusing to overwrite a local modification: $relative" }
   [IO.File]::WriteAllText($path,$expected,$encoding)
  }
  Invoke-Checked git @('diff','--check')
+ if ($Qualify) {
+  # AGENTS.md checks for the two changed crates; no CI workflows.
+  Invoke-Checked cargo @('test','--locked','-p','photocraft')
+  Invoke-Checked cargo @('test','--locked','-p','photocraft-ui-egui')
+  Invoke-Checked cargo @('clippy','--locked','-p','photocraft','--all-targets','--','-D','warnings')
+  Invoke-Checked cargo @('clippy','--locked','-p','photocraft-ui-egui','--all-targets','--','-D','warnings')
+  Invoke-Checked cargo @('xtask','layers')
+  Invoke-Checked cargo @('xtask','panel-commands')
+  Invoke-Checked cargo @('xtask','wasm')
+  Write-Host 'Selected repository checks completed; manual tablet, GPU, shortcut and wheel acceptance still required.'
+ }
  if ($CheckOnly) {
   Invoke-Checked cargo @('check','--locked','-p','photocraft')
   return
@@ -104,10 +119,11 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
    'WindowsInk' { 'windows-ink' }
    default { '' }
   }
+  $env:MANGO_FORGE_HOVER_WHEEL=if ($HoverWheel) { '1' } else { '0' }
   $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
   $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
   Write-Host "Source preview: $exe"
-  Write-Host "Tablet override: $Tablet; trace: $trace"
+  Write-Host "Tablet override: $Tablet; experimental hover wheel: $HoverWheel; trace: $trace"
   Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList @('--new-instance','--frame-latency','1','--present-mode',$mode,'--stroke-trace',('"'+$trace+'"'))
  }
 } finally { Pop-Location }
