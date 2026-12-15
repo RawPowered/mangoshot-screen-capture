@@ -62,7 +62,7 @@ function zoom(){if(!base.width)return;const selected=document.querySelector('#zo
   if(zoomInfo)zoomInfo.textContent=(selected==='fit'?'Fit · ':selected==='fit-width'?'Width · ':'')+Math.round(factor*100)+'%';
 }
 document.querySelector('#zoom').addEventListener('change',zoom);
-window.addEventListener('resize',()=>{if(document.querySelector('#zoom').value==='fit')zoom();});
+window.addEventListener('resize',()=>{if(['fit','fit-width'].includes(document.querySelector('#zoom').value))zoom();});
 async function assemble(){
   if(!meta || frames.length!==meta.frames || frames.some(f=>!f?.dataUrl))throw new Error('Missing screenshot frames.');
   if(meta.selection){
@@ -1942,7 +1942,7 @@ function imageCommand(id){
  if(id==='swapPaintColors'||id==='resetPaintColors')return globalThis.MangoArtContextUI?.command(id==='swapPaintColors'?'swap':'reset')===true;
  if(id==='hand'){if(!ready||globalThis.MangoPrecisionCanvasUIV0748?.editing?.())return false;return globalThis.MangoCanvasViewportV071?.toggleHand()===true;}
  if(id==='zoomIn'||id==='zoomOut'){if(!ready)return false;return globalThis.MangoCanvasViewportV071?.zoomBy(id==='zoomIn'?1:-1)===true;}
- if(id==='canvasFocus'){const H=globalThis.MangoProfessionalUIV070;if(!H)return false;const l=H.layout();if(l.tools||l.properties){artFocusLayout=l;H.setLayout({tools:false,properties:false});}else H.setLayout(artFocusLayout||{tools:true,properties:true});return true;}
+ if(id==='canvasFocus'){if(globalThis.MangoArtDesktop)return globalThis.MangoArtDesktop.toggleFocus();const H=globalThis.MangoProfessionalUIV070;if(!H)return false;const l=H.layout();if(l.tools||l.properties){artFocusLayout=l;H.setLayout({tools:false,properties:false});}else H.setLayout(artFocusLayout||{tools:true,properties:true});return true;}
  if(id==='crop'){if(params.get('animation')==='1'){label('Animation scene dimensions are fixed. Use New scene to change resolution.');return false;}return click('pc48-crop');}
  if(id==='sampleColor')return click('ux40-sample');
  if(id==='deselect'){if(!ready)return false;setBatch([]);return true;}

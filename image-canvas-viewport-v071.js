@@ -16,6 +16,8 @@
   wrap.style.transform='translate('+Math.round(offset.x)+'px,'+Math.round(offset.y)+'px)';
  }
  function reset(){offset={x:0,y:0};paint();}
+ function center(){if(!ready()||blocked())return false;const r=stage.getBoundingClientRect(),w=wrap.getBoundingClientRect();offset={x:offset.x+(r.left+r.right-w.left-w.right)/2,y:offset.y+(r.top+r.bottom-w.top-w.bottom)/2};paint();return true;}
+ function fit(){if(!ready()||blocked())return false;zoom.value='fit';zoom.dispatchEvent(new Event('change',{bubbles:true}));return center();}
  const within=target=>target===stage||target===wrap||wrap.contains?.(target);
  function arm(value){space=!!value;body.classList.toggle('v071-pan-armed',space||hand);}
  function setHand(value){hand=!!value;arm(space);doc.getElementById('art-hand-toggle')?.setAttribute('aria-pressed',String(hand));return true;}
@@ -81,7 +83,7 @@
  zoom.addEventListener('change',()=>{
   if(zoom.value==='fit'||zoom.value==='fit-width')reset();
  });
- root.MangoCanvasViewportV071={reset,offset:()=>({...offset}),arm,zoomBy,setHand,toggleHand:()=>setHand(!hand),
+ root.MangoCanvasViewportV071={reset,center,fit,offset:()=>({...offset}),arm,zoomBy,setHand,toggleHand:()=>setHand(!hand),
   panBy:(x,y)=>{offset.x+=Number(x)||0;offset.y+=Number(y)||0;paint();}};
  const hint=doc.getElementById('image-hint');
  if(hint)hint.textContent='Wheel zooms at pointer · Shift+wheel pans · Space+drag / middle-drag pans · numerical wheel adjusts values.';

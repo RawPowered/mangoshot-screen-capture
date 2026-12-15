@@ -12,9 +12,10 @@
   const node=doc.createElement(tag);if(cls)node.className=cls;
   if(text!==undefined)node.textContent=text;return node;
  };
- const storeKey='MangoShot.ProfessionalLayout.v070.'+studio;
+ const animation=studio==='image'&&(body.classList.contains('art-animation-workspace')||!!root.location&&new URLSearchParams(root.location.search).get('animation')==='1');
+ const storeKey='MangoShot.ProfessionalLayout.v070.'+(animation?'animation':studio);
  let hasSaved=false,saved=null;
- try{saved=JSON.parse(root.localStorage?.getItem(storeKey)||'null');hasSaved=!!saved;}catch{}
+ try{saved=JSON.parse(root.localStorage?.getItem(storeKey)||(animation?root.localStorage?.getItem('MangoShot.ProfessionalLayout.v070.image'):null)||'null');hasSaved=!!saved;}catch{}
  let layout=core.validateLayout(saved);
  if(studio==='clip'&&!hasSaved&&root.MangoMediaDock?.collapsed)
   layout.media=!root.MangoMediaDock.collapsed();
@@ -77,7 +78,7 @@
  }
  for(const [key,label] of items){
   const b=button(label,()=>{
-   if(key==='media'&&root.MangoMediaDock?.collapsed)
+   root.MangoArtDesktop?.exitFocus();if(key==='media'&&root.MangoMediaDock?.collapsed)
     layout.media=root.MangoMediaDock.collapsed();
    else layout[key]=!layout[key];
    apply();
@@ -90,7 +91,7 @@
  const dockRow=create('div','v070-settings-grid');
  const dockButtons={};
  for(const name of ['right','bottom']){
-  const b=button(name==='right'?'Right side':'Below preview',()=>{layout.dock=name;apply();},'v070-settings-toggle');
+  const b=button(name==='right'?'Right side':'Below preview',()=>{root.MangoArtDesktop?.exitFocus();layout.dock=name;apply();},'v070-settings-toggle');
   dockButtons[name]=b;dockRow.append(b);
  }
  menu.append(dockRow);
@@ -113,7 +114,7 @@
  const labels={balanced:'Balanced',canvas:'Canvas focus',typography:'Typography',preview:'Preview focus',graphics:'Graphics'};
  for(const name of Object.keys(core.presets[studio])){
   presetRow.append(button(labels[name]||name,()=>{
-   layout=core.applyPreset(layout,studio,name);apply();settings.open=false;
+   root.MangoArtDesktop?.exitFocus();layout=core.applyPreset(layout,studio,name);apply();settings.open=false;
   },'v070-settings-preset'));
  }
  menu.append(presetRow);
@@ -131,7 +132,7 @@
  const nameInput=doc.createElement('input');nameInput.type='text';nameInput.maxLength=36;
  nameInput.placeholder='Workspace name';nameInput.setAttribute('aria-label','Name this workspace');
  const saveProfile=button('Save',()=>{
-  const name=nameInput.value.trim();
+  root.MangoArtDesktop?.exitFocus();const name=nameInput.value.trim();
   if(!name||name.length>36)return;
   if(!Object.hasOwn(profiles,name)&&Object.keys(profiles).length>=12)return;
   profiles[name]={...core.validateLayout(layout),...(studio==='image'&&root.MangoArtWorkspacePersonalization?{art:root.MangoArtWorkspacePersonalization.capture()}: {})};
@@ -147,7 +148,7 @@
   for(const [name,value] of Object.entries(profiles).sort(([a],[b])=>a.localeCompare(b))){
    const row=create('div','v070-profile-row');
    const load=button(name,()=>{
-    layout=core.validateLayout(value);apply();if(studio==='image'&&value.art)root.MangoArtWorkspacePersonalization?.restore(value.art);settings.open=false;
+    root.MangoArtDesktop?.exitFocus();layout=core.validateLayout(value);apply();if(studio==='image'&&value.art)root.MangoArtWorkspacePersonalization?.restore(value.art);settings.open=false;
    },'v070-profile-load');
    load.title='Load saved workspace '+name;
    const remove=button('×',()=>{
@@ -163,7 +164,7 @@
  }
  renderProfiles();
  menu.append(button('Restore default layout',()=>{
-  layout=core.defaultLayout();apply();if(studio==='image')root.MangoArtWorkspacePersonalization?.reset();settings.open=false;
+  root.MangoArtDesktop?.exitFocus();layout=core.defaultLayout();apply();if(studio==='image')root.MangoArtWorkspacePersonalization?.reset();settings.open=false;
  },'v070-settings-reset'));
  const hint=create('p','v070-settings-hint',
   'Panel layout is stored in this browser. Project media and edits are unchanged.');
@@ -303,7 +304,7 @@
  });
  apply({save:false,reflow:false});
  refresh();
- root.MangoProfessionalUIV070={studio,refresh,layout:()=>({...layout}),setLayout:value=>{
-  layout=core.validateLayout({...layout,...value});apply();
+ root.MangoProfessionalUIV070={studio,refresh,layout:()=>({...layout}),setLayout:(value,options={})=>{
+  layout=core.validateLayout({...layout,...value});apply(options);
  },reset:()=>{layout=core.defaultLayout();apply();}};
 })(typeof globalThis!=='undefined'?globalThis:this);

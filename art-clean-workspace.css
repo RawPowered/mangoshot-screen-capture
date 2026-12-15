@@ -482,3 +482,15 @@ body.studio-image.art-clean-shell #stroke-list .image-object-select .art-layer-t
 .art-layer-rename-dialog h2{font-size:16px;margin:0 0 10px}.art-layer-rename-dialog input{width:100%;box-sizing:border-box}.art-layer-rename-dialog button{margin-right:5px}
 
 body.studio-image.art-clean-shell #stroke-list .image-layer-edit{border-color:transparent;background:transparent}body.studio-image.art-clean-shell #stroke-list .image-layer-edit:hover{border-color:var(--carbon-accent,#a4d85f)}
+
+/* v0.9.51 — collapsible color group and temporary canvas-first desktop. */
+body.studio-image .art-color-tabs #art-dock-color-collapse{flex:0 0 24px;width:24px;padding:2px}
+.art-dock-mixer .art-color-target-row[hidden]{display:none!important}
+.art-dock-mixer.art-color-collapsed{gap:3px;padding-block:4px}
+.art-dock-mixer.art-color-collapsed #art-mixer-picker{display:none}
+.art-desktop-view-controls{display:flex;align-items:center;gap:3px;flex:none}
+body.studio-image.art-clean-shell :is(#art-desktop-focus,#art-desktop-center,#art-desktop-fit){font-size:11px;min-height:25px;padding:3px 7px;white-space:nowrap}
+body.studio-image.art-clean-shell #art-desktop-focus[aria-pressed=true]{background:var(--carbon-active,#34482e);border-color:var(--carbon-accent,#a4d85f)}
+body.studio-image.art-desktop-focus .image-layout{grid-template-columns:0 minmax(0,1fr) 0!important;grid-template-rows:minmax(0,1fr)!important}
+body.studio-image.art-desktop-focus .image-monitor{grid-column:2/4!important;grid-row:1!important}
+body.studio-image.art-desktop-focus .image-toolrail,body.studio-image.art-desktop-focus .image-inspector{display:none!important}
