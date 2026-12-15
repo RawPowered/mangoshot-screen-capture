@@ -1,0 +1,72 @@
+name: MangoShot Desktop launcher and installer
+on:
+  push:
+    branches: [feature/desktop-alpha-02-launcher]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: desktop-alpha-release
+  cancel-in-progress: false
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python desktop/prepare.py
+      - working-directory: desktop
+        run: npm install --ignore-scripts
+      - working-directory: desktop
+        run: npm test
+      - working-directory: desktop
+        run: npm run smoke
+      - working-directory: desktop
+        run: npm run portable
+      - shell: pwsh
+        run: |
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
+          & $iscc 'desktop\installer.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
+      - name: Install and qualify packaged application
+        shell: pwsh
+        run: |
+          $setup = Resolve-Path 'desktop\dist\MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'MangoShot-Installed-Test'
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          $app = Join-Path $target 'MangoShot.exe'
+          if (!(Test-Path $app)) { throw 'Installed executable missing' }
+          $p = Start-Process -FilePath $app -ArgumentList '--smoke' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installed application smoke failed $($p.ExitCode)" }
+      - name: Package installer ZIP
+        shell: pwsh
+        run: |
+          $setup = 'desktop\dist\MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe'
+          $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "$sha  MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe" | Set-Content -Encoding ascii desktop/dist/SHA256SUMS.txt
+          @('Extract the ZIP, run the Setup EXE, and open MangoShot Desktop.','Unsigned alpha: Windows may show a publisher warning.','Save artwork and animations before installing later updates.','Updates are checked from the launcher. No GitHub login is required.') | Set-Content -Encoding ascii desktop/dist/INSTALL.txt
+          Compress-Archive -Path $setup,desktop/dist/SHA256SUMS.txt,desktop/dist/INSTALL.txt -DestinationPath desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-Desktop-0.1.0-alpha.2-Installer
+          path: desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Windows-x64.zip
+          retention-days: 14
+      - name: Publish qualified alpha to GitHub Releases
+        if: github.ref == 'refs/heads/feature/desktop-alpha-02-launcher'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'desktop-v0.1.0-alpha.2'
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Release tag exists. Bump the desktop alpha version instead of replacing a published installer.' }
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'MangoShot Desktop Alpha 2' --prerelease --notes 'Windows x64 per-user installer, launcher, verified GitHub Releases update channel, Art and Animation Studio. Unsigned early access. Setup and installed application smoke tested in CI.' desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Setup-x64.exe desktop/dist/MangoShot-Desktop-0.1.0-alpha.2-Windows-x64.zip desktop/dist/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed' }

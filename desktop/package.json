@@ -1,12 +1,12 @@
 {
   "name": "mangoshot-desktop",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "private": true,
   "description": "MangoShot Windows-first creative desktop preview",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test policy.test.cjs",
+    "test": "node --test policy.test.cjs releases.test.cjs",
     "smoke": "electron . --smoke",
     "portable": "node portable.cjs"
   },
