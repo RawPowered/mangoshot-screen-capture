@@ -3,7 +3,7 @@ use eframe::egui::{self,Color32,ColorImage,Context,Pos2,Rect,RichText,Sense,Text
 use mangoshot_forge::{Brush,CloseGate,Coord,Document,TILE,input::Sampler};
 mod ui;
 mod presentation;
-use std::{collections::BTreeMap,fs::File,io::{BufReader,BufWriter,Write},path::PathBuf,time::Instant};
+use std::{collections::{BTreeMap,VecDeque},fs::File,io::{BufReader,BufWriter,Write},path::PathBuf,time::Instant};
 const ACCENT:Color32=Color32::from_rgb(255,179,86);
 const PANEL:Color32=Color32::from_rgb(29,32,40);
 const BG:Color32=Color32::from_rgb(18,20,27);
@@ -18,16 +18,16 @@ impl Perf{
  let epoch=*self.epoch.get_or_insert(start);if epoch.elapsed().as_secs_f64()>=0.5||self.shown.is_empty(){self.shown=format!("CPU UI {:.1} ms avg / {:.1} peak · brush {:.1} · tiles {:.1} ms ({}, {:.1} KiB)",self.frame_ms/self.frames.max(1) as f64,self.peak_ms,self.paint_ms,self.compose_ms,self.tiles,self.upload_bytes as f64/1024.);self.epoch=Some(Instant::now());self.frame_ms=0.;self.peak_ms=0.;self.frames=0;}}
 }
 struct Forge{
- doc:Document,tex:BTreeMap<Coord,TextureHandle>,pending_damage:BTreeMap<Coord,mangoshot_forge::damage::Damage>,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
+ doc:Document,tex:BTreeMap<Coord,TextureHandle>,pending_damage:BTreeMap<Coord,mangoshot_forge::damage::Damage>,damage_order:VecDeque<Coord>,prefer_oldest:bool,art:TextureHandle,checker:TextureHandle,perf:Perf,home:bool,tool:Tool,color:[u8;3],background:[u8;3],stroke_brush:Option<Brush>,fit_pending:bool,size:f32,hardness:f32,opacity:f32,zoom:f32,pan:Vec2,sampler:Sampler,stroke:bool,panning:bool,status:String,file:Option<PathBuf>,confirm:Option<&'static str>,close_gate:CloseGate,smoke:bool,started:Instant,
 }
 impl Forge{
  fn new(cc:&eframe::CreationContext<'_>,smoke:bool)->Self{
   let ctx=&cc.egui_ctx;ui::theme(ctx);
   let image=image::load_from_memory(include_bytes!("../../../desktop/prism.webp")).expect("Bundled Prism artwork").to_rgba8();let art=ctx.load_texture("Prism",ColorImage::from_rgba_unmultiplied([image.width() as usize,image.height() as usize],image.as_raw()),TextureOptions::LINEAR);
   let checker=ctx.load_texture("transparency-checker",ColorImage{size:[2,2],pixels:vec![Color32::from_gray(171),Color32::from_gray(192),Color32::from_gray(192),Color32::from_gray(171)]},TextureOptions::NEAREST_REPEAT);
-  Self{doc:Document::new(1920,1080).unwrap(),tex:BTreeMap::new(),pending_damage:BTreeMap::new(),art,checker,perf:Perf::default(),home:true,tool:Tool::Brush,color:[245,176,80],background:[255,255,255],stroke_brush:None,fit_pending:true,size:32.,hardness:0.8,opacity:1.,zoom:0.5,pan:Vec2::ZERO,sampler:Sampler::default(),stroke:false,panning:false,status:"Native Rust raster engine ready".into(),file:None,confirm:None,close_gate:CloseGate::default(),smoke,started:Instant::now()}
+  Self{doc:Document::new(1920,1080).unwrap(),tex:BTreeMap::new(),pending_damage:BTreeMap::new(),damage_order:VecDeque::new(),prefer_oldest:true,art,checker,perf:Perf::default(),home:true,tool:Tool::Brush,color:[245,176,80],background:[255,255,255],stroke_brush:None,fit_pending:true,size:32.,hardness:0.8,opacity:1.,zoom:0.5,pan:Vec2::ZERO,sampler:Sampler::default(),stroke:false,panning:false,status:"Native Rust raster engine ready".into(),file:None,confirm:None,close_gate:CloseGate::default(),smoke,started:Instant::now()}
  }
- fn replace(&mut self,d:Document,path:Option<PathBuf>){self.end();self.doc=d;self.tex.clear();self.pending_damage.clear();self.file=path;self.pan=Vec2::ZERO;self.zoom=0.5;self.fit_pending=true;self.home=false;}
+ fn replace(&mut self,d:Document,path:Option<PathBuf>){self.end();self.doc=d;self.tex.clear();self.pending_damage.clear();self.damage_order.clear();self.prefer_oldest=true;self.file=path;self.pan=Vec2::ZERO;self.zoom=0.5;self.fit_pending=true;self.home=false;}
  fn new_document(&mut self){self.replace(Document::new(1920,1080).unwrap(),None);self.status="New 1920 × 1080 artwork".into();}
  fn action(&mut self,action:&'static str){self.end();if self.doc.modified{self.confirm=Some(action);}else{self.perform(action)}}
  fn perform(&mut self,action:&str){match action{"new"=>self.new_document(),"open"=>self.open(),"home"=>self.home=true,"close"=>{},_=>{}}}
@@ -46,17 +46,19 @@ impl Forge{
  fn refresh(&mut self,ctx:&Context,focus:Option<Pos2>){
  let start=Instant::now();
  for (key,damage) in self.doc.take_damage(){
-  self.pending_damage.entry(key).and_modify(|old|*old=old.union(damage)).or_insert(damage);
+  if let Some(old)=self.pending_damage.get_mut(&key){*old=old.union(damage);}
+  else{self.pending_damage.insert(key,damage);self.damage_order.push_back(key);}
  }
- let mut keys:Vec<_>=self.pending_damage.keys().copied().collect();
- if let Some(p)=focus.filter(|_|keys.len()<=32){
-  keys.sort_by(|a,b|{
-   let distance=|(x,y):Coord|{let dx=(x as f32+0.5)*TILE as f32-p.x;let dy=(y as f32+0.5)*TILE as f32-p.y;dx*dx+dy*dy};
-   distance(*a).total_cmp(&distance(*b))
-  });
- }
- for key in keys{
+ while !self.damage_order.is_empty(){
   if self.perf.tiles>0 && start.elapsed().as_secs_f64()*1000.>=REFRESH_BUDGET_MS{break}
+  let index=if !self.prefer_oldest && self.damage_order.len()<=32{
+   focus.map(|p|self.damage_order.iter().enumerate().min_by(|(_,a),(_,b)|{
+    let distance=|(x,y):Coord|{let dx=(x as f32+0.5)*TILE as f32-p.x;let dy=(y as f32+0.5)*TILE as f32-p.y;dx*dx+dy*dy};
+    distance(**a).total_cmp(&distance(**b))
+   }).map(|(i,_)|i).unwrap_or(0)).unwrap_or(0)
+  }else{0};
+  self.prefer_oldest=!self.prefer_oldest;
+  let key=self.damage_order.remove(index).unwrap();
   let damage=self.pending_damage.remove(&key).unwrap();self.perf.tiles+=1;
   let full=!self.tex.contains_key(&key)||damage.area()>TILE*TILE/2;
   let r=if full{mangoshot_forge::damage::Damage::FULL}else{damage};
@@ -120,10 +122,10 @@ impl eframe::App for Forge{
  });});
  egui::SidePanel::right("layers").default_width(268.).width_range(220.0..=420.0).frame(ui::panel()).show(ctx,|ui|{
  ui.heading("Color");ui.add_space(5.);ui.horizontal(|ui|{ui.color_edit_button_srgb(&mut self.color);ui.color_edit_button_srgb(&mut self.background);if ui.button("Swap").on_hover_text("X").clicked(){self.end();std::mem::swap(&mut self.color,&mut self.background);}if ui.button("Reset").on_hover_text("D").clicked(){self.end();self.color=[0,0,0];self.background=[255,255,255];}});
- ui.label(RichText::new(format!("FG #{:02X}{:02X}{:02X}",self.color[0],self.color[1],self.color[2])).monospace().color(ui::MUTED));ui.add_space(14.);ui.separator();ui.horizontal(|ui|{ui.heading("Layers");if ui.button("+").on_hover_text("Add layer (clears stroke history)").clicked(){self.doc.add_layer();}if ui.button("−").on_hover_text("Delete selected layer (clears stroke history)").clicked(){self.confirm=Some("delete");}});
- let active=self.doc.active;let mut opacity=self.doc.layers[active].opacity;ui.add(egui::Slider::new(&mut opacity,0..=255).text("Layer opacity"));if opacity!=self.doc.layers[active].opacity{self.doc.set_opacity(active,opacity)}
+ ui.label(RichText::new(format!("FG #{:02X}{:02X}{:02X}",self.color[0],self.color[1],self.color[2])).monospace().color(ui::MUTED));ui.add_space(14.);ui.separator();ui.horizontal(|ui|{ui.heading("Layers");if ui.button("+").on_hover_text("Add layer (clears stroke history)").clicked(){self.end();self.doc.add_layer();}if ui.button("−").on_hover_text("Delete selected layer (clears stroke history)").clicked(){self.end();self.confirm=Some("delete");}});
+ let active=self.doc.active;let mut opacity=self.doc.layers[active].opacity;ui.add(egui::Slider::new(&mut opacity,0..=255).text("Layer opacity"));if opacity!=self.doc.layers[active].opacity{self.end();self.doc.set_opacity(active,opacity)}
 
- egui::ScrollArea::vertical().show(ui,|ui|{for n in (0..self.doc.layers.len()).rev(){let mut visible=self.doc.layers[n].visible;let name=self.doc.layers[n].name.clone();ui.horizontal(|ui|{if ui.checkbox(&mut visible,"").on_hover_text("Visibility").changed(){self.doc.set_visible(n,visible);}if ui.selectable_label(self.doc.active==n,name).clicked(){self.end();self.doc.active=n;}});}});ui.separator();ui.label(RichText::new(format!("{} / 16 layers • {} allocated tiles",self.doc.layers.len(),self.doc.tile_count())).small().color(Color32::GRAY));});
+ egui::ScrollArea::vertical().show(ui,|ui|{for n in (0..self.doc.layers.len()).rev(){let mut visible=self.doc.layers[n].visible;let name=self.doc.layers[n].name.clone();ui.horizontal(|ui|{if ui.checkbox(&mut visible,"").on_hover_text("Visibility").changed(){self.end();self.doc.set_visible(n,visible);}if ui.selectable_label(self.doc.active==n,name).clicked(){self.end();self.doc.active=n;}});}});ui.separator();ui.label(RichText::new(format!("{} / 16 layers • {} allocated tiles",self.doc.layers.len(),self.doc.tile_count())).small().color(Color32::GRAY));});
  egui::TopBottomPanel::bottom("status").show(ctx,|ui|{ui.horizontal(|ui|{ui.label(format!("{} × {}",self.doc.width,self.doc.height));ui.separator();ui.label(format!("{:.0}%",self.zoom*100.));if ui.button("Center").clicked(){self.pan=Vec2::ZERO;}if ui.button("Fit").on_hover_text("Ctrl+0").clicked(){self.fit_pending=true;}if ui.button("100%").clicked(){self.zoom=1.;self.pan=Vec2::ZERO;}ui.separator();ui.label(&self.status);ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{ui.label(RichText::new(&self.perf.shown).small().color(Color32::GRAY)).on_hover_text("CPU timings only; not GPU frame time or input-to-photon latency");});});});egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(ctx,|ui|self.canvas(ui));}
  if let Some(action)=self.confirm{egui::Modal::new(egui::Id::new("forge-confirm")).show(ctx,|ui|{ui.heading(if action=="delete"{"Delete selected layer?"}else{"Unsaved artwork"});ui.label(if action=="delete"{"Delete the selected layer? Stroke history will be cleared."}else{"Save your current artwork before continuing?"});ui.horizontal(|ui|{if action!="delete"&&ui.button("Save").clicked(){if self.save(false){self.confirm=None;if action=="close"{self.close_gate.resolve(true);ctx.send_viewport_cmd(egui::ViewportCommand::Close)}else{self.perform(action)}}}if ui.button(if action=="delete"{"Delete"}else{"Discard"}).clicked(){self.confirm=None;if action=="delete"{self.doc.delete_layer();}else if action=="close"{self.close_gate.resolve(true);ctx.send_viewport_cmd(egui::ViewportCommand::Close)}else{self.perform(action);}}if ui.button("Cancel").clicked()||ctx.input(|i|i.key_pressed(egui::Key::Escape)){self.close_gate.resolve(false);self.confirm=None;}});});}
  self.perf.end(frame_started);
