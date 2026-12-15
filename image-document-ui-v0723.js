@@ -3,7 +3,11 @@
  const d=root.document,H=root.MangoImageDocumentV0723,C=root.MangoImageDocumentCoreV0723;if(!d?.body.classList.contains('studio-image')||!H||!C)return;
  const by=id=>d.getElementById(id),el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
  const action=(id,text,fn)=>{const b=el('button','ci-action-v0720',text);if(id)b.id=id;b.type='button';b.addEventListener('click',fn);return b;};
- let name='Untitled image',session=null,working=false,returnFocus=null;
+ let name='Untitled image',session=null,working=false,returnFocus=null,desktopSaved=null;
+ const desktop=!!root.MangoDesktopHost&&!d.body.classList.contains('art-animation-workspace');
+ function desktopCheckpoint(){if(desktop&&H.state().ready)desktopSaved=H.state().stamp;}
+ function desktopDirty(){const s=H.state();return desktop&&s.hasDocument&&(desktopSaved===null||s.stamp!==desktopSaved||working||!s.ready);}
+ if(desktop){root.addEventListener('beforeunload',e=>{if(desktopDirty()){e.preventDefault();e.returnValue='';}});root.MangoDesktopArtClose=Object.freeze({dirty:desktopDirty,checkpoint:desktopCheckpoint});}
  const dialog=el('dialog','md-dialog-v0723');dialog.id='md-dialog-v0723';dialog.setAttribute('aria-labelledby','md-title-v0723');
  const header=el('header'),title=el('strong','','IMAGE DOCUMENT');title.id='md-title-v0723';const close=action('md-close-v0723','Close ×',()=>{if(!working)dialog.close();});header.append(title,close);
  const body=el('div','md-body-v0723'),note=el('p','md-warning-v0723','Editable projects contain the original screenshot and imported image pixels, including pixels covered by editable redactions or masks. Keep project files private. Use ordinary flattened export for sharing and inspect it before distribution.');
@@ -30,10 +34,10 @@
     status.textContent='Encoding embedded assets…';await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     const n=nameInput.value.trim(),p=H.save(active.stamp,n),blob=new Blob([JSON.stringify(p)],{type:'application/json'});
     if(blob.size>C.MAX_FILE)throw Error('Encoded project exceeds 96 MiB.');
-    download(blob,n.replace(/[^a-zA-Z0-9 _.-]/g,'_').slice(0,100)+'.mangoimage');name=n;root.MangoArtDocumentWorkspace?.refresh();status.textContent='Saved editable project locally.';
+    download(blob,n.replace(/[^a-zA-Z0-9 _.-]/g,'_').slice(0,100)+'.mangoimage');name=n;desktopCheckpoint();root.MangoArtDocumentWorkspace?.refresh();status.textContent='Saved editable project locally.';
    }else{
     const file=fileInput.files[0];if(!file||file.size<2||file.size>C.MAX_FILE)throw Error('Project file must be under 96 MiB.');
-    status.textContent='Validating and decoding project…';const p=JSON.parse(await file.text()),result=await H.open(p,active.stamp);name=result.name;root.MangoArtDocumentWorkspace?.refresh();status.textContent='Opened '+result.layers+' editable layers.';working=false;dialog.close();
+    status.textContent='Validating and decoding project…';const p=JSON.parse(await file.text()),result=await H.open(p,active.stamp);name=result.name;desktopCheckpoint();root.MangoArtDocumentWorkspace?.refresh();status.textContent='Opened '+result.layers+' editable layers.';working=false;dialog.close();
    }
   }catch(e){status.textContent=String(e.message||e);}
   finally{working=false;sync();refresh();}

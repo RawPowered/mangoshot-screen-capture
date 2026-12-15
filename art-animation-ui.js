@@ -228,7 +228,9 @@ root.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||!scene
  if(cmd){consume();if(!e.repeat||cmd.repeat)cmd.run();return;}
  if((!scene.currentId||activeTrack().locked||posePreview)&&!e.target.closest?.('#art-animation-timeline')&&!['Tab','Shift','Control','Alt','Meta'].includes(e.key)){const id=root.MangoShortcutCoreV0617?.resolve(root.MangoShortcutsV0617?.keys(),e);if(!['commandPalette','showShortcuts'].includes(id))consume();}
 },true);
-root.addEventListener('beforeunload',e=>{if(scene&&(dirty||lastStamp!==H.state().stamp)){e.preventDefault();e.returnValue='';}});
+function closeDirty(){return !!scene&&(dirty||lastStamp!==H.state().stamp||busy||playing||recoveryBusy||!H.state().ready);}
+root.addEventListener('beforeunload',e=>{if(scene&&(dirty||lastStamp!==H.state().stamp||root.MangoDesktopHost&&closeDirty())){e.preventDefault();e.returnValue='';}});
+if(root.MangoDesktopHost)root.MangoDesktopAnimationClose=Object.freeze({dirty:closeDirty});
 for(const event of ['pointerup','change','click','keydown'])d.addEventListener(event,refresh,true);new MutationObserver(refresh).observe(d.body,{attributes:true,attributeFilter:['class']});
 function init(){if(scene)return;const s=H.state();if(!by('art-startup').hidden){if(!by('art-startup-retry').hidden)return;root.requestAnimationFrame(init);return;}if(!s.ready){message(s.reason||'Animation artwork is unavailable. Reload the workspace.');return;}try{const data=H.capture('Drawing 1');setScene(T.create(s.width,s.height,24,'Untitled scene',{id:uuid(),name:'Drawing 1',hold:1,...data}));lastStamp=s.stamp;dirty=false;message('Frame-by-frame workspace ready');refresh();root.dispatchEvent(new Event('resize'));}catch(e){message(e.message);}}
 /* v0.9.44 — canvas-first animation workspace. Existing controls retain their handlers. */
