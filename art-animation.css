@@ -56,3 +56,13 @@ body.anim-locked-track #canvas-wrap{cursor:not-allowed}
 #anim-link-panel[hidden]{display:none!important}#anim-link-panel{padding:3px 5px;background:var(--carbon-panel-alt,#20262c);border:1px solid var(--carbon-line,#46515b);border-radius:4px}#anim-link-library{max-width:230px;font-size:11px}#anim-link-info{white-space:nowrap;color:var(--carbon-secondary,#a9b4bf)}#art-animation-timeline .anim-linked-exposure{border-color:#7bb8d9;box-shadow:inset 0 -2px #7bb8d9}
 
 #anim-transform-panel[hidden]{display:none!important}#anim-transform-panel{background:var(--carbon-panel-alt,#20262c);border:1px solid var(--carbon-line,#46515b);border-radius:4px;padding:3px 5px}#anim-transform-info{white-space:nowrap;color:var(--carbon-secondary,#a9b4bf)}.anim-transform-marker{position:absolute;top:1px;width:7px;height:7px;background:#f4b75e;transform:translateX(-50%) rotate(45deg);pointer-events:none;z-index:3}body.anim-pose-preview .image-resize-handle,body.anim-pose-preview #ts-selection-overlay-v0711{visibility:hidden}#anim-transform-preview[aria-pressed=true]{color:#f4b75e;border-color:#f4b75e}
+
+#anim-motion-overlay[hidden]{display:none!important}#anim-motion-overlay{position:fixed;z-index:101;pointer-events:none;overflow:hidden}
+.anim-motion-bounds{fill:none;stroke:#f4b75e;stroke-width:1.4;stroke-dasharray:5 3;pointer-events:none}
+.anim-motion-handle{fill:#283541;stroke:#f4b75e;stroke-width:2;pointer-events:all;cursor:grab;touch-action:none}
+.anim-motion-pivot{fill:#f4b75e;stroke:#17212a;cursor:crosshair}.anim-motion-scale{cursor:nwse-resize}.anim-motion-rotate{cursor:alias}
+#art-animation-timeline .anim-transform-marker{pointer-events:auto;cursor:ew-resize;touch-action:none;z-index:7;width:9px;height:9px}
+#anim-curve-details{flex:none;min-width:120px;color:var(--carbon-secondary,#a9b4bf)}#anim-curve-details[open]{width:260px}#anim-curve-details summary{cursor:pointer}
+#anim-curve-graph{width:240px;height:124px;display:block;touch-action:none;background:#151c22;border:1px solid #46515b;border-radius:4px}
+.anim-graph-grid{fill:none;stroke:#46515b;stroke-width:1}.anim-graph-line{fill:none;stroke:#a4d85f;stroke-width:2}.anim-graph-guide{fill:none;stroke:#718fa7;stroke-dasharray:3 2}.anim-graph-handle{fill:#f4b75e;stroke:#20262c;stroke-width:2;cursor:grab}
+.anim-curve-values{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}

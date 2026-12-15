@@ -9,12 +9,18 @@ function timing(t,duration=MAX_FRAMES){return t.cels.map((c,index)=>({id:c.id,in
 const end=t=>t.cels.at(-1).start+t.cels.at(-1).hold-1,total=s=>Math.max(s.duration,...s.tracks.map(t=>Math.max(end(t),t.keys?.at(-1)?.frame||1))),at=(t,f)=>timing(t).find(r=>f>=r.start&&f<=r.end)||null;
 const range=s=>timing(active(s),total(s)).find(r=>s.frame>=r.start&&s.frame<=r.end)||null;
 const MAX_KEYS=240;
+const CURVES=Object.freeze({ease:[.25,.1,.25,1],in:[.42,0,1,1],out:[0,0,.58,1],inout:[.42,0,.58,1]});
+function curve(v){if(!Array.isArray(v)||v.length!==4||v.some(x=>!Number.isFinite(x)||x<0||x>1))throw Error('Bézier control coordinates must be between 0 and 1.');return v.slice();}
+function bezier(q,v){const [x1,y1,x2,y2]=curve(v);if(q<=0)return 0;if(q>=1)return 1;const b=(t,a,c)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*c+t*t*t;let lo=0,hi=1;
+ for(let i=0;i<26;i++){const m=(lo+hi)/2;if(b(m,x1,x2)<q)lo=m;else hi=m;}return b((lo+hi)/2,y1,y2);}
+function pivotMove(p,px,py,w,h){const m=matrix(p,w,h),dx=(px-p.px)*w,dy=(py-p.py)*h;return pose({...p,px,py,x:p.x+(m[0]-1)*dx+m[2]*dy,y:p.y+m[1]*dx+(m[3]-1)*dy});}
+function point(m,x,y){return {x:m[0]*x+m[2]*y+m[4],y:m[1]*x+m[3]*y+m[5]};}
 const identity=()=>({x:0,y:0,rotation:0,sx:1,sy:1,px:.5,py:.5,opacity:1});
 function pose(value){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid pose.');const v={...identity(),...value},limits={x:16384,y:16384,rotation:36000,sx:64,sy:64,px:4,py:4,opacity:1};
  for(const k of Object.keys(v))if(!Object.hasOwn(limits,k)||!Number.isFinite(v[k])||Math.abs(v[k])>limits[k])throw Error('Invalid transform '+k);
  if(v.sx<.01||v.sy<.01||v.opacity<0)throw Error('Scale must be positive and opacity nonnegative.');return v;}
-function validateKeys(raw){if(!Array.isArray(raw)||raw.length>MAX_KEYS)throw Error('Invalid transform key list.');let prev=0;return raw.map(k=>{if(!k||Object.keys(k).some(x=>!['frame','pose','ease'].includes(x))||!integer(k.frame,1,MAX_FRAMES)||k.frame<=prev||!['linear','step','smooth'].includes(k.ease))throw Error('Invalid transform key.');prev=k.frame;return {frame:k.frame,pose:pose(k.pose),ease:k.ease};});}
-function sample(t,frame){const a=t.keys||[];if(!a.length)return identity();if(frame<=a[0].frame)return {...a[0].pose};if(frame>=a.at(-1).frame)return {...a.at(-1).pose};let j=1;while(a[j].frame<frame)j++;const l=a[j-1],r=a[j];if(frame===r.frame)return {...r.pose};let q=(frame-l.frame)/(r.frame-l.frame);if(l.ease==='step')q=0;else if(l.ease==='smooth')q=q*q*(3-2*q);return Object.fromEntries(Object.keys(identity()).map(k=>[k,l.pose[k]+(r.pose[k]-l.pose[k])*q]));}
+function validateKeys(raw){if(!Array.isArray(raw)||raw.length>MAX_KEYS)throw Error('Invalid transform key list.');let prev=0;return raw.map(k=>{if(!k||Object.keys(k).some(x=>!['frame','pose','ease','curve'].includes(x))||!integer(k.frame,1,MAX_FRAMES)||k.frame<=prev||!['linear','step','smooth','cubic'].includes(k.ease))throw Error('Invalid transform key.');prev=k.frame;if(k.ease!=='cubic'&&Object.hasOwn(k,'curve'))throw Error('Unexpected curve.');return {frame:k.frame,pose:pose(k.pose),ease:k.ease,...(k.ease==='cubic'?{curve:curve(k.curve)}:{})};});}
+function sample(t,frame){const a=t.keys||[];if(!a.length)return identity();if(frame<=a[0].frame)return {...a[0].pose};if(frame>=a.at(-1).frame)return {...a.at(-1).pose};let j=1;while(a[j].frame<frame)j++;const l=a[j-1],r=a[j];if(frame===r.frame)return {...r.pose};let q=(frame-l.frame)/(r.frame-l.frame);if(l.ease==='step')q=0;else if(l.ease==='smooth')q=q*q*(3-2*q);else if(l.ease==='cubic')q=bezier(q,l.curve);return Object.fromEntries(Object.keys(identity()).map(k=>[k,l.pose[k]+(r.pose[k]-l.pose[k])*q]));}
 function matrix(p,w,h){p=pose(p);const r=p.rotation*Math.PI/180,c=Math.cos(r),s=Math.sin(r),a=c*p.sx,b=s*p.sx,d=c*p.sy,z=-s*p.sy,x=p.px*w,y=p.py*h;return [a,b,z,d,p.x+x-a*x-z*y,p.y+y-b*x-d*y].map(v=>v===0?0:v);}
 function composite(s,f){return s.tracks.filter(t=>t.visible).map(t=>{const r=at(t,f);return r?{trackId:t.id,cel:t.cels[r.index],pose:sample(t,f)}:null;}).filter(Boolean);}
 function library(t){const map=new Map();for(const c of t.cels){const v=map.get(c.drawingId);if(v)v.uses++;else map.set(c.drawingId,{id:c.drawingId,name:c.name,preview:c.preview,uses:1,sourceId:c.id});}return [...map.values()];}
@@ -25,7 +31,7 @@ function serialize(s){
   else{const row={id:c.drawingId,trackId:t.id,art,preview};seen.set(c.drawingId,row);drawings.push(row);}
   return meta;
  })}));
- return {...s,version:6,tracks,drawings};
+ return {...s,version:7,tracks,drawings};
 }
 function ordered(t){const cels=t.cels.slice().sort((a,b)=>a.start-b.start);return {...t,start:cels[0].start,cels};}
 function guard(s,serialized=true){if(s.tracks.length<1||s.tracks.length>MAX_TRACKS||count(s)>MAX_CELS||!integer(s.duration,1,MAX_FRAMES)||!integer(s.frame,1,MAX_FRAMES))throw Error('Scene limit: 8 tracks, 120 drawings, 3600 frames.');
@@ -36,10 +42,10 @@ function choose(s,trackId,frame){const t=s.tracks.find(x=>x.id===trackId);if(!t|
 function seek(s,frame){return choose(s,s.activeTrackId,frame);}
 function strip(c){const {start,drawingId,...v}=c;return v;}
 function legacy(s,t){return {format:'MangoShotAnimation',version:1,name:s.name,width:s.width,height:s.height,fps:s.fps,loop:s.loop,currentId:t.cels.some(c=>c.id===s.currentId)?s.currentId:t.cels[0].id,onion:s.onion,cels:t.cels.map(strip)};}
-function migrate(v){const cels=v.cels.map((c,i)=>({...c,drawingId:c.id,start:C.timing(v.cels)[i].start}));return {format:'MangoShotAnimation',version:6,name:v.name,width:v.width,height:v.height,fps:v.fps,loop:v.loop,onion:v.onion,activeTrackId:'track-1',currentId:v.currentId,frame:cels.find(c=>c.id===v.currentId).start,duration:1,tracks:[{id:'track-1',name:'Drawing',start:1,visible:true,mode:'drawing',locked:false,group:'',keys:[],cels}]};}
+function migrate(v){const cels=v.cels.map((c,i)=>({...c,drawingId:c.id,start:C.timing(v.cels)[i].start}));return {format:'MangoShotAnimation',version:7,name:v.name,width:v.width,height:v.height,fps:v.fps,loop:v.loop,onion:v.onion,activeTrackId:'track-1',currentId:v.currentId,frame:cels.find(c=>c.id===v.currentId).start,duration:1,tracks:[{id:'track-1',name:'Drawing',start:1,visible:true,mode:'drawing',locked:false,group:'',keys:[],cels}]};}
 function create(w,h,fps,title,cel){return migrate(C.create(w,h,fps,title,cel));}
 function check(raw,validateArt=x=>x,validatePreview=()=>{}){
- if(raw?.version===5||raw?.version===6){
+ if([5,6,7].includes(raw?.version)){
   const keys=['format','version','name','width','height','fps','loop','onion','activeTrackId','currentId','frame','duration','tracks','drawings'];
   if(raw.format!=='MangoShotAnimation'||Object.keys(raw).some(k=>!keys.includes(k))||!Array.isArray(raw.drawings)||raw.drawings.length<1||raw.drawings.length>MAX_CELS||!Array.isArray(raw.tracks)||raw.tracks.length<1||raw.tracks.length>MAX_TRACKS)throw Error('Invalid linked scene.');
   C.budget(raw);C.dimensions(raw.width,raw.height);
@@ -50,15 +56,16 @@ function check(raw,validateArt=x=>x,validatePreview=()=>{}){
    settings=v;assets.set(a.id,{trackId:a.trackId,art:v.cels[0].art,preview:v.cels[0].preview});
   }
   const tracks=raw.tracks.map(t=>{
-   if(!t||Object.keys(t).some(k=>!['id','name','start','visible','mode','locked','group','cels',...(raw.version===6?['keys']:[])].includes(k))||!id(t.id)||tids.has(t.id)||typeof t.visible!=='boolean'||!Array.isArray(t.cels)||!t.cels.length||t.cels.length>MAX_CELS)throw Error('Invalid linked track.');
+   if(!t||Object.keys(t).some(k=>!['id','name','start','visible','mode','locked','group','cels',...(raw.version>=6?['keys']:[])].includes(k))||!id(t.id)||tids.has(t.id)||typeof t.visible!=='boolean'||!Array.isArray(t.cels)||!t.cels.length||t.cels.length>MAX_CELS)throw Error('Invalid linked track.');
    tids.add(t.id);const cels=t.cels.map(c=>{
     if(!c||Object.keys(c).some(k=>!['id','name','hold','start','drawingId'].includes(k))||!id(c.id)||cids.has(c.id)||!id(c.drawingId))throw Error('Invalid linked exposure.');
     const a=assets.get(c.drawingId);if(!a||a.trackId!==t.id)throw Error('Missing or cross-track drawing reference.');cids.add(c.id);used.add(c.drawingId);
     return {id:c.id,name:name(c.name),hold:c.hold,start:c.start,drawingId:c.drawingId,art:a.art,preview:a.preview};
-   });return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:t.mode,locked:t.locked,group:t.group,keys:raw.version===6?validateKeys(t.keys):[],cels};
+   });return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:t.mode,locked:t.locked,group:t.group,keys:raw.version>=6?validateKeys(t.keys):[],cels};
   });
   if(used.size!==assets.size)throw Error('Unreferenced drawing asset.');
-  const s=guard({format:'MangoShotAnimation',version:6,name:settings.name,width:settings.width,height:settings.height,fps:settings.fps,loop:settings.loop,onion:settings.onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.duration,tracks});
+  if(raw.version===6&&tracks.some(t=>t.keys.some(k=>k.ease==='cubic')))throw Error('Cubic keys require scene v7.');
+  const s=guard({format:'MangoShotAnimation',version:7,name:settings.name,width:settings.width,height:settings.height,fps:settings.fps,loop:settings.loop,onion:settings.onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.duration,tracks});
   const t=active(s);if(!t||!t.visible||(at(t,s.frame)?.id??null)!==s.currentId)throw Error('Invalid active track or exposure.');return s;
  }
 
@@ -71,7 +78,7 @@ function check(raw,validateArt=x=>x,validatePreview=()=>{}){
   const v=C.check(legacy(raw,t),validateArt,validatePreview);onion=v.onion;
   const times=C.timing(v.cels),cels=v.cels.map((c,i)=>{if(cids.has(c.id))throw Error('Duplicate drawing ID across tracks.');cids.add(c.id);return {...c,drawingId:c.id,start:raw.version===2?t.start+times[i].start-1:t.cels[i].start};});
   return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:raw.version===4?t.mode:'drawing',locked:raw.version===4?t.locked:false,group:raw.version===4?t.group:'',keys:[],cels};});
- const s=guard({format:'MangoShotAnimation',version:6,name:name(raw.name),width:raw.width,height:raw.height,fps:raw.fps,loop:raw.loop,onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.version===2?1:raw.duration,tracks});
+ const s=guard({format:'MangoShotAnimation',version:7,name:name(raw.name),width:raw.width,height:raw.height,fps:raw.fps,loop:raw.loop,onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.version===2?1:raw.duration,tracks});
  const t=active(s),r=t&&at(t,s.frame);if(!t||!t.visible||(r?.id??null)!==s.currentId||(raw.version===2&&!r))throw Error('Invalid active track or exposure.');return s;
 }
 function edit(s,op,a={}){
@@ -85,8 +92,9 @@ function edit(s,op,a={}){
  if(op==='trackLock'){const j=n.tracks.findIndex(x=>x.id===(a.id??t.id));if(j<0||typeof a.locked!=='boolean')throw Error('Invalid lock state.');if(n.tracks[j].locked===a.locked)return s;n.tracks[j]={...n.tracks[j],locked:a.locked};return finish();}
  if(op==='trackGroup'){if(typeof a.group!=='string'||a.group.length>80)throw Error('Group name must be at most 80 characters.');n.tracks[i]={...t,group:a.group.trim()};return finish();}
  if(op==='trackDuplicate'){if(!id(a.id)||s.tracks.some(x=>x.id===a.id)||!Array.isArray(a.ids)||a.ids.length!==t.cels.length||new Set(a.ids).size!==a.ids.length||!a.ids.every(unique))throw Error('Invalid duplicate IDs.');const copy={...t,id:a.id,name:t.name.slice(0,110)+' copy',locked:false,cels:t.cels.map((c,j)=>({...c,id:a.ids[j],drawingId:a.ids[t.cels.findIndex(q=>q.drawingId===c.drawingId)]}))};n.tracks.splice(i+1,0,copy);return finish(s.frame,copy.id);}
- if(t.locked&&['trackDelete','trackStart','trackMode','insert','linkInsert','substitute','independent','relocate','resize','replace','split','delete','hold','move','rename','transformSet','transformDelete','transformClear'].includes(op))throw Error('Unlock the track before changing its artwork or timing.');
- if(op==='transformSet'){const frame=a.frame??s.frame;if(!integer(frame,1,MAX_FRAMES))throw Error('Invalid keyframe.');const v={frame,pose:pose(a.pose),ease:a.ease??'linear'};n.tracks[i]={...t,keys:validateKeys([...t.keys.filter(k=>k.frame!==frame),v].sort((a,b)=>a.frame-b.frame))};return finish();}
+ if(t.locked&&['trackDelete','trackStart','trackMode','insert','linkInsert','substitute','independent','relocate','resize','replace','split','delete','hold','move','rename','transformSet','transformDelete','transformClear','transformMove'].includes(op))throw Error('Unlock the track before changing its artwork or timing.');
+ if(op==='transformSet'){const frame=a.frame??s.frame;if(!integer(frame,1,MAX_FRAMES))throw Error('Invalid keyframe.');const v={frame,pose:pose(a.pose),ease:a.ease??'linear',...(a.ease==='cubic'?{curve:curve(a.curve)}:{})};n.tracks[i]={...t,keys:validateKeys([...t.keys.filter(k=>k.frame!==frame),v].sort((a,b)=>a.frame-b.frame))};return finish();}
+ if(op==='transformMove'){if(!integer(a.from,1,MAX_FRAMES)||!integer(a.to,1,MAX_FRAMES))throw Error('Invalid keyframe destination.');const k=t.keys.find(k=>k.frame===a.from);if(!k)throw Error('Keyframe not found.');if(a.from===a.to)return s;if(t.keys.some(k=>k.frame===a.to))throw Error('Destination already contains a motion key.');n.tracks[i]={...t,keys:validateKeys(t.keys.map(x=>x===k?{...k,frame:a.to}:x).sort((a,b)=>a.frame-b.frame))};return finish(a.to);}
  if(op==='transformDelete'){if(!t.keys.some(k=>k.frame===s.frame))return s;n.tracks[i]={...t,keys:t.keys.filter(k=>k.frame!==s.frame)};return finish();}
  if(op==='transformClear'){if(!t.keys.length)return s;n.tracks[i]={...t,keys:[]};return finish();}
  if(op==='trackMode'){if(!['drawing','static'].includes(a.mode))throw Error('Unknown track type.');if(a.mode===t.mode)return s;if(t.cels.length!==1)throw Error('Only a single-drawing track can become static.');n.duration=Math.max(n.duration,total(s));n.tracks[i]={...t,mode:a.mode,start:1,cels:[{...t.cels[0],start:1,hold:1}]};return finish(a.mode==='static'?s.frame:1);}
@@ -166,5 +174,5 @@ function onionOutline(rgba,w,h,rgb,radius=1){
   const edge=a-m;if(edge){out[i]=rgb[0];out[i+1]=rgb[1];out[i+2]=rgb[2];out[i+3]=edge;}}
  return out;
 }
-root.MangoArtAnimationTracks=Object.freeze({MAX_KEYS,identity,pose,validateKeys,sample,matrix,library,serialize,ONION_MAX,ONION_PINS,onionPreferences,onionPlan,onionAlpha,onionOutline,MAX_TRACKS,MAX_CELS,MAX_FRAMES,active,count,timing,end,total,at,range,composite,create,check,edit,seek,choose});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationTracks;
+root.MangoArtAnimationTracks=Object.freeze({MAX_KEYS,CURVES,curve,bezier,pivotMove,point,identity,pose,validateKeys,sample,matrix,library,serialize,ONION_MAX,ONION_PINS,onionPreferences,onionPlan,onionAlpha,onionOutline,MAX_TRACKS,MAX_CELS,MAX_FRAMES,active,count,timing,end,total,at,range,composite,create,check,edit,seek,choose});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationTracks;
 })(globalThis);
