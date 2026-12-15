@@ -10,7 +10,7 @@ The current Forge Next native derivative uses the pinned PhotoCraft engine and i
 | Photography | photography | Properties/Adjustments, Navigator/Histogram, Layers | Color/Swatches, History/Actions | Retouch, tonal/color adjustment and nondestructive editing |
 | Vector / Graphic Design | graphicAndWeb | Color, Properties/Shapes, Layers | Character/Paragraph; Paths in layer group | Editable vector shape and path layers; not a full independent Illustrator document engine |
 | Pixel Art | pixelArt | Color, Navigator, Layers | Channels/Paths, Swatches | Pixel-focused work; independent snap, grid and pixel brush behavior require qualification |
-| Animation / Motion | motion | Color, Brushes, Layers | Properties; timeline below canvas | Existing native timeline workspace; frame-by-frame onion skin and exposure-sheet workflow still outstanding |
+| Animation / Motion | motion | Color, Brushes, Layers | Properties; timeline below canvas | Existing native timeline with P11 drawing-layer/frame controls and 12/24 fps setup; onion skin and exposure-sheet workflow still outstanding |
 
 Names before the slash are product interface intent, not new runtime IDs. The P10 workspace indicator displays the current layout name next to the existing workspace selector in the options bar; Graphic and Web is displayed as Graphic Design. Home links and Window > Workspace remain the same command routes. The currently selected built-in or custom workspace is remembered by the existing preference system.
 
@@ -21,7 +21,10 @@ Names before the slash are product interface intent, not new runtime IDs. The P1
 - An interface name does not imply missing capabilities are implemented. No dead buttons or simulated editor behavior.
 
 ## Next implementation boundaries
-Painting and tablet hardware qualification remain release blockers. Extend MangoArtStack and unify native color and swatch operations through the existing command registry. Vector work must improve editable path workflows and independently verify repeated stroke-width behavior. Animation needs actual drawing-frame storage, exposure and timing, playback, onion skin compositing, persistence, undo and export before it can be called an animation studio; the Motion layout is its interface starting point only. Browser capture and video/Clip Studio are separate workflows, preserved on the browser track; a native port has not been authorized in this pass.
+Painting and tablet hardware qualification remain release blockers. Extend MangoArtStack and unify native color and swatch operations through the existing command registry. Vector work must improve editable path workflows and independently verify repeated stroke-width behavior. Animation now reuses native drawing-frame storage, playback and native document persistence through P11 controls; these paths need interactive qualification. Exposure timing, onion skin compositing, advanced timing and export qualification remain open before it can be called a finished animation studio. Browser capture and video/Clip Studio are separate workflows, preserved on the browser track; a native port has not been authorized in this pass.
 
 ## Acceptance
 Verify all six workspace selectors, resets, narrow/high-DPI display layout, saved custom workspace restoration, no document mutations on layout switch, normal shortcuts, brush/shape picker access, and timeline visibility only in the Motion default. Compare the actual workflows with the browser reference and established Adobe/Toon Boom expectations. P10 is source-level interface preparation; the owner reported the prior recovered preview looking better, but P10 native compilation and interaction remain pending.
+
+## P11 shared color and animation controls
+All interfaces share the native Swatches panel, with explicit Add Artist Palettes installing 48 named colors in six groups without replacing existing names. Motion exposes real native drawing-layer operations and clickable track scrubbing; frame editing is gated to valid active blank-source layers and stopped playback. This is source-level implementation pending compilation and interaction verification.
