@@ -65,9 +65,19 @@ let saved_wintab = app.session.prefs().tools.tablet_input == photocraft_engine::
  foreach ($edit in $edits) {
   $relative=$edit.Path
   $path=Join-Path $source $relative
-  $lines=@(git -c core.quotepath=false show "HEAD:$relative")
-  if ($LASTEXITCODE -ne 0) { throw "Cannot read pinned source: $relative" }
-  $base=($lines -join $lf)+$lf
+  $psi=New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName=(Get-Command git -CommandType Application).Source
+  $psi.Arguments="show HEAD:$relative"
+  $psi.WorkingDirectory=$source
+  $psi.UseShellExecute=$false
+  $psi.RedirectStandardOutput=$true
+  $psi.StandardOutputEncoding=$encoding
+  $proc=[System.Diagnostics.Process]::Start($psi)
+  try {
+   $base=$proc.StandardOutput.ReadToEnd().Replace($crlf,$lf)
+   $proc.WaitForExit()
+   if ($proc.ExitCode -ne 0) { throw "Cannot read pinned source: $relative" }
+  } finally { $proc.Dispose() }
   $actual=[IO.File]::ReadAllText($path).Replace($crlf,$lf)
   $old=$edit.Old
   $new=$edit.New.Replace($crlf,$lf).TrimEnd([char]10)
