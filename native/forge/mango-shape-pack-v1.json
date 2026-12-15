@@ -1,0 +1,146 @@
+[
+  {
+    "id": "mangoshot.artist.v1.slim-right-arrow",
+    "name": "Mango Slim Right Arrow",
+    "group": "Mango Direction",
+    "path": "M 0 44 L 73 44 73 24 100 50 73 76 73 56 0 56 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.slim-left-arrow",
+    "name": "Mango Slim Left Arrow",
+    "group": "Mango Direction",
+    "path": "M 100 44 L 27 44 27 24 0 50 27 76 27 56 100 56 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.slim-up-arrow",
+    "name": "Mango Slim Up Arrow",
+    "group": "Mango Direction",
+    "path": "M 44 100 L 44 27 24 27 50 0 76 27 56 27 56 100 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.slim-down-arrow",
+    "name": "Mango Slim Down Arrow",
+    "group": "Mango Direction",
+    "path": "M 44 0 L 44 73 24 73 50 100 76 73 56 73 56 0 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.diagonal-arrow",
+    "name": "Mango Diagonal Arrow",
+    "group": "Mango Direction",
+    "path": "M 5 83 L 68 20 48 20 48 6 94 6 94 52 80 52 80 32 17 95 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.elbow-arrow",
+    "name": "Mango Elbow Arrow",
+    "group": "Mango Direction",
+    "path": "M 5 8 L 19 8 19 64 72 64 72 44 100 71 72 98 72 78 5 78 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.exchange-arrows",
+    "name": "Mango Exchange Arrows",
+    "group": "Mango Direction",
+    "path": "M 0 30 L 70 30 70 12 100 38 70 64 70 46 0 46 Z M 100 70 L 30 70 30 52 0 78 30 104 30 86 100 86 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.chevron-pair",
+    "name": "Mango Chevron Pair",
+    "group": "Mango Direction",
+    "path": "M 2 10 L 20 10 53 50 20 90 2 90 35 50 Z M 47 10 L 65 10 98 50 65 90 47 90 80 50 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.crop-corners",
+    "name": "Mango Crop Corners",
+    "group": "Mango Layout",
+    "path": "M 0 0 L 34 0 34 9 9 9 9 34 0 34 Z M 66 0 L 100 0 100 34 91 34 91 9 66 9 Z M 100 66 L 100 100 66 100 66 91 91 91 91 66 Z M 34 100 L 0 100 0 66 9 66 9 91 34 91 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.rounded-frame",
+    "name": "Mango Rounded Frame",
+    "group": "Mango Layout",
+    "path": "M 15 0 L 85 0 Q 100 0 100 15 L 100 85 Q 100 100 85 100 L 15 100 Q 0 100 0 85 L 0 15 Q 0 0 15 0 Z ! M 18 9 L 82 9 Q 91 9 91 18 L 91 82 Q 91 91 82 91 L 18 91 Q 9 91 9 82 L 9 18 Q 9 9 18 9 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.wide-capsule",
+    "name": "Mango Wide Capsule",
+    "group": "Mango Layout",
+    "path": "M 20 0 L 80 0 C 91 0 100 9 100 20 C 100 31 91 40 80 40 L 20 40 C 9 40 0 31 0 20 C 0 9 9 0 20 0 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.notched-tag",
+    "name": "Mango Notched Tag",
+    "group": "Mango Layout",
+    "path": "M 0 12 L 65 12 100 50 65 88 0 88 Z ! O 76 50 6"
+  },
+  {
+    "id": "mangoshot.artist.v1.bookmark",
+    "name": "Mango Bookmark",
+    "group": "Mango Layout",
+    "path": "M 20 0 L 80 0 80 100 50 80 20 100 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.ribbon-banner",
+    "name": "Mango Ribbon Banner",
+    "group": "Mango Layout",
+    "path": "M 20 15 L 80 15 80 85 20 85 Z M 0 28 L 15 28 15 90 0 90 9 59 Z M 85 28 L 100 28 91 59 100 90 85 90 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.comic-caption",
+    "name": "Mango Comic Caption",
+    "group": "Mango Illustration",
+    "path": "M 10 8 L 90 8 Q 100 8 100 18 L 100 70 Q 100 80 90 80 L 42 80 20 100 24 80 10 80 Q 0 80 0 70 L 0 18 Q 0 8 10 8 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.double-spark",
+    "name": "Mango Double Spark",
+    "group": "Mango Illustration",
+    "path": "M 36 0 Q 40 32 72 36 Q 40 40 36 72 Q 32 40 0 36 Q 32 32 36 0 Z M 80 60 Q 83 77 100 80 Q 83 83 80 100 Q 77 83 60 80 Q 77 77 80 60 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.pin-drop",
+    "name": "Mango Pin Drop",
+    "group": "Mango Illustration",
+    "path": "M 50 0 C 28 0 12 16 12 38 C 12 60 34 81 50 100 C 66 81 88 60 88 38 C 88 16 72 0 50 0 Z ! O 50 38 14"
+  },
+  {
+    "id": "mangoshot.artist.v1.shield-badge",
+    "name": "Mango Shield Badge",
+    "group": "Mango Illustration",
+    "path": "M 50 0 L 94 15 94 46 C 94 72 75 90 50 100 C 25 90 6 72 6 46 L 6 15 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.leaf-silhouette",
+    "name": "Mango Leaf Silhouette",
+    "group": "Mango Illustration",
+    "path": "M 12 88 C 6 40 45 0 96 4 C 96 55 60 99 12 88 Z ! M 10 87 L 74 22 78 26 14 91 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.water-ripple",
+    "name": "Mango Water Ripple",
+    "group": "Mango Illustration",
+    "path": "O 50 50 48 ! O 50 50 40 O 50 50 28 ! O 50 50 22 O 50 50 8"
+  },
+  {
+    "id": "mangoshot.artist.v1.hexagon",
+    "name": "Mango Hexagon",
+    "group": "Mango Geometry",
+    "path": "M 25 7 L 75 7 100 50 75 93 25 93 0 50 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.octagon",
+    "name": "Mango Octagon",
+    "group": "Mango Geometry",
+    "path": "M 30 0 L 70 0 100 30 100 70 70 100 30 100 0 70 0 30 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.isometric-cube",
+    "name": "Mango Isometric Cube",
+    "group": "Mango Geometry",
+    "path": "M 50 0 L 98 27 98 73 50 100 2 73 2 27 Z ! M 50 10 L 12 32 50 54 88 32 Z ! M 10 42 L 45 63 45 88 10 68 Z ! M 90 42 L 55 63 55 88 90 68 Z"
+  },
+  {
+    "id": "mangoshot.artist.v1.segmented-target",
+    "name": "Mango Segmented Target",
+    "group": "Mango Geometry",
+    "path": "O 50 50 48 ! O 50 50 34 O 50 50 17 ! M 46 0 L 54 0 54 100 46 100 Z ! M 0 46 L 100 46 100 54 0 54 Z"
+  }
+]
