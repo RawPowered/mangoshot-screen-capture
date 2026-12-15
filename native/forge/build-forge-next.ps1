@@ -7,6 +7,7 @@ param(
  [switch]$Qualify,
  [switch]$HoverWheel,
  [switch]$NoBrushPack,
+ [switch]$NoShapePack,
  [switch]$OriginalPenRelease,
  [switch]$NoVsync
 )
@@ -90,6 +91,62 @@ let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services
 '@
   },
   @{
+   Path='apps/photocraft/src/main.rs'
+   Old='app.open_suite(&cc.egui_ctx);'
+   New=@'
+app.open_suite(&cc.egui_ctx);
+            // Install the original MangoShot vector library using the engine's own
+            // registered shape commands. Keep user-renamed and edited presets.
+            if std::env::var_os("MANGO_FORGE_SHAPE_PACK").as_deref() == Some(std::ffi::OsStr::new("1"))
+                && let Some(dir) = services::config_dir()
+            {
+                let marker = dir.join("mango-shape-essentials-v1.installed");
+                if !marker.exists() {
+                    let installed = (|| -> Result<(), String> {
+                        let pack: Vec<serde_json::Value> = serde_json::from_str(include_str!("mango-shape-pack-v1.json"))
+                            .map_err(|e| e.to_string())?;
+                        let existing = app.run("shape.presets.list", serde_json::json!({}))?;
+                        let mut ids = std::collections::BTreeSet::new();
+                        let mut names = std::collections::BTreeSet::new();
+                        for group in existing["groups"].as_array().into_iter().flatten() {
+                            for shape in group["shapes"].as_array().into_iter().flatten() {
+                                if let Some(id) = shape["id"].as_str() {
+                                    ids.insert(id.to_owned());
+                                }
+                                if let Some(name) = shape["name"].as_str() {
+                                    names.insert(name.to_ascii_lowercase());
+                                }
+                            }
+                        }
+                        for shape in existing["shapes"].as_array().into_iter().flatten() {
+                            if let Some(name) = shape["name"].as_str() {
+                                names.insert(name.to_ascii_lowercase());
+                            }
+                        }
+                        for shape in pack {
+                            let id = shape["id"].as_str().ok_or("missing MangoShot shape id")?.to_owned();
+                            let name = shape["name"].as_str().ok_or("missing MangoShot shape name")?.to_ascii_lowercase();
+                            if !ids.contains(&id) && !names.contains(&name) {
+                                app.run("shape.presets.new", shape)?;
+                                ids.insert(id);
+                                names.insert(name);
+                            }
+                        }
+                        Ok(())
+                    })();
+                    match installed {
+                        Ok(()) => {
+                            if let Err(e) = std::fs::write(&marker, b"v1\n") {
+                                log::warn!("MangoShot shape marker: {e}");
+                            }
+                        }
+                        Err(e) => log::warn!("MangoShot shape import: {e}"),
+                    }
+                }
+            }
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -156,13 +213,14 @@ let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services
   if ($variants -cnotcontains $actual) { throw "Refusing to overwrite a local modification: $relative" }
   [IO.File]::WriteAllText($path,$expected,$encoding)
  }
- $packName='mango-brush-pack-v1.pcpresets'
- $packSource=Join-Path $PSScriptRoot $packName
- $packTarget=Join-Path $source "apps\photocraft\src\$packName"
- if (Test-Path -LiteralPath $packTarget) {
-  if ((Get-FileHash -LiteralPath $packSource).Hash -ne (Get-FileHash -LiteralPath $packTarget).Hash) { throw 'Existing brush pack differs; refusing to overwrite.' }
- } else {
-  Copy-Item -LiteralPath $packSource -Destination $packTarget
+ foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json')) {
+  $packSource=Join-Path $PSScriptRoot $packName
+  $packTarget=Join-Path $source "apps\photocraft\src\$packName"
+  if (Test-Path -LiteralPath $packTarget) {
+   if ((Get-FileHash -LiteralPath $packSource).Hash -ne (Get-FileHash -LiteralPath $packTarget).Hash) { throw "Existing pack differs: $packName; refusing to overwrite." }
+  } else {
+   Copy-Item -LiteralPath $packSource -Destination $packTarget
+  }
  }
  Invoke-Checked git @('diff','--check')
  & (Join-Path $PSScriptRoot 'sync-private-state.ps1')
@@ -195,6 +253,7 @@ let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services
   }
   $env:MANGO_FORGE_HOVER_WHEEL=if ($HoverWheel) { '1' } else { '0' }
   $env:MANGO_FORGE_BRUSH_PACK=if ($NoBrushPack) { '0' } else { '1' }
+  $env:MANGO_FORGE_SHAPE_PACK=if ($NoShapePack) { '0' } else { '1' }
   $env:MANGO_FORGE_ORIGINAL_PEN_RELEASE=if ($OriginalPenRelease) { '1' } else { '0' }
   $mode=if ($NoVsync) { 'novsync' } else { 'autovsync' }
   $trace=Join-Path $root ("source-stroke-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.csv')
