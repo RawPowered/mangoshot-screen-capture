@@ -6,9 +6,10 @@
  const core=root.MangoShortcutCoreV0617;
  if(!core)return;
  const image=document.body?.classList?.contains?.('studio-image')===true;
- const studio=image?'image':'clip';
+ const animation=image&&(document.body.classList.contains('art-animation-workspace')||!!root.location&&new URLSearchParams(root.location.search).get('animation')==='1');
+ const studio=animation?'animation':image?'image':'clip';
  const defs=core.definitions[studio],byId=Object.fromEntries(defs.map(d=>[d.id,d]));
- const storageKey='MangoShot.Shortcuts.'+(image?'Image':'Clip')+'.v2';
+ const storageKey='MangoShot.Shortcuts.'+(animation?'Animation':image?'Image':'Clip')+'.v2';
  const element=id=>document.getElementById(id);
  const modal=element(image?'image-shortcuts-dialog':'v062-shortcuts-dialog');
  const palette=element('studio-command-palette');
@@ -23,7 +24,8 @@
    if(saved&&saved.version===2&&saved.studio===studio)source=saved.bindings;
    else if(studio==='clip')source=legacy?.keys?.()||null;
   }catch{}
-  const checked=source?core.migrate(source,studio):null;
+  let checked=source?core.migrate(source,studio):null;
+  if(animation&&!checked?.ok){let inherited={};try{const raw=JSON.parse(root.localStorage?.getItem('MangoShot.Shortcuts.Image.v2')||'null');if(raw?.studio==='image'&&raw.version===2)inherited=core.migrate(raw.bindings,'image').keys||{};}catch{}checked=core.animationProfile(inherited);}
   keys=checked?.ok?checked.keys:{...defaults};
  }
  function persist(){
@@ -42,6 +44,7 @@
  function run(id){
   if(id==='showShortcuts'){open();return true;}
   if(id==='commandPalette'){openPalette();return true;}
+  if(animation&&(id.startsWith('anim')||['newArtwork','saveProject'].includes(id)))return root.MangoArtAnimationUI?.act?.(id)===true;
   if(image)return root.MangoImageActions?.run?.(id)===true;
   const st=root.MangoClipView;
   if(id==='importMedia'){root.MangoMediaDock?.show?.();const b=element('v06-media-input');if(b){b.click();return true;}return false;}
@@ -98,6 +101,7 @@
    if(id&&byId[id])button.title=byId[id].label+(keys[id]?' · '+display(keys[id]):'');
   }
   root.MangoStudioMenusV0617?.refresh?.(keys);
+  root.MangoArtAnimationUI?.refreshKeys?.();
  }
  let list=null,search=null,categoryPicker=null;
  function create(label,tag='div',cls=''){
@@ -155,13 +159,13 @@
   feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
   const footer=create('','div','v0617-shortcut-footer');
   const reset=makeButton('Reset all',()=>{
-   if(typeof root.confirm==='function'&&!root.confirm('Restore all '+(image?'Image Studio':'Clip Studio')+' shortcuts?'))return;
+   if(typeof root.confirm==='function'&&!root.confirm('Restore all '+(animation?'Animation Studio':image?'Image Studio':'Clip Studio')+' shortcuts?'))return;
    keys={...defaults};capturing=null;persist();refresh();paint();paintPalette();banner('Defaults restored.');
   });
   const exportButton=makeButton('Export JSON',()=>{
    const blob=new Blob([JSON.stringify({format:'MangoShot.Shortcuts',version:2,studio,bindings:keys},null,2)],{type:'application/json'});
    const url=URL.createObjectURL(blob),a=document.createElement('a');
-   a.href=url;a.download='MangoShot-'+(image?'Image':'Clip')+'-Shortcuts.json';
+   a.href=url;a.download='MangoShot-'+(animation?'Animation':image?'Image':'Clip')+'-Shortcuts.json';
    document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),15000);
   });
@@ -182,7 +186,7 @@
   });
   importLabel.append(importer);
   footer.append(reset,exportButton,importLabel);
-  if(image){const profiles=create('','div','art-keys-profile');profiles.append(makeButton('Creative / Adobe-inspired',()=>{if(!root.confirm('Replace current Image Studio key bindings with the Creative profile? Export your current profile first if needed.'))return;const r=core.check(core.artProfile(),studio);if(!r.ok){banner(r.reason);return;}keys=r.keys;capturing=null;persist();refresh();paint();paintPalette();banner('Creative profile loaded. Browser-reserved commands use safe alternatives.');}));shell.append(top,profiles,hint,list,feedback,footer);}else shell.append(top,hint,list,feedback,footer);modal.append(shell);
+  if(image){const profiles=create('','div','art-keys-profile');profiles.append(makeButton('Creative / Adobe-inspired',()=>{if(!root.confirm('Replace current editor key bindings with the Creative profile? Export your current profile first if needed.'))return;const r=animation?core.animationProfile(core.artProfile()):core.check(core.artProfile(),studio);if(!r.ok){banner(r.reason);return;}keys=r.keys;capturing=null;persist();refresh();paint();paintPalette();banner('Creative profile loaded. Browser-reserved commands use safe alternatives.');}));shell.append(top,profiles,hint,list,feedback,footer);}else shell.append(top,hint,list,feedback,footer);modal.append(shell);
   modal.querySelector?.('[data-shortcuts-close]')?.addEventListener?.('click',()=>{modal.close?.();capturing=null;});
   modal.addEventListener('close',()=>{capturing=null;paint();});
   paint();
@@ -239,6 +243,7 @@
  }
  function runPalette(id){
   if(id==='commandPalette')return true;
+  if(animation&&(id.startsWith('anim')||['newArtwork','saveProject'].includes(id))){closePalette();if(!run(id)){openPalette();if(paletteFeedback)paletteFeedback.textContent='Animation command unavailable in the current context.';}return true;}
   const ok=run(id);
   if(ok)closePalette();
   else if(paletteFeedback)paletteFeedback.textContent='Unavailable: load media or select a compatible layer, then retry.';
@@ -313,6 +318,7 @@
   if(isOpen(modal))return;
   if(event.target?.closest?.('dialog[open],.v06-menu-pop'))return;
   if(core.eventEditable(event))return;
+  if(image&&(root.MangoBrushWorkbench?.state().open||document.getElementById('art-quick-brush')?.hidden===false))return;
   // Layer rows may retain focus after canvas selection; preserve native
   // button activation with Space/Enter and route other tools as commands.
   const selected=image&&root.MangoImageActions?.state?.().layerSelected===true;

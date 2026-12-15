@@ -430,3 +430,13 @@ body.studio-image.art-clean-shell .ci-layer-dock-v0720 .image-layer-row.is-selec
 body.studio-image.art-clean-shell .ci-layer-dock-v0720 .image-layer-row:hover{background:var(--carbon-hover,#303a42)}
 
 .art-brush-workbench>.art-bw-header{padding:0;min-height:26px;height:auto;border:0;background:none;box-shadow:none}.art-brush-workbench>.art-bw-footer{margin:0;padding:6px 0 0;background:none;box-shadow:none}.art-bw-search select{max-width:150px;flex:0 1 132px}.art-bw-list{flex-grow:0}.art-bw-empty{margin:12px 5px;color:var(--carbon-secondary,#a9b4bf)}
+
+/* Shared canvas-tip feedback, clipped to the visible artwork and canvas viewport. */
+#art-precision-tip{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:85;overflow:hidden}
+#art-precision-tip[hidden]{display:none!important}
+#art-precision-tip path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+#art-precision-tip path:first-child{stroke:#111;stroke-width:3;opacity:.85}
+#art-precision-tip path:nth-child(2){stroke:#fff;stroke-width:1.2}
+#art-precision-tip path:last-child{stroke:#fff;stroke-width:.8;opacity:.8}
+body.studio-image.art-clean-shell.art-brush-ring-active #ink{cursor:none!important}
+#anim-shortcut-dialog footer{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--carbon-panel,#20262c);padding-top:8px}

@@ -143,3 +143,13 @@ assert.ok(legacy.includes('root.MangoShortcutsV0617?.active'),'Legacy shortcut h
 assert.ok(read('editor.js').includes('run:imageCommand'));
 assert.equal(JSON.parse(read('manifest.json')).version,'0.6.18');
 console.log('PASS: shared core, safe browser/typing rules, editable unique bindings, keymap migration, command palette and cross-studio menu wiring');
+
+const anim=core.defaults('animation');assert.equal(core.check(anim,'animation').ok,true);
+assert.equal(core.rebind(anim,'animPlay','B','animation').ok,false);
+assert.equal(core.rebind(anim,'animPlay','Space','animation').ok,false);
+assert.equal(core.rebind(anim,'animPlay','F7','animation').ok,false);
+assert.equal(core.rebind(anim,'animPlay','Alt+Q','animation').ok,true);
+const ap=core.animationProfile(core.artProfile());assert.equal(ap.ok,true);assert.equal(ap.keys.pen,'B');assert.equal(ap.keys.animNewDrawing,'Alt+N');assert.equal(ap.keys.deselect,'');assert.equal(ap.keys.saveProject,'');
+assert.equal(core.resolve(anim,{key:'Enter',code:'Enter',ctrlKey:true},'other'),'animPlay');
+assert.equal(core.resolve(anim,{key:'Enter',code:'Enter',metaKey:true},'mac'),'animPlay');
+console.log('Animation profile migration, scoped conflict rejection and portable playback passed');

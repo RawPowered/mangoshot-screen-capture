@@ -53,9 +53,23 @@
   ['commandPalette','Help','Command search','Ctrl+Alt+K'],
   ['showShortcuts','Help','Keyboard shortcut settings','Shift+/']
  ];
+ const animation=[
+  ['animPlay','Animation playback','Play / stop animation','Ctrl+Enter'],
+  ['animPrevFrame','Animation playback','Previous frame',','],['animNextFrame','Animation playback','Next frame','.'],
+  ['animPrevDrawing','Animation playback','Previous drawing','Shift+,'],['animNextDrawing','Animation playback','Next drawing','Shift+.'],
+  ['animNewDrawing','Animation drawing','New blank drawing','Alt+N'],['animDuplicate','Animation drawing','Duplicate drawing','Alt+D'],
+  ['animNewAlternate','Animation drawing','New drawing (alternate)','Alt+Shift+N'],['animDuplicateAlternate','Animation drawing','Duplicate drawing (alternate)','Alt+Shift+D'],
+  ['animExtend','Animation drawing','Extend exposure','Alt+H'],['animShorten','Animation drawing','Shorten exposure','Alt+Shift+H'],
+  ['animSplit','Animation drawing','Split exposure','Alt+T'],['animOnion','Animation drawing','Toggle onion skin','Alt+O'],
+  ['animSetKey','Animation motion','Set motion key','Alt+K'],['animDeleteKey','Animation motion','Delete motion key','Alt+Shift+K'],
+  ['animSave','Animation project','Save editable animation','Alt+S'],['animExport','Animation project','Export animation','Alt+E'],
+  ['animExportAlternate','Animation project','Export animation (alternate)','Alt+Shift+E'],
+  ['animUndo','Animation history','Undo timeline edit','Ctrl+Alt+Z'],['animRedo','Animation history','Redo timeline edit','Ctrl+Alt+Shift+Z']
+ ];
  const definitions={
   clip:clip.map(([id,group,label,key])=>({id,group,label,key})),
-  image:image.map(([id,group,label,key])=>({id,group,label,key}))
+  image:image.map(([id,group,label,key])=>({id,group,label,key})),
+  animation:[...animation,...image.map(x=>['newArtwork','saveProject'].includes(x[0])?[x[0],x[1],x[0]==='newArtwork'?'New animation scene (alternate)':'Save animation scene (alternate)','']:x)].map(([id,group,label,key])=>({id,group,label,key}))
  };
  const reserved=new Set([
   'Ctrl+W','Ctrl+T','Ctrl+N','Ctrl+R','Ctrl+L','Ctrl+O','Ctrl+S',
@@ -69,7 +83,7 @@
   'Meta+F','Meta+L','Meta+Shift+T','Meta+Shift+P',
   'Ctrl+0','Ctrl+-','Ctrl+=','Meta+0','Meta+-','Meta+='
  ]);
- const special=new Set(['Space','Backspace','Delete','ArrowLeft','ArrowRight',
+ const special=new Set(['Enter','Space','Backspace','Delete','ArrowLeft','ArrowRight',
   'ArrowUp','ArrowDown','Home','End','PageUp','PageDown','Insert','[',']','/','-','=',';','.',',']);
  const modifiers=new Set(['Ctrl','Alt','Shift','Meta']);
  // Ctrl in existing portable profiles represents the primary editor modifier.
@@ -123,6 +137,7 @@
    if(!Object.hasOwn(bindings,d.id)&&!allowMissing)return{ok:false,reason:'Missing shortcut: '+d.label};
    const raw=Object.hasOwn(bindings,d.id)?bindings[d.id]:d.key;
    const value=canonical(raw);
+   if(studio==='animation'&&value&&(['Space','F7','Enter','Home','End'].includes(value)||d.id.startsWith('anim')&&/^(?:Shift\+)?Arrow(?:Left|Right|Up|Down)$/.test(value)))return{ok:false,reason:'Reserved animation navigation or canvas gesture: '+value};
    if(value===null)return{ok:false,reason:'Reserved or invalid shortcut for '+d.label};
    const physical=effective(value,platform);
    if(value&&used.has(physical))return{ok:false,reason:physical+' is already assigned to '+used.get(physical)+'.'};
@@ -135,6 +150,11 @@
  }
  function migrate(bindings,studio,{platform=platformName()}={}){if(!bindings||typeof bindings!=='object'||Array.isArray(bindings))return check({},studio,{platform});const next={...bindings},used=new Set(Object.values(bindings).filter(Boolean).map(v=>effective(v,platform)));for(const d of definitions[studio]||[])if(!Object.hasOwn(next,d.id)){const p=effective(d.key,platform);next[d.id]=d.key&&!used.has(p)?d.key:'';if(next[d.id])used.add(p);}return check(next,studio,{platform});}
  function artProfile(){return {...defaults('image'),pen:'B',brushAlias:'',bezierPath:'P',marquee:'M',maskErase:'Alt+M',maskRestore:'Alt+Shift+M',highlighter:'Shift+H',hand:'H',canvasFocus:'Shift+F2',deselect:'Alt+D',selectAllLayers:'Alt+A',newArtwork:'Alt+N',saveProject:'Alt+S',duplicateLayer:'Shift+D'};}
+ function animationProfile(source={},platform=platformName()){
+  const next=defaults('animation'),used=new Set(animation.map(x=>effective(x[3],platform)));
+  for(const d of definitions.image){const raw=Object.hasOwn(source,d.id)?source[d.id]:d.key;const value=canonical(raw);if(['newArtwork','saveProject'].includes(d.id)){next[d.id]='';continue;}const physical=effective(value,platform);next[d.id]=value&&!used.has(physical)&&!['Space','F7','Enter','Home','End'].includes(value)?value:'';if(next[d.id])used.add(physical);}
+  return check(next,'animation',{platform});
+ }
  function rebind(current,id,combo,studio){
   const def=(definitions[studio]||[]).find(d=>d.id===id);
   if(!def)return{ok:false,reason:'Unknown shortcut action'};
@@ -172,5 +192,5 @@
   return physical?.startsWith('Meta+')?'Cmd+'+physical.slice(5):physical||'Unassigned';
  }
  root.MangoShortcutCoreV0617={definitions,reserved,canonical,normalize,defaults,check,rebind,editable,
-  eventEditable,focusedControlAllows,platformName,effective,resolve,display,migrate,artProfile};
+  eventEditable,focusedControlAllows,platformName,effective,resolve,display,migrate,artProfile,animationProfile};
 })(typeof globalThis!=='undefined'?globalThis:this);
