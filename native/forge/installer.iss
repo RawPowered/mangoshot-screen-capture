@@ -1,4 +1,4 @@
-#define Version "0.1.0-alpha.2"
+#define Version "0.1.0-alpha.3"
 [Setup]
 AppId={{3D696774-E9B7-4797-8A7D-667653B92305}
 AppName=MangoShot Forge
@@ -16,7 +16,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\MangoShot-Forge.exe
-VersionInfoVersion=0.1.0.2
+VersionInfoVersion=0.1.0.3
 [Files]
 Source: "target\release\MangoShot-Forge.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]

@@ -115,3 +115,17 @@ fn get(r:&mut impl Read)->io::Result<u32>{let mut x=[0;4];r.read_exact(&mut x)?;
  #[test]fn erase_and_cancel_invariants(){let mut d=Document::new(256,256).unwrap();let b=brush(false);d.begin();d.dab(127.5,127.5,&b);d.finish();let original=d.flatten();let mut eraser=brush(true);eraser.opacity=0.5;d.begin();for _ in 0..10{d.dab(127.5,127.5,&eraser);}let i=(127*256+127)*4;assert_eq!(d.flatten()[i+3],127);assert!(d.cancel_stroke());assert_eq!(d.flatten(),original);assert_eq!(d.history(),(1,0));let mut dot=b;dot.diameter=1.;d.begin();d.dab(127.5,127.5,&dot);d.finish();assert_eq!(d.history(),(1,0));}
  #[test]fn bounds(){assert!(Document::new(u32::MAX,4).is_err());assert!(Document::new(8192,8192).is_err());assert!(Document::read(&b"MNGFORG1"[..]).is_err());let mut d=Document::new(10,10).unwrap();d.begin();assert!(!d.dab(f32::NAN,0.,&brush(false)));assert_eq!(d.tile_count(),0);}
 }
+
+// Explicit close lifecycle; a failed/cancelled save cannot arm permission to exit.
+#[derive(Debug,Default,PartialEq,Eq)]
+pub struct CloseGate{approved:bool,pending:bool}
+impl CloseGate{
+ pub fn request(&mut self,dirty:bool)->bool{if self.approved||!dirty{self.pending=false;true}else{self.pending=true;false}}
+ pub fn resolve(&mut self,allow:bool){if self.pending{self.approved=allow;self.pending=false;}}
+ pub fn pending(&self)->bool{self.pending}
+}
+#[cfg(test)] mod close_tests{
+ use super::*;
+ #[test]fn close_gate(){let mut g=CloseGate::default();assert!(g.request(false));assert!(!g.request(true));assert!(g.pending());g.resolve(false);assert!(!g.pending());assert!(!g.request(true));g.resolve(true);assert!(g.request(true));assert!(!g.pending());}
+ #[test]fn cancelled_save_cannot_exit(){let mut g=CloseGate::default();g.resolve(true);assert!(!g.request(true));assert!(!g.request(true));g.resolve(false);assert!(!g.request(true));}
+}
