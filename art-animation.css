@@ -155,3 +155,15 @@ body.studio-image.art-animation-workspace #art-animation-timeline.anim-professio
 body.studio-image.art-animation-workspace.art-desktop-focus #art-animation-timeline.anim-professional-workspace{height:auto;flex:0 0 auto}
 body.art-desktop-focus #art-animation-timeline :is(.anim-ws-tools,.anim-ws-work,#anim-status,.anim-ws-resize,#anim-workspace-collapse){display:none!important}
 #art-animation-timeline #anim-desktop-focus[aria-pressed=true]{border-color:var(--carbon-accent,#a4d85f);background:var(--carbon-active,#34482e)}
+
+/* v0.9.52: shared vector icons and anchored timeline navigation. */
+#art-animation-timeline .anim-icon-command{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#art-animation-timeline .anim-icon-command svg{width:15px;height:15px;flex:none;pointer-events:none}
+.anim-visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#art-animation-timeline #anim-follow-playhead{width:28px;padding:3px}
+#art-animation-timeline #anim-follow-playhead[aria-pressed=true]{border-color:var(--carbon-accent,#a4d85f);color:var(--carbon-accent,#a4d85f);background:var(--carbon-active,#34482e)}
+#art-animation-timeline .anim-track-label .anim-icon-command{padding:2px!important}
+#art-animation-timeline .anim-header .anim-icon-command{flex-shrink:0}
+#art-animation-timeline .anim-ticks button{font-variant-numeric:tabular-nums}
+#art-animation-timeline .anim-exposure-edge{width:7px}
+#art-animation-timeline .anim-exposure[aria-pressed=true] .anim-exposure-edge{background:#a4d85f33}

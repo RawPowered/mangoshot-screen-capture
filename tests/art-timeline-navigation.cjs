@@ -1,0 +1,3 @@
+const assert=require('node:assert/strict'),C=require('../art-animation-core.js');
+for(const old of [12,28,80])for(const next of [12,28,80])for(const a of [0,100,500]){const s=2000,z=C.timelineZoom(s,old,next,a),raw=(s+a)*next/old-a;if(raw>=0)assert.ok(Math.abs((z+a)/next-(s+a)/old)<1e-9);else assert.equal(z,0);}
+assert.equal(C.timelineZoom(0,80,12,100),0);assert.equal(C.timelineReveal(0,800,176,28,1),0);assert.equal(C.timelineReveal(0,800,176,28,100),2204);assert.equal(C.timelineReveal(1000,800,176,28,40),1000);assert.equal(C.timelineReveal(1000,800,176,28,2),0);assert.throws(()=>C.timelineZoom(0,0,20,0));console.log('Timeline anchor and reveal geometry passed');

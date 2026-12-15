@@ -36,6 +36,7 @@ jobs:
           node tests/art-animation-core.cjs
           node tests/art-animation-tracks.cjs
           node tests/art-recovery.cjs
+          node tests/art-timeline-navigation.cjs
           node tests/art-animation-export.cjs
           node --check art-animation-export.js
           node tests/art-creative-dock.cjs
@@ -1331,5 +1332,46 @@ jobs:
           name: MangoShot-v0.9.51-Cumulative-Overlay
           path: |
             dist/MangoShot-v0.9.51-Cumulative-Overlay.zip
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+  uix-polish-browser-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.52-uix-polish'
+    runs-on: ubuntu-latest
+    needs: browser-extension-unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: timeout 180s node tests/art-uix-polish.browser.cjs
+      - run: timeout 180s node tests/art-animation-timeline.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-creative-desktop.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-production.browser.cjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UIX-Polish-Screenshots
+          path: uix-polish-*.png
+  uix-polish-overlay:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.52-uix-polish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/package-extension.py --out dist --version v0.6.18-uix-polish-preview
+          mv dist/MangoShot-v0.6.18-uix-polish-preview-Extension.zip dist/MangoShot-v0.9.52-Cumulative-Overlay.zip
+          unzip -t dist/MangoShot-v0.9.52-Cumulative-Overlay.zip
+          sha256sum dist/MangoShot-v0.9.52-Cumulative-Overlay.zip > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangoShot-v0.9.52-Cumulative-Overlay
+          path: |
+            dist/MangoShot-v0.9.52-Cumulative-Overlay.zip
             dist/SHA256SUMS.txt
           retention-days: 14

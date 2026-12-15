@@ -33,5 +33,8 @@ function edit(s,op,args={}){let next={...s,cels:s.cels.slice()};const i=next.cel
  else if(op==='sceneName')next.name=name(args.name);
  else throw Error('Unknown timeline command.');
  if(total(next.cels)>MAX_FRAMES)throw Error('Scene exceeds 3600 exposed frames.');return next;}
-root.MangoArtAnimationCore=Object.freeze({MAX_CELS,MAX_FRAMES,MAX_PIXELS,MAX_TEXT,MAX_FILE,PREVIEW_EDGE,dimensions,previewSize,timing,total,at,neighbors,ghostOpacity,playbackFrame,check,create,edit,budget});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationCore;
+// Timeline coordinates use fractional frame indices in CSS pixels.
+function timelineZoom(scroll,oldWidth,newWidth,anchor){if(![scroll,oldWidth,newWidth,anchor].every(Number.isFinite)||oldWidth<=0||newWidth<=0)throw Error('Invalid timeline zoom geometry.');return Math.max(0,(scroll+anchor)*newWidth/oldWidth-anchor);}
+function timelineReveal(scroll,viewport,label,width,frame){if(![scroll,viewport,label,width,frame].every(Number.isFinite)||width<=0||frame<1)return scroll;const available=viewport-label;if(available<=width)return scroll;const pad=Math.min(width,available/4),start=(frame-1)*width,end=start+width;if(start<scroll+pad)return Math.max(0,start-pad);if(end>scroll+available-pad)return Math.max(0,end-available+pad);return scroll;}
+root.MangoArtAnimationCore=Object.freeze({timelineZoom,timelineReveal,MAX_CELS,MAX_FRAMES,MAX_PIXELS,MAX_TEXT,MAX_FILE,PREVIEW_EDGE,dimensions,previewSize,timing,total,at,neighbors,ghostOpacity,playbackFrame,check,create,edit,budget});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationCore;
 })(globalThis);
