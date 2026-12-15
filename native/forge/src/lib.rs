@@ -45,6 +45,7 @@ impl Document{
  pub fn tile_count(&self)->usize{self.layers.iter().map(|l|l.tiles.len()).sum()}
  pub fn tile_grid(&self)->(u32,u32){(self.width.div_ceil(TILE as u32),self.height.div_ceil(TILE as u32))}
  pub fn invalidate_all(&mut self){for layer in &self.layers{self.dirty.extend(layer.tiles.keys().map(|&k|(k,damage::Damage::FULL)));}}
+ pub fn invalidate_tiles(&mut self,keys:impl IntoIterator<Item=Coord>){self.dirty.extend(keys.into_iter().map(|key|(key,damage::Damage::FULL)));}
  pub fn take_damage(&mut self)->BTreeMap<Coord,damage::Damage>{std::mem::take(&mut self.dirty)}
  pub fn take_dirty(&mut self)->BTreeSet<Coord>{self.take_damage().into_keys().collect()}
  fn recycle_coverage(&mut self){
