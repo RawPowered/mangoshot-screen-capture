@@ -5,3 +5,5 @@
 
 - Alpha 4 qualification: 11 core tests passed; synthetic 4-dab 512px p95 3.149ms, composite p95 0.547ms; Windows binary/installer built, both hosted GPU startup paths failed (no compatible adapter/OpenGL version). User machine performance still unmeasured.
 - Alpha 5: ordered mouse event replay including release positions, pure sampler with frequency/corner tests, native vector icon rail, dedicated color controls, wheel numeric adjustments. Windows compilation/qualification pending; no full event budget/Windows Ink yet.
+
+Initial sampler test detected a 0.000004px floating-point discrepancy for one long segment compared with many short collinear segments. Accumulate distance/interpolation in f64 and convert only final dab coordinates to f32; rerun exact regression.

@@ -1,16 +1,16 @@
 //! Pure distance-spaced stroke sampler. Input points remain in document coordinates.
 #[derive(Default)]
-pub struct Sampler{last:Option<[f32;2]>,remaining:f32}
+pub struct Sampler{last:Option<[f32;2]>,remaining:f64}
 impl Sampler{
  pub fn reset(&mut self){self.last=None;self.remaining=0.;}
  pub fn point(&mut self,to:[f32;2],spacing:f32,mut emit:impl FnMut([f32;2])){
   if !to.iter().all(|v|v.is_finite())||!spacing.is_finite(){return}
-  let step=spacing.max(0.5);
+  let step=spacing.max(0.5) as f64;
   let Some(from)=self.last else{emit(to);self.last=Some(to);self.remaining=step;return};
-  let dx=to[0]-from[0];let dy=to[1]-from[1];let len=dx.hypot(dy);
+  let dx=to[0] as f64-from[0] as f64;let dy=to[1] as f64-from[1] as f64;let len=dx.hypot(dy);
   if len<=0.0001{return}
   let mut t=self.remaining.max(0.);
-  while t<=len{let q=t/len;emit([from[0]+dx*q,from[1]+dy*q]);t+=step;}
+  while t<=len{let q=t/len;emit([(from[0] as f64+dx*q) as f32,(from[1] as f64+dy*q) as f32]);t+=step;}
   self.remaining=t-len;self.last=Some(to);
  }
 }
