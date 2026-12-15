@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
  [ValidateSet('Default','WindowsInk','WinTab')][string]$Tablet='Default',
+ [ValidateSet('Current','Essentials','Photography','Painting','PixelArt','GraphicAndWeb','Motion')][string]$Workspace='Current',
  [switch]$NoLaunch,
  [switch]$CheckOnly,
  [switch]$Qualify,
@@ -147,6 +148,195 @@ app.open_suite(&cc.egui_ctx);
 '@
   },
   @{
+   Path='crates/ui-egui/src/panels/registry.rs'
+   Old=@'
+fn full_layout() -> Layout<String> {
+    let toolbar = Column::new(vec![Group::new(vec![TOOLBAR.to_owned()], 0)]).with_steps(1);
+    let expanded = Column::new(EXPANDED_GROUPS.iter().map(|key| legacy_group(key)).collect());
+    let icons =
+        Column::new(LEGACY_GROUPS.iter().map(|(key, _)| *key).filter(|key| !EXPANDED_GROUPS.contains(key)).map(legacy_group).collect()).with_iconic(true);
+    let canvas =
+        Node::split(Axis::Y, SplitSize::FixedSecond(TIMELINE_HEIGHT), Node::tabs(vec![CANVAS.to_owned()], 0), Node::tabs(vec!["timeline".to_owned()], 0));
+    let beside = Node::split(Axis::X, SplitSize::Ratio(0.8), canvas, Node::dock(DockEdge::End, vec![expanded, icons]));
+    let root = Node::split(Axis::X, SplitSize::FixedFirst(TOOLBAR_DOCK_WIDTH), Node::dock(DockEdge::Start, vec![toolbar]), beside);
+    // Ids from the table order, so the built-in layout's windows are the same on every build of it.
+    let floating = PANELS
+        .iter()
+        .filter_map(|panel| panel.float_size.map(|size| (panel.id, size)))
+        .zip(1_u64..)
+        .map(|((id, size), window)| Floating::single(window, vec![id.to_owned()], 0, float_rect(id, size)))
+        .collect();
+    Layout::new(Some(root), floating)
+}
+
+/// The panels a built-in workspace shows, by name; any other name is Essentials.
+fn preset_panels(name: &str) -> Vec<&'static str> {
+    let groups: &[&str] = match name {
+        "Photography" => &["navigator", "history", "properties", "layers"],
+        "Painting" => &["color", "layers"],
+        // Room for typography beside Properties and Layers.
+        "Graphic and Web" => &["properties", "character", "layers"],
+        // Color includes Swatches; the Navigator keeps the pixel canvas easy to inspect.
+        "Pixel Art" => &["color", "navigator", "layers"],
+        "Motion" => &["properties", "layers"],
+        _ => &["color", "properties", "layers", "navigator", "history", "brushes"],
+    };
+    let mut shown: Vec<&'static str> = vec![TOOLBAR];
+    // Brush Settings shares the Brushes tab group but starts closed: `load_at_launch` still treats it as a
+    // transient panel and closes it on a fresh launch, and Window › Brush Settings (F5) opens it into that group.
+    shown.extend(
+        LEGACY_GROUPS.iter().filter(|(key, _)| groups.contains(key)).flat_map(|(_, panels)| panels.iter().copied()).filter(|panel| *panel != "brushSettings"),
+    );
+    if name == "Motion" {
+        shown.push("timeline");
+    }
+    shown
+}
+'@
+   New=@'
+fn full_layout(name: &str) -> Layout<String> {
+    let toolbar = Column::new(vec![Group::new(vec![TOOLBAR.to_owned()], 0)]).with_steps(1);
+    // Put the working tools in the expanded dock; secondary panels stay one click away.
+    let expanded_keys: &[&str] = match name {
+        "Painting" | "Motion" => &["color", "brushes", "layers"],
+        "Graphic and Web" => &["color", "properties", "layers"],
+        _ => &EXPANDED_GROUPS,
+    };
+    let shape_host = match name {
+        "Painting" => Some("brushes"),
+        "Graphic and Web" => Some("properties"),
+        _ => None,
+    };
+    let make_group = |key: &str| {
+        if shape_host == Some(key) {
+            let mut panels: Vec<String> = LEGACY_GROUPS.iter()
+                .find(|(group, _)| *group == key)
+                .map_or(&[] as &[&str], |(_, panels)| *panels)
+                .iter().map(|panel| (*panel).to_owned()).collect();
+            panels.push("shapes".to_owned());
+            Group::new(panels, 0)
+        } else {
+            legacy_group(key)
+        }
+    };
+    let expanded = Column::new(expanded_keys.iter().map(|key| make_group(key)).collect());
+    let icons = Column::new(LEGACY_GROUPS.iter().map(|(key, _)| *key)
+        .filter(|key| !expanded_keys.contains(key)).map(make_group).collect()).with_iconic(true);
+    let canvas =
+        Node::split(Axis::Y, SplitSize::FixedSecond(TIMELINE_HEIGHT), Node::tabs(vec![CANVAS.to_owned()], 0), Node::tabs(vec!["timeline".to_owned()], 0));
+    let beside = Node::split(Axis::X, SplitSize::Ratio(0.8), canvas, Node::dock(DockEdge::End, vec![expanded, icons]));
+    let root = Node::split(Axis::X, SplitSize::FixedFirst(TOOLBAR_DOCK_WIDTH), Node::dock(DockEdge::Start, vec![toolbar]), beside);
+    // Ids from the table order, so the built-in layout's windows are the same on every build of it.
+    let floating = PANELS
+        .iter()
+        .filter_map(|panel| panel.float_size.map(|size| (panel.id, size)))
+        .zip(1_u64..)
+        .filter(|((id, _), _)| !(*id == "shapes" && shape_host.is_some()))
+        .map(|((id, size), window)| Floating::single(window, vec![id.to_owned()], 0, float_rect(id, size)))
+        .collect();
+    Layout::new(Some(root), floating)
+}
+
+/// The panels a built-in workspace shows, by name; any other name is Essentials.
+fn preset_panels(name: &str) -> Vec<&'static str> {
+    let groups: &[&str] = match name {
+        "Photography" => &["navigator", "history", "properties", "layers"],
+        "Painting" => &["color", "brushes", "layers", "properties", "navigator"],
+        // Room for typography beside Properties and Layers.
+        "Graphic and Web" => &["color", "properties", "character", "layers"],
+        // Color includes Swatches; the Navigator keeps the pixel canvas easy to inspect.
+        "Pixel Art" => &["color", "navigator", "layers"],
+        "Motion" => &["color", "brushes", "properties", "layers"],
+        _ => &["color", "properties", "layers", "navigator", "history", "brushes"],
+    };
+    let mut shown: Vec<&'static str> = vec![TOOLBAR];
+    // Brush Settings shares the Brushes tab group but starts closed: `load_at_launch` still treats it as a
+    // transient panel and closes it on a fresh launch, and Window › Brush Settings (F5) opens it into that group.
+    shown.extend(
+        LEGACY_GROUPS.iter().filter(|(key, _)| groups.contains(key)).flat_map(|(_, panels)| panels.iter().copied()).filter(|panel| *panel != "brushSettings"),
+    );
+    if matches!(name, "Painting" | "Graphic and Web") {
+        shown.push("shapes");
+    }
+    if name == "Motion" {
+        shown.push("timeline");
+    }
+    shown
+}
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/registry.rs'
+   Old=@'
+    let mut workspace = Workspace::new(full_layout());
+    // The built-in layout holds every registered panel once and each of them may close, so a refusal does not arise; the
+    // full layout with every panel shown is the fallback.
+    if workspace.apply_all(closes, false, |panel: &String| permissions(panel)).is_err() {
+        workspace = Workspace::new(full_layout());
+    }
+'@
+   New=@'
+    let mut workspace = Workspace::new(full_layout(name));
+    // The built-in layout holds every registered panel once and each of them may close, so a refusal does not arise; the
+    // full layout with every panel shown is the fallback.
+    if workspace.apply_all(closes, false, |panel: &String| permissions(panel)).is_err() {
+        workspace = Workspace::new(full_layout(name));
+    }
+'@
+  },
+  @{
+   Path='crates/ui-egui/tests/it/workspace_presets.rs'
+   Old=@'
+const PANELS: [&str; 6] = ["color", "properties", "navigator", "history", "character", "layers"];
+
+const PRESETS: [(&str, &str, &[&str], bool); 6] = [
+    ("essentials", "Essentials", &["color", "properties", "navigator", "history", "layers"], false),
+    ("photography", "Photography", &["properties", "navigator", "history", "layers"], false),
+    ("painting", "Painting", &["color", "layers"], false),
+    ("graphicAndWeb", "Graphic and Web", &["properties", "character", "layers"], false),
+    ("pixelArt", "Pixel Art", &["color", "navigator", "layers"], false),
+    ("motion", "Motion", &["properties", "layers"], true),
+];
+'@
+   New=@'
+const PANELS: [&str; 8] = ["color", "properties", "navigator", "history", "character", "layers", "brushes", "shapes"];
+
+const PRESETS: [(&str, &str, &[&str], bool); 6] = [
+    ("essentials", "Essentials", &["color", "properties", "navigator", "history", "layers", "brushes"], false),
+    ("photography", "Photography", &["properties", "navigator", "history", "layers"], false),
+    ("painting", "Painting", &["color", "properties", "navigator", "layers", "brushes", "shapes"], false),
+    ("graphicAndWeb", "Graphic and Web", &["color", "properties", "character", "layers", "shapes"], false),
+    ("pixelArt", "Pixel Art", &["color", "navigator", "layers"], false),
+    ("motion", "Motion", &["color", "properties", "layers", "brushes"], true),
+];
+'@
+  },
+  @{
+   Path='crates/ui-egui/tests/it/workspace_presets.rs'
+   Old=@'
+assert_eq!(shown(&app), ["color", "layers"]);
+'@
+   New=@'
+assert_eq!(shown(&app), ["color", "properties", "navigator", "layers", "brushes", "shapes"]);
+'@
+  },
+  @{
+   Path='apps/photocraft/src/main.rs'
+   Old=@'
+app.min_frame_ms = uncapped.then_some(1000.0 / 240.0);
+'@
+   New=@'
+// Explicit launch choice only; never reset a saved workspace on ordinary launch.
+            if let Ok(workspace) = std::env::var("MANGO_FORGE_WORKSPACE")
+                && matches!(workspace.as_str(), "essentials" | "photography" | "painting" | "pixelArt" | "graphicAndWeb" | "motion")
+                && let Err(e) = photocraft_ui_egui::menus::workspace_ui::select(&mut app, &workspace)
+            {
+                log::warn!("MangoShot workspace selection: {e}");
+            }
+            app.min_frame_ms = uncapped.then_some(1000.0 / 240.0);
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -249,6 +439,15 @@ app.open_suite(&cc.egui_ctx);
   $env:MANGO_FORGE_TABLET=switch ($Tablet) {
    'WinTab' { 'wintab' }
    'WindowsInk' { 'windows-ink' }
+   default { '' }
+  }
+  $env:MANGO_FORGE_WORKSPACE=switch ($Workspace) {
+   'Essentials' { 'essentials' }
+   'Photography' { 'photography' }
+   'Painting' { 'painting' }
+   'PixelArt' { 'pixelArt' }
+   'GraphicAndWeb' { 'graphicAndWeb' }
+   'Motion' { 'motion' }
    default { '' }
   }
   $env:MANGO_FORGE_HOVER_WHEEL=if ($HoverWheel) { '1' } else { '0' }
