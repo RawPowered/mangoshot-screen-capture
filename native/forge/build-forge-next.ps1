@@ -592,7 +592,20 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
 '@
   }
  )
- $allowed=@($edits | ForEach-Object { $_.Path })
+ # Hashtable keys are not reliable Group-Object property names on Windows PowerShell 5.1.
+ # Build an ordered list of explicit paths, and validate every target before touching source.
+ $allowed=@()
+ foreach ($edit in $edits) {
+  $relative=[string]$edit['Path']
+  if ([string]::IsNullOrWhiteSpace($relative) -or $relative -notmatch '^[A-Za-z0-9_-]+(/[A-Za-z0-9_.-]+)+$' -or $relative.Split('/') -contains '..') {
+   throw "Invalid source overlay path: '$relative'"
+  }
+  if (!(Test-Path -LiteralPath (Join-Path $source $relative) -PathType Leaf)) {
+   throw "Pinned source file missing: $relative"
+  }
+  if ($allowed -cnotcontains $relative) { $allowed+= $relative }
+ }
+ if ($allowed.Count -eq 0) { throw 'No source overlay paths found.' }
  $changed=@(git diff --name-only HEAD)
  if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect source tree.' }
  foreach ($path in $changed) {
@@ -601,9 +614,10 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
  $encoding=New-Object System.Text.UTF8Encoding($false)
  $lf=[string][char]10
  $crlf=[string][char]13+$lf
- foreach ($group in ($edits | Group-Object Path)) {
-  $relative=$group.Name
+ $planned=@()
+ foreach ($relative in $allowed) {
   $path=Join-Path $source $relative
+  Write-Host "Checking source overlay: $relative"
   $psi=New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName=(Get-Command git -CommandType Application).Source
   $psi.Arguments="show HEAD:$relative"
@@ -621,7 +635,8 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
   # Recognize exact earlier overlays or unmodified source, never overwrite other edits.
   $expected=$base
   $variants=@($base)
-  foreach ($edit in $group.Group) {
+  foreach ($edit in $edits) {
+   if ($edit['Path'] -cne $relative) { continue }
    $old=$edit.Old.Replace($crlf,$lf).TrimEnd([char]10)
    $new=$edit.New.Replace($crlf,$lf).TrimEnd([char]10)
    if ([regex]::Matches($base,[regex]::Escape($old)).Count -ne 1) { throw "Pinned anchor changed: $relative" }
@@ -635,7 +650,11 @@ pub fn name_for(identity: LaunchIdentity) -> &'static str {
   }
   if ($actual -ceq $expected) { continue }
   if ($variants -cnotcontains $actual) { throw "Refusing to overwrite a local modification: $relative" }
-  [IO.File]::WriteAllText($path,$expected,$encoding)
+  $planned+= @{Path=$path;Content=$expected}
+ }
+ # All pinned anchors and existing overlays have now been checked.
+ foreach ($write in $planned) {
+  [IO.File]::WriteAllText($write['Path'],$write['Content'],$encoding)
  }
  foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json')) {
   $packSource=Join-Path $PSScriptRoot $packName
