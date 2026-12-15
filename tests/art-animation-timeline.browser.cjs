@@ -10,7 +10,7 @@ assert.equal(await p.evaluate(()=>MangoArtAnimationUI.state().frame),10);
 await field('#anim-hold',3);await p.waitForFunction(()=>MangoArtAnimationUI.state().cels[1].hold===3);
 const b=p.locator('.anim-exposure[data-start="10"]');await b.waitFor();let box=await b.boundingBox();await p.mouse.move(box.x+box.width-3,box.y+box.height/2);await p.mouse.down();await p.mouse.move(box.x+box.width-3+56,box.y+box.height/2,{steps:4});await p.mouse.up();await p.waitForFunction(()=>MangoArtAnimationUI.state().cels[1].hold===5);
 await p.waitForFunction(()=>Math.round(document.querySelector('.anim-exposure[data-start="10"]').getBoundingClientRect().width)===140);box=await b.boundingBox();await p.mouse.move(box.x+10,box.y+box.height/2);await p.mouse.down();await p.mouse.move(box.x+10-84,box.y+box.height/2,{steps:4});await p.mouse.up();await p.waitForFunction(()=>MangoArtAnimationUI.state().frame===7);
-assert.equal(await p.locator('.anim-exposure[data-start="7"]').count(),1);
+await p.locator('.anim-exposure[data-start="7"]').waitFor({state:'visible'});assert.equal(await p.locator('.anim-exposure[data-start="7"]').count(),1);
 await p.locator('#anim-view-xsheet').click();await p.locator('#anim-xsheet tbody tr[data-frame="4"] td button').click();await p.waitForFunction(()=>MangoArtAnimationUI.state().frame===4&&!MangoArtAnimationUI.state().busy);assert.equal(await p.evaluate(()=>MangoArtAnimationUI.state().currentId),null);
 console.log('Sparse timeline: duration, gap navigation, creation, resize, move, X-sheet gap passed');
 }finally{await ctx.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

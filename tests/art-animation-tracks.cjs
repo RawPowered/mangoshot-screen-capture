@@ -25,3 +25,17 @@ assert.throws(()=>T.edit(a,'hold',{hold:4}),/Static/);assert.deepEqual(T.check(J
 a=T.edit(a,'trackMode',{mode:'drawing'});assert.equal(a.frame,1);assert.equal(T.at(T.active(a),40),null);
 const v3=JSON.parse(JSON.stringify(a));v3.version=3;for(const tr of v3.tracks){delete tr.mode;delete tr.locked;delete tr.group;}const migrated=T.check(v3);assert.equal(migrated.version,4);assert.ok(migrated.tracks.every(tr=>tr.mode==='drawing'&&!tr.locked));
 console.log('Static layers, locks, grouping labels, duplication and v3 migration passed');
+
+let o=T.create(400,300,24,'Ghosts',cel('prev',2));o=T.edit(o,'duration',{duration:20});o=T.seek(o,8);o=T.edit(o,'insert',{cel:cel('next',3)});o=T.seek(o,5);
+assert.deepEqual(T.onionPlan(o).map(n=>[n.id,n.side,n.distance]),[['prev','before',1],['next','after',1]]);
+assert.deepEqual(T.onionPlan(o,{distance:'frame'}).map(n=>n.distance),[3,3]);
+o=T.edit(o,'trackGroup',{group:'Character'});o=T.edit(o,'trackAdd',{id:'second',name:'Eyes',start:2,cel:cel('eye')});o=T.edit(o,'trackGroup',{group:'Character'});o=T.seek(o,5);
+assert.deepEqual(T.onionPlan(o,{scope:'group'}).map(n=>n.id),['prev','next','eye']);
+assert.deepEqual(T.onionPlan(o,{scope:'active'}).map(n=>n.id),['eye']);
+assert.deepEqual(T.onionPlan(o,{scope:'all'},[8,8]).map(n=>[n.id,n.side]),[['next','pin'],['prev','before'],['eye','before']]);
+o=T.edit(o,'trackAdd',{id:'bg2',name:'Static',mode:'static',start:5,cel:cel('static')});assert.ok(T.onionPlan(o,{scope:'all'}).every(n=>n.id!=='static'));
+assert.equal(T.onionAlpha(.4,3,{falloff:'inverse'}),.4/3);assert.equal(T.onionAlpha(.4,3,{falloff:'exponential'}),.1);assert.equal(T.onionAlpha(.4,100,{falloff:'flat'}),.4);assert.equal(T.onionAlpha(.4,5,{falloff:'linear'}),0);
+const rgba=new Uint8ClampedArray(5*5*4);for(let y=1;y<4;y++)for(let x=1;x<4;x++)rgba[(y*5+x)*4+3]=255;
+const outline=T.onionOutline(rgba,5,5,[5,6,7]);assert.deepEqual(Array.from(outline.slice((1*5+1)*4,(1*5+1)*4+4)),[5,6,7,255]);assert.equal(outline[(2*5+2)*4+3],0);assert.equal(rgba[(2*5+2)*4+3],255);
+assert.equal(T.onionPreferences({previous:'bad',strength:999}).previous,'#ff555f');assert.equal(T.onionPreferences({strength:999}).strength,3);
+console.log('MangoOnion sparse gap neighbors, group scope, pins, falloff, outline alpha passed');

@@ -77,5 +77,42 @@ function edit(s,op,a={}){
  if(op==='move'){if(![1,-1].includes(a.delta))throw Error('Invalid move.');return edit(s,'relocate',{id:c.id,start:c.start+a.delta});}
  throw Error('Unknown timeline command.');
 }
-root.MangoArtAnimationTracks=Object.freeze({MAX_TRACKS,MAX_CELS,MAX_FRAMES,active,count,timing,end,total,at,range,composite,create,check,edit,seek,choose});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationTracks;
+// Reference planning is independent of decoding and rendering. Counts are drawings,
+// not held frames; the distance metric controls falloff without duplicating holds.
+const ONION_MAX=24,ONION_PINS=3;
+function onionPreferences(raw={}){
+ const hex=(v,fallback)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():fallback;
+ const pick=(v,values,fallback)=>values.includes(v)?v:fallback;
+ return {scope:pick(raw?.scope,['active','group','all'],'active'),mode:pick(raw?.mode,['tint','outline','light'],'tint'),falloff:pick(raw?.falloff,['inverse','linear','exponential','flat'],'inverse'),
+  distance:pick(raw?.distance,['drawing','frame'],'drawing'),previous:hex(raw?.previous,'#ff555f'),next:hex(raw?.next,'#43d5a1'),pinned:hex(raw?.pinned,'#6bb9ff'),strength:Number.isFinite(raw?.strength)?Math.max(.1,Math.min(3,raw.strength)):1};
+}
+function onionPlan(s,raw={},pins=[],solo=null){
+ const p=onionPreferences(raw),a=active(s),frame=s.frame,items=[],seen=new Set();
+ if(!a)return items;
+ const tracks=s.tracks.filter(t=>t.visible&&t.mode!=='static'&&(!solo||t.id===solo)&&(p.scope==='all'||t.id===a.id||p.scope==='group'&&a.group&&t.group===a.group));
+ const add=(t,r,side,rank,atFrame=null)=>{if(!r)return;const key=t.id+':'+r.id,now=at(t,frame);if(now?.id===r.id||seen.has(key))return;seen.add(key);
+  const delta=side==='before'?frame-r.end:side==='after'?r.start-frame:Math.abs(atFrame-frame);
+  items.push({trackId:t.id,id:r.id,preview:t.cels[r.index].preview,side,rank,distance:Math.max(1,p.distance==='frame'?delta:rank),frame:atFrame??(side==='before'?r.end:r.start)});};
+ const validPins=Array.from(new Set(Array.isArray(pins)?pins.filter(f=>integer(f,1,total(s))):[])).slice(0,ONION_PINS);
+ // Pinned drawings take precedence over automatic neighbors and are shown once.
+ for(const f of validPins)for(const t of tracks)add(t,at(t,f),'pin',1,f);
+ for(const t of tracks){const rows=timing(t,total(s)),before=rows.filter(r=>r.end<frame).reverse().slice(0,s.onion.before),after=rows.filter(r=>r.start>frame).slice(0,s.onion.after);
+  before.forEach((r,i)=>add(t,r,'before',i+1));after.forEach((r,i)=>add(t,r,'after',i+1));}
+ // Prefer pinned and nearest drawings when the visible-track budget is exceeded.
+ return items.sort((a,b)=>(a.side==='pin'?0:1)-(b.side==='pin'?0:1)||a.distance-b.distance||a.rank-b.rank).slice(0,ONION_MAX);
+}
+function onionAlpha(opacity,distance,prefs={}){const p=onionPreferences(prefs),d=Math.max(1,distance),x=(d-1)*p.strength;
+ const factor=p.falloff==='flat'?1:p.falloff==='linear'?Math.max(0,1-x/4):p.falloff==='exponential'?Math.pow(.5,x):1/(1+x);
+ return Math.max(0,Math.min(1,opacity*factor));}
+ // Inner morphological alpha edge. Transparent document boundaries count as outside.
+ // Only alpha is used; this outlines silhouettes, not interior RGB line details.
+function onionOutline(rgba,w,h,rgb,radius=1){
+ if(!(rgba instanceof Uint8ClampedArray)||!integer(w,1,960)||!integer(h,1,960)||rgba.length!==w*h*4||!Array.isArray(rgb)||rgb.length!==3||rgb.some(v=>!integer(v,0,255))||!integer(radius,1,2))throw Error('Invalid onion outline buffer.');
+ const out=new Uint8ClampedArray(rgba.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,a=rgba[i+3];if(!a)continue;let m=a;
+  for(let k=1;k<=radius;k++){m=Math.min(m,x>=k?rgba[i-k*4+3]:0,x+k<w?rgba[i+k*4+3]:0,y>=k?rgba[i-k*w*4+3]:0,y+k<h?rgba[i+k*w*4+3]:0);}
+  const edge=a-m;if(edge){out[i]=rgb[0];out[i+1]=rgb[1];out[i+2]=rgb[2];out[i+3]=edge;}}
+ return out;
+}
+root.MangoArtAnimationTracks=Object.freeze({ONION_MAX,ONION_PINS,onionPreferences,onionPlan,onionAlpha,onionOutline,MAX_TRACKS,MAX_CELS,MAX_FRAMES,active,count,timing,end,total,at,range,composite,create,check,edit,seek,choose});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationTracks;
 })(globalThis);

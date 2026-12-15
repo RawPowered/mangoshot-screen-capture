@@ -828,3 +828,24 @@ jobs:
       - run: timeout 180s node tests/art-animation-layers.browser.cjs
       - run: timeout 180s node tests/art-animation-tracks.browser.cjs
       - run: timeout 180s node tests/art-mangopaint.browser.cjs
+
+  mangoonion-browser-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/v0.9.38-mangoonion'
+    runs-on: ubuntu-latest
+    needs: browser-extension-unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: timeout 180s node tests/art-animation-onion.browser.cjs
+      - run: timeout 180s node tests/art-animation-timeline.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-layers.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-animation-tracks.browser.cjs
+        if: always()
+      - run: timeout 180s node tests/art-mangopaint.browser.cjs
+        if: always()

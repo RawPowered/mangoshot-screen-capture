@@ -37,3 +37,9 @@ body.anim-empty-frame #canvas-wrap{cursor:not-allowed}
 #anim-track-mode{font-size:11px;max-width:90px}#anim-track-group{max-width:96px}
 .anim-exposure img,.anim-exposure span:not(.anim-exposure-edge){pointer-events:none;user-select:none}
 body.anim-locked-track #canvas-wrap{cursor:not-allowed}
+
+#anim-onion-panel[hidden]{display:none!important}
+#anim-onion-panel{flex:none;gap:8px;padding:3px 5px;background:var(--carbon-panel-alt,#20262c);border:1px solid var(--carbon-line,#46515b);border-radius:4px}
+#art-animation-timeline #anim-onion-panel input[type=color]{width:26px;height:23px;min-height:23px;padding:1px 2px}
+#anim-onion-panel select{height:26px;min-height:26px;font-size:11px;max-width:140px}
+#anim-onion-pins,#anim-onion-count{white-space:nowrap;color:var(--carbon-secondary,#a9b4bf);font-variant-numeric:tabular-nums}
