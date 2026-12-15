@@ -32,6 +32,7 @@ jobs:
           node tests/art-pattern.cjs
           node tests/art-styles.cjs
           node tests/art-resources.cjs
+          node tests/art-gradient-canvas.cjs
           for test in auto-cut auto-cut-ui sequence-media sequence-preview timeline-media-ui native-fast-render sequence-operations static routing editor-protocol timeline-camera sequence-operations recorder-controls stop-safety clip-studio-mock clip-timeline-ui clip-store-handoff repeat-recording ui-structure media-format layered-editing graphic-layer-gestures project-format studio-workspaces pdf; do
             node "tests/${test}.cjs"
           done
@@ -622,7 +623,7 @@ jobs:
           retention-days: 14
 
   art-workspace-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-') || startsWith(github.ref, 'refs/heads/feature/v0.9.18-') || startsWith(github.ref, 'refs/heads/feature/v0.9.19-') || startsWith(github.ref, 'refs/heads/feature/v0.9.20-') || startsWith(github.ref, 'refs/heads/feature/v0.9.21-') || startsWith(github.ref, 'refs/heads/feature/v0.9.22-') || startsWith(github.ref, 'refs/heads/feature/v0.9.23-') || startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-') || startsWith(github.ref, 'refs/heads/feature/v0.9.26-') || startsWith(github.ref, 'refs/heads/feature/v0.9.27-') || startsWith(github.ref, 'refs/heads/feature/v0.9.28-') || startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.16-') || startsWith(github.ref, 'refs/heads/feature/v0.9.17-') || startsWith(github.ref, 'refs/heads/feature/v0.9.18-') || startsWith(github.ref, 'refs/heads/feature/v0.9.19-') || startsWith(github.ref, 'refs/heads/feature/v0.9.20-') || startsWith(github.ref, 'refs/heads/feature/v0.9.21-') || startsWith(github.ref, 'refs/heads/feature/v0.9.22-') || startsWith(github.ref, 'refs/heads/feature/v0.9.23-') || startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-') || startsWith(github.ref, 'refs/heads/feature/v0.9.26-') || startsWith(github.ref, 'refs/heads/feature/v0.9.27-') || startsWith(github.ref, 'refs/heads/feature/v0.9.28-') || startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -642,7 +643,7 @@ jobs:
           retention-days: 14
 
   art-geometry-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-') || startsWith(github.ref, 'refs/heads/feature/v0.9.26-') || startsWith(github.ref, 'refs/heads/feature/v0.9.27-') || startsWith(github.ref, 'refs/heads/feature/v0.9.28-') || startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.24-') || startsWith(github.ref, 'refs/heads/feature/v0.9.25-') || startsWith(github.ref, 'refs/heads/feature/v0.9.26-') || startsWith(github.ref, 'refs/heads/feature/v0.9.27-') || startsWith(github.ref, 'refs/heads/feature/v0.9.28-') || startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -662,7 +663,7 @@ jobs:
           retention-days: 14
 
   art-texture-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.26-') || startsWith(github.ref, 'refs/heads/feature/v0.9.27-') || startsWith(github.ref, 'refs/heads/feature/v0.9.28-') || startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.26-') || startsWith(github.ref, 'refs/heads/feature/v0.9.27-') || startsWith(github.ref, 'refs/heads/feature/v0.9.28-') || startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -682,7 +683,7 @@ jobs:
           retention-days: 14
 
   art-gradient-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.29-') || startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -702,7 +703,7 @@ jobs:
           retention-days: 14
 
   art-pattern-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.30-') || startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -722,7 +723,7 @@ jobs:
           retention-days: 14
 
   art-styles-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.31-') || startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -742,7 +743,7 @@ jobs:
           retention-days: 14
 
   art-resources-browser-preview:
-    if: startsWith(github.ref, 'refs/heads/feature/v0.9.32-')
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.32-') || startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -759,4 +760,24 @@ jobs:
         with:
           name: MangoShot-Resources-Screenshots
           path: art-resources-screenshots/
+          retention-days: 14
+
+  art-gradient-canvas-browser-preview:
+    if: startsWith(github.ref, 'refs/heads/feature/v0.9.33-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node tests/art-gradient-canvas.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MangoShot-Canvas-Gradient-Screenshots
+          path: art-gradient-canvas-screenshots/
           retention-days: 14
