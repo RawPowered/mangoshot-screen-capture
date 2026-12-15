@@ -1,4 +1,4 @@
-/* Scene v5: sparse exposures with track-local reusable drawing identities. */
+/* Scene v6: sparse linked exposures and track transformation keys. */
 (function(root){'use strict';
 const C=root.MangoArtAnimationCore;if(!C)throw Error('Animation core unavailable.');
 const MAX_TRACKS=8,MAX_CELS=C.MAX_CELS,MAX_FRAMES=C.MAX_FRAMES;
@@ -6,9 +6,17 @@ const id=x=>typeof x==='string'&&/^[a-z0-9-]{1,80}$/i.test(x),integer=(x,a,b)=>N
 const name=x=>{if(typeof x!=='string'||!x.trim()||x.length>120)throw Error('Enter a name (1–120 characters).');return x.trim();};
 const active=s=>s.tracks.find(t=>t.id===s.activeTrackId),count=s=>s.tracks.reduce((n,t)=>n+t.cels.length,0);
 function timing(t,duration=MAX_FRAMES){return t.cels.map((c,index)=>({id:c.id,index,start:c.start,end:t.mode==='static'?duration:c.start+c.hold-1,hold:t.mode==='static'?duration:c.hold}));}
-const end=t=>t.cels.at(-1).start+t.cels.at(-1).hold-1,total=s=>Math.max(s.duration,...s.tracks.map(end)),at=(t,f)=>timing(t).find(r=>f>=r.start&&f<=r.end)||null;
+const end=t=>t.cels.at(-1).start+t.cels.at(-1).hold-1,total=s=>Math.max(s.duration,...s.tracks.map(t=>Math.max(end(t),t.keys?.at(-1)?.frame||1))),at=(t,f)=>timing(t).find(r=>f>=r.start&&f<=r.end)||null;
 const range=s=>timing(active(s),total(s)).find(r=>s.frame>=r.start&&s.frame<=r.end)||null;
-function composite(s,f){return s.tracks.filter(t=>t.visible).map(t=>{const r=at(t,f);return r?{trackId:t.id,cel:t.cels[r.index]}:null;}).filter(Boolean);}
+const MAX_KEYS=240;
+const identity=()=>({x:0,y:0,rotation:0,sx:1,sy:1,px:.5,py:.5,opacity:1});
+function pose(value){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid pose.');const v={...identity(),...value},limits={x:16384,y:16384,rotation:36000,sx:64,sy:64,px:4,py:4,opacity:1};
+ for(const k of Object.keys(v))if(!Object.hasOwn(limits,k)||!Number.isFinite(v[k])||Math.abs(v[k])>limits[k])throw Error('Invalid transform '+k);
+ if(v.sx<.01||v.sy<.01||v.opacity<0)throw Error('Scale must be positive and opacity nonnegative.');return v;}
+function validateKeys(raw){if(!Array.isArray(raw)||raw.length>MAX_KEYS)throw Error('Invalid transform key list.');let prev=0;return raw.map(k=>{if(!k||Object.keys(k).some(x=>!['frame','pose','ease'].includes(x))||!integer(k.frame,1,MAX_FRAMES)||k.frame<=prev||!['linear','step','smooth'].includes(k.ease))throw Error('Invalid transform key.');prev=k.frame;return {frame:k.frame,pose:pose(k.pose),ease:k.ease};});}
+function sample(t,frame){const a=t.keys||[];if(!a.length)return identity();if(frame<=a[0].frame)return {...a[0].pose};if(frame>=a.at(-1).frame)return {...a.at(-1).pose};let j=1;while(a[j].frame<frame)j++;const l=a[j-1],r=a[j];if(frame===r.frame)return {...r.pose};let q=(frame-l.frame)/(r.frame-l.frame);if(l.ease==='step')q=0;else if(l.ease==='smooth')q=q*q*(3-2*q);return Object.fromEntries(Object.keys(identity()).map(k=>[k,l.pose[k]+(r.pose[k]-l.pose[k])*q]));}
+function matrix(p,w,h){p=pose(p);const r=p.rotation*Math.PI/180,c=Math.cos(r),s=Math.sin(r),a=c*p.sx,b=s*p.sx,d=c*p.sy,z=-s*p.sy,x=p.px*w,y=p.py*h;return [a,b,z,d,p.x+x-a*x-z*y,p.y+y-b*x-d*y].map(v=>v===0?0:v);}
+function composite(s,f){return s.tracks.filter(t=>t.visible).map(t=>{const r=at(t,f);return r?{trackId:t.id,cel:t.cels[r.index],pose:sample(t,f)}:null;}).filter(Boolean);}
 function library(t){const map=new Map();for(const c of t.cels){const v=map.get(c.drawingId);if(v)v.uses++;else map.set(c.drawingId,{id:c.drawingId,name:c.name,preview:c.preview,uses:1,sourceId:c.id});}return [...map.values()];}
 function serialize(s){
  const drawings=[],seen=new Map(),tracks=s.tracks.map(t=>({...t,cels:t.cels.map(c=>{
@@ -17,21 +25,21 @@ function serialize(s){
   else{const row={id:c.drawingId,trackId:t.id,art,preview};seen.set(c.drawingId,row);drawings.push(row);}
   return meta;
  })}));
- return {...s,version:5,tracks,drawings};
+ return {...s,version:6,tracks,drawings};
 }
 function ordered(t){const cels=t.cels.slice().sort((a,b)=>a.start-b.start);return {...t,start:cels[0].start,cels};}
 function guard(s,serialized=true){if(s.tracks.length<1||s.tracks.length>MAX_TRACKS||count(s)>MAX_CELS||!integer(s.duration,1,MAX_FRAMES)||!integer(s.frame,1,MAX_FRAMES))throw Error('Scene limit: 8 tracks, 120 drawings, 3600 frames.');
- for(const t of s.tracks){if(!['drawing','static'].includes(t.mode)||typeof t.locked!=='boolean'||typeof t.group!=='string'||t.group.length>80)throw Error('Invalid track metadata.');if(t.mode==='static'&&(t.cels.length!==1||t.start!==1||t.cels[0].hold!==1))throw Error('Static track must have one scene-long drawing.');if(!t.cels.length||t.start!==t.cels[0].start)throw Error('Track must contain an exposure.');let last=0;for(const c of t.cels){if(!integer(c.start,1,MAX_FRAMES)||!integer(c.hold,1,240)||c.start<=last||c.start+c.hold-1>MAX_FRAMES)throw Error('Exposure overlaps another drawing or exceeds scene bounds.');last=c.start+c.hold-1;}}
+ for(const t of s.tracks){validateKeys(t.keys);if(!['drawing','static'].includes(t.mode)||typeof t.locked!=='boolean'||typeof t.group!=='string'||t.group.length>80)throw Error('Invalid track metadata.');if(t.mode==='static'&&(t.cels.length!==1||t.start!==1||t.cels[0].hold!==1))throw Error('Static track must have one scene-long drawing.');if(!t.cels.length||t.start!==t.cels[0].start)throw Error('Track must contain an exposure.');let last=0;for(const c of t.cels){if(!integer(c.start,1,MAX_FRAMES)||!integer(c.hold,1,240)||c.start<=last||c.start+c.hold-1>MAX_FRAMES)throw Error('Exposure overlaps another drawing or exceeds scene bounds.');last=c.start+c.hold-1;}}
  if(s.frame>total(s))throw Error('Playhead outside scene.');return serialized?(C.budget(serialize(s)),s):s;
 }
 function choose(s,trackId,frame){const t=s.tracks.find(x=>x.id===trackId);if(!t||!integer(frame,1,total(s)))throw Error('Unknown track or frame outside scene.');return {...s,tracks:t.visible?s.tracks:s.tracks.map(x=>x.id===t.id?{...x,visible:true}:x),activeTrackId:t.id,currentId:at(t,frame)?.id??null,frame};}
 function seek(s,frame){return choose(s,s.activeTrackId,frame);}
 function strip(c){const {start,drawingId,...v}=c;return v;}
 function legacy(s,t){return {format:'MangoShotAnimation',version:1,name:s.name,width:s.width,height:s.height,fps:s.fps,loop:s.loop,currentId:t.cels.some(c=>c.id===s.currentId)?s.currentId:t.cels[0].id,onion:s.onion,cels:t.cels.map(strip)};}
-function migrate(v){const cels=v.cels.map((c,i)=>({...c,drawingId:c.id,start:C.timing(v.cels)[i].start}));return {format:'MangoShotAnimation',version:5,name:v.name,width:v.width,height:v.height,fps:v.fps,loop:v.loop,onion:v.onion,activeTrackId:'track-1',currentId:v.currentId,frame:cels.find(c=>c.id===v.currentId).start,duration:1,tracks:[{id:'track-1',name:'Drawing',start:1,visible:true,mode:'drawing',locked:false,group:'',cels}]};}
+function migrate(v){const cels=v.cels.map((c,i)=>({...c,drawingId:c.id,start:C.timing(v.cels)[i].start}));return {format:'MangoShotAnimation',version:6,name:v.name,width:v.width,height:v.height,fps:v.fps,loop:v.loop,onion:v.onion,activeTrackId:'track-1',currentId:v.currentId,frame:cels.find(c=>c.id===v.currentId).start,duration:1,tracks:[{id:'track-1',name:'Drawing',start:1,visible:true,mode:'drawing',locked:false,group:'',keys:[],cels}]};}
 function create(w,h,fps,title,cel){return migrate(C.create(w,h,fps,title,cel));}
 function check(raw,validateArt=x=>x,validatePreview=()=>{}){
- if(raw?.version===5){
+ if(raw?.version===5||raw?.version===6){
   const keys=['format','version','name','width','height','fps','loop','onion','activeTrackId','currentId','frame','duration','tracks','drawings'];
   if(raw.format!=='MangoShotAnimation'||Object.keys(raw).some(k=>!keys.includes(k))||!Array.isArray(raw.drawings)||raw.drawings.length<1||raw.drawings.length>MAX_CELS||!Array.isArray(raw.tracks)||raw.tracks.length<1||raw.tracks.length>MAX_TRACKS)throw Error('Invalid linked scene.');
   C.budget(raw);C.dimensions(raw.width,raw.height);
@@ -42,15 +50,15 @@ function check(raw,validateArt=x=>x,validatePreview=()=>{}){
    settings=v;assets.set(a.id,{trackId:a.trackId,art:v.cels[0].art,preview:v.cels[0].preview});
   }
   const tracks=raw.tracks.map(t=>{
-   if(!t||Object.keys(t).some(k=>!['id','name','start','visible','mode','locked','group','cels'].includes(k))||!id(t.id)||tids.has(t.id)||typeof t.visible!=='boolean'||!Array.isArray(t.cels)||!t.cels.length||t.cels.length>MAX_CELS)throw Error('Invalid linked track.');
+   if(!t||Object.keys(t).some(k=>!['id','name','start','visible','mode','locked','group','cels',...(raw.version===6?['keys']:[])].includes(k))||!id(t.id)||tids.has(t.id)||typeof t.visible!=='boolean'||!Array.isArray(t.cels)||!t.cels.length||t.cels.length>MAX_CELS)throw Error('Invalid linked track.');
    tids.add(t.id);const cels=t.cels.map(c=>{
     if(!c||Object.keys(c).some(k=>!['id','name','hold','start','drawingId'].includes(k))||!id(c.id)||cids.has(c.id)||!id(c.drawingId))throw Error('Invalid linked exposure.');
     const a=assets.get(c.drawingId);if(!a||a.trackId!==t.id)throw Error('Missing or cross-track drawing reference.');cids.add(c.id);used.add(c.drawingId);
     return {id:c.id,name:name(c.name),hold:c.hold,start:c.start,drawingId:c.drawingId,art:a.art,preview:a.preview};
-   });return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:t.mode,locked:t.locked,group:t.group,cels};
+   });return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:t.mode,locked:t.locked,group:t.group,keys:raw.version===6?validateKeys(t.keys):[],cels};
   });
   if(used.size!==assets.size)throw Error('Unreferenced drawing asset.');
-  const s=guard({format:'MangoShotAnimation',version:5,name:settings.name,width:settings.width,height:settings.height,fps:settings.fps,loop:settings.loop,onion:settings.onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.duration,tracks});
+  const s=guard({format:'MangoShotAnimation',version:6,name:settings.name,width:settings.width,height:settings.height,fps:settings.fps,loop:settings.loop,onion:settings.onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.duration,tracks});
   const t=active(s);if(!t||!t.visible||(at(t,s.frame)?.id??null)!==s.currentId)throw Error('Invalid active track or exposure.');return s;
  }
 
@@ -62,8 +70,8 @@ function check(raw,validateArt=x=>x,validatePreview=()=>{}){
   if(raw.version>=3&&t.cels.some(c=>!integer(c?.start,1,MAX_FRAMES)))throw Error('Invalid exposure start.');
   const v=C.check(legacy(raw,t),validateArt,validatePreview);onion=v.onion;
   const times=C.timing(v.cels),cels=v.cels.map((c,i)=>{if(cids.has(c.id))throw Error('Duplicate drawing ID across tracks.');cids.add(c.id);return {...c,drawingId:c.id,start:raw.version===2?t.start+times[i].start-1:t.cels[i].start};});
-  return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:raw.version===4?t.mode:'drawing',locked:raw.version===4?t.locked:false,group:raw.version===4?t.group:'',cels};});
- const s=guard({format:'MangoShotAnimation',version:5,name:name(raw.name),width:raw.width,height:raw.height,fps:raw.fps,loop:raw.loop,onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.version===2?1:raw.duration,tracks});
+  return {id:t.id,name:name(t.name),start:t.start,visible:t.visible,mode:raw.version===4?t.mode:'drawing',locked:raw.version===4?t.locked:false,group:raw.version===4?t.group:'',keys:[],cels};});
+ const s=guard({format:'MangoShotAnimation',version:6,name:name(raw.name),width:raw.width,height:raw.height,fps:raw.fps,loop:raw.loop,onion,activeTrackId:raw.activeTrackId,currentId:raw.currentId,frame:raw.frame,duration:raw.version===2?1:raw.duration,tracks});
  const t=active(s),r=t&&at(t,s.frame);if(!t||!t.visible||(r?.id??null)!==s.currentId||(raw.version===2&&!r))throw Error('Invalid active track or exposure.');return s;
 }
 function edit(s,op,a={}){
@@ -73,14 +81,17 @@ function edit(s,op,a={}){
  const unique=key=>id(key)&&!s.tracks.some(x=>x.cels.some(c=>c.id===key||c.drawingId===key));
  if(op==='seek')return seek(s,a.frame);
  if(op==='trackSelect')return choose(s,a.id,a.frame??s.frame);
- if(op==='duration'){if(!integer(a.duration,1,MAX_FRAMES)||a.duration<Math.max(...s.tracks.map(end)))throw Error('Duration cannot be shorter than the last drawing.');n.duration=a.duration;return finish();}
+ if(op==='duration'){if(!integer(a.duration,1,MAX_FRAMES)||a.duration<Math.max(...s.tracks.map(t=>Math.max(end(t),t.keys.at(-1)?.frame||1))))throw Error('Duration cannot be shorter than the last drawing.');n.duration=a.duration;return finish();}
  if(op==='trackLock'){const j=n.tracks.findIndex(x=>x.id===(a.id??t.id));if(j<0||typeof a.locked!=='boolean')throw Error('Invalid lock state.');if(n.tracks[j].locked===a.locked)return s;n.tracks[j]={...n.tracks[j],locked:a.locked};return finish();}
  if(op==='trackGroup'){if(typeof a.group!=='string'||a.group.length>80)throw Error('Group name must be at most 80 characters.');n.tracks[i]={...t,group:a.group.trim()};return finish();}
  if(op==='trackDuplicate'){if(!id(a.id)||s.tracks.some(x=>x.id===a.id)||!Array.isArray(a.ids)||a.ids.length!==t.cels.length||new Set(a.ids).size!==a.ids.length||!a.ids.every(unique))throw Error('Invalid duplicate IDs.');const copy={...t,id:a.id,name:t.name.slice(0,110)+' copy',locked:false,cels:t.cels.map((c,j)=>({...c,id:a.ids[j],drawingId:a.ids[t.cels.findIndex(q=>q.drawingId===c.drawingId)]}))};n.tracks.splice(i+1,0,copy);return finish(s.frame,copy.id);}
- if(t.locked&&['trackDelete','trackStart','trackMode','insert','linkInsert','substitute','independent','relocate','resize','replace','split','delete','hold','move','rename'].includes(op))throw Error('Unlock the track before changing its artwork or timing.');
+ if(t.locked&&['trackDelete','trackStart','trackMode','insert','linkInsert','substitute','independent','relocate','resize','replace','split','delete','hold','move','rename','transformSet','transformDelete','transformClear'].includes(op))throw Error('Unlock the track before changing its artwork or timing.');
+ if(op==='transformSet'){const frame=a.frame??s.frame;if(!integer(frame,1,MAX_FRAMES))throw Error('Invalid keyframe.');const v={frame,pose:pose(a.pose),ease:a.ease??'linear'};n.tracks[i]={...t,keys:validateKeys([...t.keys.filter(k=>k.frame!==frame),v].sort((a,b)=>a.frame-b.frame))};return finish();}
+ if(op==='transformDelete'){if(!t.keys.some(k=>k.frame===s.frame))return s;n.tracks[i]={...t,keys:t.keys.filter(k=>k.frame!==s.frame)};return finish();}
+ if(op==='transformClear'){if(!t.keys.length)return s;n.tracks[i]={...t,keys:[]};return finish();}
  if(op==='trackMode'){if(!['drawing','static'].includes(a.mode))throw Error('Unknown track type.');if(a.mode===t.mode)return s;if(t.cels.length!==1)throw Error('Only a single-drawing track can become static.');n.duration=Math.max(n.duration,total(s));n.tracks[i]={...t,mode:a.mode,start:1,cels:[{...t.cels[0],start:1,hold:1}]};return finish(a.mode==='static'?s.frame:1);}
  if(t.mode==='static'&&['trackStart','insert','linkInsert','substitute','independent','relocate','resize','split','delete','hold','move'].includes(op))throw Error('Static artwork spans the entire scene. Convert to drawing track to edit exposures.');
- if(op==='trackAdd'){if(!id(a.id)||n.tracks.some(x=>x.id===a.id)||!integer(a.start,1,MAX_FRAMES)||!a.cel||!unique(a.cel.id))throw Error('Invalid new track.');const v=C.create(s.width,s.height,s.fps,s.name,a.cel);const mode=a.mode??'drawing';if(!['drawing','static'].includes(mode))throw Error('Invalid track mode.');const start=mode==='static'?1:a.start;n.tracks.push({id:a.id,name:name(a.name),start,visible:true,mode,locked:false,group:'',cels:[{...v.cels[0],hold:mode==='static'?1:v.cels[0].hold,drawingId:v.cels[0].id,start}]});return finish(a.start,a.id);}
+ if(op==='trackAdd'){if(!id(a.id)||n.tracks.some(x=>x.id===a.id)||!integer(a.start,1,MAX_FRAMES)||!a.cel||!unique(a.cel.id))throw Error('Invalid new track.');const v=C.create(s.width,s.height,s.fps,s.name,a.cel);const mode=a.mode??'drawing';if(!['drawing','static'].includes(mode))throw Error('Invalid track mode.');const start=mode==='static'?1:a.start;n.tracks.push({id:a.id,name:name(a.name),start,visible:true,mode,locked:false,group:'',keys:[],cels:[{...v.cels[0],hold:mode==='static'?1:v.cels[0].hold,drawingId:v.cels[0].id,start}]});return finish(a.start,a.id);}
  if(op==='trackDelete'){if(n.tracks.length===1)throw Error('Keep at least one track.');n.tracks.splice(i,1);return finish(s.frame,n.tracks[Math.min(i,n.tracks.length-1)].id);}
  if(op==='trackName'){n.tracks[i]={...t,name:name(a.name)};return finish();}
  if(op==='trackMove'){const j=i+a.delta;if(![1,-1].includes(a.delta)||j<0||j>=n.tracks.length)throw Error('Track is at the stack boundary.');n.tracks.splice(i,1);n.tracks.splice(j,0,t);return finish();}
@@ -155,5 +166,5 @@ function onionOutline(rgba,w,h,rgb,radius=1){
   const edge=a-m;if(edge){out[i]=rgb[0];out[i+1]=rgb[1];out[i+2]=rgb[2];out[i+3]=edge;}}
  return out;
 }
-root.MangoArtAnimationTracks=Object.freeze({library,serialize,ONION_MAX,ONION_PINS,onionPreferences,onionPlan,onionAlpha,onionOutline,MAX_TRACKS,MAX_CELS,MAX_FRAMES,active,count,timing,end,total,at,range,composite,create,check,edit,seek,choose});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationTracks;
+root.MangoArtAnimationTracks=Object.freeze({MAX_KEYS,identity,pose,validateKeys,sample,matrix,library,serialize,ONION_MAX,ONION_PINS,onionPreferences,onionPlan,onionAlpha,onionOutline,MAX_TRACKS,MAX_CELS,MAX_FRAMES,active,count,timing,end,total,at,range,composite,create,check,edit,seek,choose});if(typeof module==='object'&&module.exports)module.exports=root.MangoArtAnimationTracks;
 })(globalThis);

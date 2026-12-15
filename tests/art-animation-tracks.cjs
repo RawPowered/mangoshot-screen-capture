@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),C=require('../art-animation-core.js')
 const cel=(id,hold=1)=>({id,name:id,hold,art:{width:400,height:300},preview:'data:image/png;base64,AAAA'});
 let s=T.create(400,300,24,'Scene',cel('a',8));s=T.edit(s,'seek',{frame:3});s=T.edit(s,'trackAdd',{id:'ink',name:'Ink',start:3,cel:cel('b',4)});assert.equal(T.total(s),8);assert.deepEqual(T.composite(s,1).map(x=>x.cel.id),['a']);assert.deepEqual(T.composite(s,3).map(x=>x.cel.id),['a','b']);assert.deepEqual(T.composite(s,7).map(x=>x.cel.id),['a']);
 s=T.edit(s,'seek',{frame:5});s=T.edit(s,'split',{id:'c'});assert.deepEqual(T.active(s).cels.map(x=>x.hold),[2,2]);assert.equal(T.total(s),8);assert.equal(s.currentId,'c');assert.equal(s.frame,5);s=T.edit(s,'trackMove',{delta:-1});assert.deepEqual(T.composite(s,5).map(x=>x.cel.id),['c','a']);s=T.edit(s,'trackVisibility',{id:'track-1',visible:false});assert.deepEqual(T.composite(s,5).map(x=>x.cel.id),['c']);assert.throws(()=>T.edit(s,'trackVisibility',{id:'ink',visible:false}));s=T.edit(s,'trackStart',{start:10});assert.equal(s.frame,12);assert.equal(T.total(s),13);assert.deepEqual(T.composite(s,9),[]);s=T.edit(s,'seek',{frame:9});assert.equal(s.frame,9);assert.equal(s.activeTrackId,'ink');assert.equal(s.currentId,null);assert.equal(s.tracks.find(t=>t.id==='track-1').visible,false);
-assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(s)))),s);assert.equal(T.check(C.create(400,300,24,'Legacy',cel('old'))).version,5);assert.throws(()=>T.check({...s,frame:3600}));assert.throws(()=>T.check({...s,tracks:[s.tracks[0],s.tracks[0]]}));assert.throws(()=>T.edit(s,'trackStart',{start:3600}));console.log('Multi-track exposures, split, order, visibility, gaps, migration, validation passed');
+assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(s)))),s);assert.equal(T.check(C.create(400,300,24,'Legacy',cel('old'))).version,6);assert.throws(()=>T.check({...s,frame:3600}));assert.throws(()=>T.check({...s,tracks:[s.tracks[0],s.tracks[0]]}));assert.throws(()=>T.edit(s,'trackStart',{start:3600}));console.log('Multi-track exposures, split, order, visibility, gaps, migration, validation passed');
 let v=T.create(400,300,24,'Sparse',cel('one',2));
 v=T.edit(v,'duration',{duration:24});v=T.seek(v,12);assert.equal(v.currentId,null);
 v=T.edit(v,'insert',{cel:cel('two',3)});assert.equal(v.frame,12);assert.deepEqual(T.timing(T.active(v)).map(r=>[r.start,r.end]),[[1,2],[12,14]]);
@@ -11,7 +11,7 @@ v=T.edit(v,'resize',{id:'two',hold:5});assert.deepEqual(T.timing(T.active(v)).ma
 assert.throws(()=>T.edit(v,'relocate',{id:'two',start:2}),/overlap/);assert.equal(T.at(T.active(v),3),null);
 assert.throws(()=>T.edit(v,'duration',{duration:8}),/shorter/);
 v=T.seek(v,5);assert.equal(v.currentId,null);assert.deepEqual(T.composite(v,5),[]);assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(v)))),v);
-const old={...T.create(400,300,24,'Old',cel('old',3)),version:2};delete old.duration;delete old.tracks[0].cels[0].drawingId;delete old.tracks[0].cels[0].start;delete old.tracks[0].mode;delete old.tracks[0].locked;delete old.tracks[0].group;assert.equal(T.check(old).version,5);
+const old={...T.create(400,300,24,'Old',cel('old',3)),version:2};delete old.duration;delete old.tracks[0].cels[0].drawingId;delete old.tracks[0].cels[0].start;delete old.tracks[0].mode;delete old.tracks[0].locked;delete old.tracks[0].group;delete old.tracks[0].keys;assert.equal(T.check(old).version,6);
 const bad=JSON.parse(JSON.stringify(T.serialize(v)));bad.tracks[0].cels[1].start=2;assert.throws(()=>T.check(bad),/overlap/);
 v=T.seek(v,8);v=T.edit(v,'delete');assert.equal(v.frame,8);assert.equal(v.currentId,null);assert.equal(T.total(v),24);
 console.log('Sparse exposures, independent empty playhead, non-ripple relocation and resize, v2 migration passed');
@@ -23,7 +23,7 @@ a=T.edit(a,'trackGroup',{group:'Character A'});a=T.edit(a,'trackLock',{locked:tr
 a=T.edit(a,'trackDuplicate',{id:'copy',ids:['background-copy']});assert.equal(T.active(a).locked,false);assert.equal(T.active(a).group,'Character A');assert.equal(T.active(a).mode,'static');
 assert.throws(()=>T.edit(a,'hold',{hold:4}),/Static/);assert.deepEqual(T.check(JSON.parse(JSON.stringify(T.serialize(a)))),a);
 a=T.edit(a,'trackMode',{mode:'drawing'});assert.equal(a.frame,1);assert.equal(T.at(T.active(a),40),null);
-const v3=JSON.parse(JSON.stringify(a));v3.version=3;for(const tr of v3.tracks){delete tr.mode;delete tr.locked;delete tr.group;for(const c of tr.cels)delete c.drawingId;}const migrated=T.check(v3);assert.equal(migrated.version,5);assert.ok(migrated.tracks.every(tr=>tr.mode==='drawing'&&!tr.locked));
+const v3=JSON.parse(JSON.stringify(a));v3.version=3;for(const tr of v3.tracks){delete tr.mode;delete tr.locked;delete tr.group;delete tr.keys;for(const c of tr.cels)delete c.drawingId;}const migrated=T.check(v3);assert.equal(migrated.version,6);assert.ok(migrated.tracks.every(tr=>tr.mode==='drawing'&&!tr.locked));
 console.log('Static layers, locks, grouping labels, duplication and v3 migration passed');
 
 let o=T.create(400,300,24,'Ghosts',cel('prev',2));o=T.edit(o,'duration',{duration:20});o=T.seek(o,8);o=T.edit(o,'insert',{cel:cel('next',3)});o=T.seek(o,5);
@@ -55,3 +55,15 @@ l=T.edit(l,'substitute',{drawingId:'original'});assert.equal(T.serialize(l).draw
 let broken=JSON.parse(JSON.stringify(T.serialize(l)));broken.tracks[0].cels[0].drawingId='missing';assert.throws(()=>T.check(broken),/reference/);
 l=T.edit(l,'trackDuplicate',{id:'copy-track',ids:['copy-1','copy-2']});assert.equal(T.serialize(l).drawings.length,2);assert.equal(T.active(l).cels[0].drawingId,'copy-1');assert.equal(T.active(l).cels[1].drawingId,'copy-1');
 console.log('Linked drawing propagation, independence, substitution, packed storage, validation and copy isolation passed');
+
+let m=T.create(400,300,24,'Motion',cel('motion',10));
+m=T.edit(m,'transformSet',{frame:1,pose:{x:0,rotation:0},ease:'linear'});
+m=T.edit(m,'transformSet',{frame:11,pose:{x:100,rotation:90,sx:2,sy:2},ease:'smooth'});
+assert.equal(T.total(m),11);assert.equal(T.sample(T.active(m),6).x,50);assert.equal(T.sample(T.active(m),6).rotation,45);
+assert.deepEqual(T.matrix(T.identity(),400,300),[1,0,0,1,0,0]);let mat=T.matrix(T.pose({rotation:90}),400,300);assert.ok(Math.abs(mat[4]-350)<1e-9);assert.ok(Math.abs(mat[5]+50)<1e-9);
+m=T.edit(m,'transformSet',{frame:1,pose:{x:0},ease:'step'});assert.equal(T.sample(T.active(m),6).x,0);
+assert.throws(()=>T.edit(m,'transformSet',{pose:{sx:0}}),/Scale/);
+assert.deepEqual(T.serialize(T.check(JSON.parse(JSON.stringify(T.serialize(m))))),T.serialize(m));
+const older=T.serialize(m);older.version=5;for(const tr of older.tracks)delete tr.keys;assert.equal(T.active(T.check(older)).keys.length,0);
+m=T.edit(m,'trackLock',{locked:true});assert.throws(()=>T.edit(m,'transformClear'),/Unlock/);
+console.log('Transform interpolation, pivot matrix, key validation, migration and locking passed');
