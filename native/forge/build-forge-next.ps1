@@ -1021,6 +1021,36 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
    Old=@'
     // Scrubber: the playhead across the duration.
 '@
+   Previous=@'
+    // Drawing frames use the native editable video-layer stack, not a
+    // separate simulated animation model. Never operate on imported footage here.
+    if crate::os_window::mango_preview() {
+        let frame_count = app.session.active().and_then(|st| st.active_layer
+            .and_then(|id| st.doc.layer(id)))
+            .and_then(|layer| layer.video.as_ref())
+            .filter(|v| matches!(v.source, photocraft_doc::VideoSource::Blank))
+            .map(|v| v.frames.len());
+        let frame_in_layer = frame_count.is_some_and(|n| current >= 0 && (current as usize) < n);
+        Row::new().fill_width().show(ui, |ui, _| {
+            for (label, cmd, available) in [
+                ("Drawing Layer", "layer.videoLayers.newBlankVideoLayer", tl.duration <= 10_000),
+                ("Blank Frame", "layer.videoLayers.insertBlankFrame", frame_in_layer),
+                ("Duplicate Frame", "layer.videoLayers.duplicateFrame", frame_in_layer),
+                ("Delete Frame", "layer.videoLayers.deleteFrame", frame_in_layer && frame_count.is_some_and(|n| n > 1)),
+            ] {
+                let enabled = !playing && available && app.session.is_enabled(cmd);
+                ui.add_enabled_ui(enabled, |ui| {
+                    if clicked(&Button::new(label).show(ui)) {
+                        stop = true;
+                        act = Some((cmd, json!({})));
+                    }
+                });
+            }
+        });
+    }
+
+    // Scrubber: the playhead across the duration.
+'@
    New=@'
     // Drawing frames use the native editable video-layer stack, not a
     // separate simulated animation model. Never operate on imported footage here.
@@ -1047,6 +1077,28 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                 });
             }
         });
+    }
+
+    if crate::os_window::mango_preview() {
+        let allowed = !playing && mango_onion::eligible(app);
+        let mut previous = app.ui.timeline.onion_previous;
+        let mut next = app.ui.timeline.onion_next;
+        let mut changed = false;
+        ui.horizontal(|ui| {
+            ui.label("Onion skin");
+            ui.add_enabled_ui(allowed, |ui| {
+                changed |= ui.checkbox(&mut previous, "Previous").on_hover_text("Red guide · preceding drawing").changed();
+                changed |= ui.checkbox(&mut next, "Next").on_hover_text("Blue guide · following drawing").changed();
+            });
+            if !allowed {
+                ui.label("Unavailable").on_hover_text("Pause playback and select a visible drawing layer with at least two frames and a canvas up to 4,194,304 pixels.");
+            }
+        });
+        if changed {
+            app.ui.timeline.onion_previous = previous;
+            app.ui.timeline.onion_next = next;
+            ui.ctx().request_repaint();
+        }
     }
 
     // Scrubber: the playhead across the duration.
@@ -1242,6 +1294,76 @@ fn track_row(ui: &mut egui::Ui, t: &crate::theme::Tokens, name: &str, described:
 '@
   },
   @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+use crate::PhotocraftApp;
+'@
+   New=@'
+use crate::PhotocraftApp;
+#[path = "mango-onion.rs"]
+pub(crate) mod mango_onion;
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+    clock: PlaybackClock,
+}
+'@
+   New=@'
+    clock: PlaybackClock,
+    // Session-only display preferences; never part of the artwork.
+    #[serde(skip)]
+    pub(crate) onion_previous: bool,
+    #[serde(skip)]
+    pub(crate) onion_next: bool,
+}
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+        self.playing() == other.playing()
+'@
+   New=@'
+        self.playing() == other.playing()
+            && self.onion_previous == other.onion_previous
+            && self.onion_next == other.onion_next
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/region_versions.rs'
+   Old=@'
+        "color" | "swatches" | "gradients" | "gradientEditor" => version(app, colours(app)),
+'@
+   New=@'
+        "color" | "swatches" | "gradients" | "gradientEditor" => version(app, colours(app)),
+        "timeline" => version(app, (app.ui.timeline.playing(), app.ui.timeline.onion_previous, app.ui.timeline.onion_next)),
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/region_versions.rs'
+   Old=@'
+        crate::levels_clipping::canvas_key(app),
+'@
+   New=@'
+        (crate::levels_clipping::canvas_key(app), app.ui.timeline.onion_previous, app.ui.timeline.onion_next, app.ui.timeline.playing()),
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/canvas/document_display.rs'
+   Old=@'
+        let mut clipping = if primary { crate::levels_clipping::shapes(app, ctx, &space.view, idx) } else { Vec::new() };
+'@
+   New=@'
+        let mut clipping = if primary {
+            let mut shapes = crate::panels::timeline_ui::mango_onion::shapes(app, ctx, &space.view, idx);
+            shapes.extend(crate::levels_clipping::shapes(app, ctx, &space.view, idx));
+            shapes
+        } else { Vec::new() };
+'@
+  },
+  @{
    Path='crates/ui-egui/src/canvas/paint_tool.rs'
    Old=@'
             app.stylus.record_pointer(pointer.time * 1000.0, Some(pointer.sample));
@@ -1330,9 +1452,9 @@ fn track_row(ui: &mut egui::Ui, t: &crate::theme::Tokens, name: &str, described:
  foreach ($write in $planned) {
   [IO.File]::WriteAllText($write['Path'],$write['Content'],$encoding)
  }
- foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json','mango-palettes-v1.json')) {
+ foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json','mango-palettes-v1.json','mango-onion.rs')) {
   $packSource=Join-Path $PSScriptRoot $packName
-  $packTarget=if ($packName -eq 'mango-palettes-v1.json') {
+  $packTarget=if ($packName -in @('mango-palettes-v1.json','mango-onion.rs')) {
    Join-Path $source "crates\ui-egui\src\panels\$packName"
   } else {
    Join-Path $source "apps\photocraft\src\$packName"
