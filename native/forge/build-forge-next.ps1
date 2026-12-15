@@ -1049,6 +1049,58 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         });
     }
 
+    if crate::os_window::mango_preview() {
+        let allowed = !playing && mango_onion::eligible(app);
+        let mut previous = app.ui.timeline.onion_previous;
+        let mut next = app.ui.timeline.onion_next;
+        let mut changed = false;
+        ui.horizontal(|ui| {
+            ui.label("Onion skin");
+            ui.add_enabled_ui(allowed, |ui| {
+                changed |= ui.checkbox(&mut previous, "Previous").on_hover_text("Red guide · preceding drawing").changed();
+                changed |= ui.checkbox(&mut next, "Next").on_hover_text("Blue guide · following drawing").changed();
+            });
+            if !allowed {
+                ui.label("Unavailable").on_hover_text("Pause playback and select a visible drawing layer with at least two frames and a canvas up to 4,194,304 pixels.");
+            }
+        });
+        if changed {
+            app.ui.timeline.onion_previous = previous;
+            app.ui.timeline.onion_next = next;
+            ui.ctx().request_repaint();
+        }
+    }
+
+    // Scrubber: the playhead across the duration.
+'@
+   Earlier=@'
+    // Drawing frames use the native editable video-layer stack, not a
+    // separate simulated animation model. Never operate on imported footage here.
+    if crate::os_window::mango_preview() {
+        let frame_count = app.session.active().and_then(|st| st.active_layer
+            .and_then(|id| st.doc.layer(id)))
+            .and_then(|layer| layer.video.as_ref())
+            .filter(|v| matches!(v.source, photocraft_doc::VideoSource::Blank))
+            .map(|v| v.frames.len());
+        let frame_in_layer = frame_count.is_some_and(|n| current >= 0 && (current as usize) < n);
+        Row::new().fill_width().show(ui, |ui, _| {
+            for (label, cmd, available) in [
+                ("Drawing Layer", "layer.videoLayers.newBlankVideoLayer", tl.duration <= 10_000),
+                ("Blank Frame", "layer.videoLayers.insertBlankFrame", frame_in_layer),
+                ("Duplicate Frame", "layer.videoLayers.duplicateFrame", frame_in_layer),
+                ("Delete Frame", "layer.videoLayers.deleteFrame", frame_in_layer && frame_count.is_some_and(|n| n > 1)),
+            ] {
+                let enabled = !playing && available && app.session.is_enabled(cmd);
+                ui.add_enabled_ui(enabled, |ui| {
+                    if clicked(&Button::new(label).show(ui)) {
+                        stop = true;
+                        act = Some((cmd, json!({})));
+                    }
+                });
+            }
+        });
+    }
+
     // Scrubber: the playhead across the duration.
 '@
    New=@'
@@ -1083,6 +1135,8 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         let allowed = !playing && mango_onion::eligible(app);
         let mut previous = app.ui.timeline.onion_previous;
         let mut next = app.ui.timeline.onion_next;
+        let mut range = app.ui.timeline.onion_range;
+        let mut opacity = app.ui.timeline.onion_opacity;
         let mut changed = false;
         ui.horizontal(|ui| {
             ui.label("Onion skin");
@@ -1094,7 +1148,15 @@ fn mango_palettes(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                 ui.label("Unavailable").on_hover_text("Pause playback and select a visible drawing layer with at least two frames and a canvas up to 4,194,304 pixels.");
             }
         });
+        if allowed && (previous || next) {
+            ui.horizontal(|ui| {
+                changed |= ui.add(egui::Slider::new(&mut range, 1..=mango_onion::MAX_RANGE).text("Frames")).on_hover_text("Number of drawings on each enabled side").changed();
+                changed |= ui.add(egui::Slider::new(&mut opacity, 0..=100).suffix("%").text("Opacity")).changed();
+            });
+        }
         if changed {
+            app.ui.timeline.onion_range = range;
+            app.ui.timeline.onion_opacity = opacity;
             app.ui.timeline.onion_previous = previous;
             app.ui.timeline.onion_next = next;
             ui.ctx().request_repaint();
@@ -1298,9 +1360,14 @@ fn track_row(ui: &mut egui::Ui, t: &crate::theme::Tokens, name: &str, described:
    Old=@'
 use crate::PhotocraftApp;
 '@
-   New=@'
+   Previous=@'
 use crate::PhotocraftApp;
 #[path = "mango-onion.rs"]
+pub(crate) mod mango_onion;
+'@
+   New=@'
+use crate::PhotocraftApp;
+#[path = "mango-onion-v2.rs"]
 pub(crate) mod mango_onion;
 '@
   },
@@ -1310,7 +1377,7 @@ pub(crate) mod mango_onion;
     clock: PlaybackClock,
 }
 '@
-   New=@'
+   Previous=@'
     clock: PlaybackClock,
     // Session-only display preferences; never part of the artwork.
     #[serde(skip)]
@@ -1319,16 +1386,36 @@ pub(crate) mod mango_onion;
     pub(crate) onion_next: bool,
 }
 '@
+   New=@'
+    clock: PlaybackClock,
+    // Session-only display preferences; never part of the artwork.
+    #[serde(skip)]
+    pub(crate) onion_previous: bool,
+    #[serde(skip)]
+    pub(crate) onion_next: bool,
+    #[serde(skip, default = "onion_default_range")]
+    pub(crate) onion_range: u8,
+    #[serde(skip, default = "onion_default_opacity")]
+    pub(crate) onion_opacity: u8,
+}
+'@
   },
   @{
    Path='crates/ui-egui/src/panels/timeline_ui.rs'
    Old=@'
         self.playing() == other.playing()
 '@
+   Previous=@'
+        self.playing() == other.playing()
+            && self.onion_previous == other.onion_previous
+            && self.onion_next == other.onion_next
+'@
    New=@'
         self.playing() == other.playing()
             && self.onion_previous == other.onion_previous
             && self.onion_next == other.onion_next
+            && self.onion_range == other.onion_range
+            && self.onion_opacity == other.onion_opacity
 '@
   },
   @{
@@ -1336,9 +1423,13 @@ pub(crate) mod mango_onion;
    Old=@'
         "color" | "swatches" | "gradients" | "gradientEditor" => version(app, colours(app)),
 '@
-   New=@'
+   Previous=@'
         "color" | "swatches" | "gradients" | "gradientEditor" => version(app, colours(app)),
         "timeline" => version(app, (app.ui.timeline.playing(), app.ui.timeline.onion_previous, app.ui.timeline.onion_next)),
+'@
+   New=@'
+        "color" | "swatches" | "gradients" | "gradientEditor" => version(app, colours(app)),
+        "timeline" => version(app, (app.ui.timeline.playing(), app.ui.timeline.onion_previous, app.ui.timeline.onion_next, app.ui.timeline.onion_range, app.ui.timeline.onion_opacity)),
 '@
   },
   @{
@@ -1346,8 +1437,11 @@ pub(crate) mod mango_onion;
    Old=@'
         crate::levels_clipping::canvas_key(app),
 '@
-   New=@'
+   Previous=@'
         (crate::levels_clipping::canvas_key(app), app.ui.timeline.onion_previous, app.ui.timeline.onion_next, app.ui.timeline.playing()),
+'@
+   New=@'
+        (crate::levels_clipping::canvas_key(app), app.ui.timeline.onion_previous, app.ui.timeline.onion_next, app.ui.timeline.playing(), app.ui.timeline.onion_range, app.ui.timeline.onion_opacity),
 '@
   },
   @{
@@ -1361,6 +1455,27 @@ pub(crate) mod mango_onion;
             shapes.extend(crate::levels_clipping::shapes(app, ctx, &space.view, idx));
             shapes
         } else { Vec::new() };
+'@
+  },
+  @{
+   Path='crates/ui-egui/src/panels/timeline_ui.rs'
+   Old=@'
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct TimelineUi {
+'@
+   New=@'
+fn onion_default_range() -> u8 { 1 }
+fn onion_default_opacity() -> u8 { mango_onion::DEFAULT_OPACITY }
+
+impl Default for TimelineUi {
+    fn default() -> Self {
+        Self { clock: PlaybackClock::default(), onion_previous: false, onion_next: false,
+            onion_range: onion_default_range(), onion_opacity: onion_default_opacity() }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TimelineUi {
 '@
   },
   @{
@@ -1437,9 +1552,11 @@ pub(crate) mod mango_onion;
    $next=@()
    foreach ($v in $variants) {
     $next+=@($v,$v.Replace($old,$new))
-    if ($edit.ContainsKey('Previous')) {
-     $prior=$edit.Previous.Replace($crlf,$lf).TrimEnd([char]10)
-     $next+=@($v.Replace($old,$prior))
+    foreach ($priorKey in @('Previous','Earlier')) {
+     if ($edit.ContainsKey($priorKey)) {
+      $prior=$edit[$priorKey].Replace($crlf,$lf).TrimEnd([char]10)
+      $next+=@($v.Replace($old,$prior))
+     }
     }
    }
    $variants=$next
@@ -1452,9 +1569,9 @@ pub(crate) mod mango_onion;
  foreach ($write in $planned) {
   [IO.File]::WriteAllText($write['Path'],$write['Content'],$encoding)
  }
- foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json','mango-palettes-v1.json','mango-onion.rs')) {
+ foreach ($packName in @('mango-brush-pack-v1.pcpresets','mango-shape-pack-v1.json','mango-palettes-v1.json','mango-onion-v2.rs')) {
   $packSource=Join-Path $PSScriptRoot $packName
-  $packTarget=if ($packName -in @('mango-palettes-v1.json','mango-onion.rs')) {
+  $packTarget=if ($packName -in @('mango-palettes-v1.json','mango-onion-v2.rs')) {
    Join-Path $source "crates\ui-egui\src\panels\$packName"
   } else {
    Join-Path $source "apps\photocraft\src\$packName"
